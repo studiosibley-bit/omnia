@@ -1,6 +1,6 @@
 /**
- * `.storyworld` files: a whole space — entries, links, types, projects and
- * pictures — in one zip, for backups, moving computers and sharing.
+ * `.storyworld` files: a whole space — entries, links, types, projects, maps
+ * and pictures — in one zip, for backups, moving computers and sharing.
  *
  *   manifest.json   { format, version, exportedAt, title }
  *   space.json      every record of the space (trashed ones too)
@@ -20,6 +20,9 @@ import type {
   ID,
   ImageRecord,
   Link,
+  MapEdge,
+  MapNode,
+  MindMap,
   OutlineNode,
   Project,
   Space,
@@ -39,6 +42,10 @@ interface SpaceFile {
   entityTypes: EntityType[]
   entities: Entity[]
   links: Link[]
+  /** Added with mind maps; older files don't have them. */
+  maps?: MindMap[]
+  mapNodes?: MapNode[]
+  mapEdges?: MapEdge[]
   images: Array<Omit<ImageRecord, 'data'>>
 }
 
@@ -61,6 +68,9 @@ export function exportSpace(doc: SpaceDoc, images: ImageRecord[], now = Date.now
     entityTypes: Object.values(doc.entityTypes),
     entities: Object.values(doc.entities),
     links: Object.values(doc.links),
+    maps: Object.values(doc.maps),
+    mapNodes: Object.values(doc.mapNodes),
+    mapEdges: Object.values(doc.mapEdges),
     images: images.map(({ data: _data, ...meta }) => meta),
   }
   const files: Record<string, Uint8Array> = {
@@ -126,6 +136,13 @@ const spaceFile = z.object({
   entityTypes: z.array(record),
   entities: z.array(z.looseObject({ id: z.string(), typeId: z.string(), fields: z.array(record) })),
   links: z.array(z.looseObject({ id: z.string(), fromId: z.string(), toId: z.string() })),
+  maps: z.array(record).optional(),
+  mapNodes: z.array(z.looseObject({ id: z.string(), mapId: z.string() })).optional(),
+  mapEdges: z
+    .array(
+      z.looseObject({ id: z.string(), mapId: z.string(), fromId: z.string(), toId: z.string() }),
+    )
+    .optional(),
   images: z.array(z.looseObject({ id: z.string(), mime: z.string() })),
 })
 const manifest = z.looseObject({ format: z.string(), version: z.number() })
@@ -136,6 +153,9 @@ export interface ImportedSpace {
   entityTypes: EntityType[]
   entities: Entity[]
   links: Link[]
+  maps: MindMap[]
+  mapNodes: MapNode[]
+  mapEdges: MapEdge[]
   images: ImageRecord[]
 }
 
@@ -200,6 +220,9 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
     ...data.entityTypes,
     ...data.entities,
     ...data.links,
+    ...(data.maps ?? []),
+    ...(data.mapNodes ?? []),
+    ...(data.mapEdges ?? []),
     ...data.images,
   ]) {
     fresh(r.id)
@@ -242,6 +265,24 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
       spaceId,
       fromId: ref(l.fromId),
       toId: ref(l.toId),
+    })),
+    maps: (data.maps ?? []).map((m) => ({ ...m, id: ref(m.id), spaceId })),
+    mapNodes: (data.mapNodes ?? []).map((n) => ({
+      ...n,
+      id: ref(n.id),
+      spaceId,
+      mapId: ref(n.mapId),
+      parentId: n.parentId ? ref(n.parentId) : null,
+      entityId: n.entityId ? ref(n.entityId) : null,
+      text: text(n.text ?? ''),
+    })),
+    mapEdges: (data.mapEdges ?? []).map((e) => ({
+      ...e,
+      id: ref(e.id),
+      spaceId,
+      mapId: ref(e.mapId),
+      fromId: ref(e.fromId),
+      toId: ref(e.toId),
     })),
     images: data.images
       .filter((img) => files[`images/${img.id}`])

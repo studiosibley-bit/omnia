@@ -4,6 +4,7 @@
  * Built entirely through ordinary operations — no special data.
  */
 import { applyPatches, emptyDoc, type SpaceDoc } from './doc'
+import { addNode, createMap } from './maps'
 import { fromText } from './outline'
 import { mentionToken } from './mentions'
 import type { Entity, FieldKey, FieldValue, ID, Space } from './model/types'
@@ -172,6 +173,25 @@ export function buildSampleWorld(ctx: OpContext): { space: Space; patches: Patch
       { id: ctx.newId(), text: `Hint that ${m(cassian)} knows why the bell stopped`, children: [] },
     ],
   })
+
+  /* ---------- A map of the story ---------- */
+  const made = createMap(doc, { title: 'Story map', style: 'branches' }, ctx)
+  apply(made.patches)
+  const card = (parentId: ID, input: { text?: string; entityId?: ID; side?: 'left' | 'right' }) => {
+    const r = addNode(doc, { mapId: made.map.id, parentId, ...input }, ctx)
+    apply(r.patches)
+    return r.node.id
+  }
+  const centre = made.centre!.id
+  const marenCard = card(centre, { entityId: maren.id, side: 'right' })
+  card(marenCard, { text: 'Keeps the light, whatever it costs' })
+  card(marenCard, { text: 'Forgetting small kindnesses' })
+  const mysteries = card(centre, { text: 'Mysteries', side: 'right' })
+  card(mysteries, { text: 'Why did the bell stop?' })
+  card(mysteries, { text: 'What does Vell want with the rock?' })
+  card(centre, { entityId: vell.id, side: 'left' })
+  const ilseCard = card(centre, { entityId: ilse.id, side: 'left' })
+  card(ilseCard, { text: 'Nine years of silence' })
 
   return { space: created.space, patches: all }
 }

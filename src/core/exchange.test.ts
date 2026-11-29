@@ -12,6 +12,7 @@ import {
 import { sequentialIds } from './ids'
 import { mentionedIds, mentionToken } from './mentions'
 import type { ImageRecord, Outline } from './model/types'
+import * as maps from './maps'
 import * as ops from './ops'
 import { testSpace, typeByKey } from './testing'
 
@@ -78,6 +79,53 @@ describe('.storyworld export / import', () => {
     expect(newMaren.imageIds).toEqual([copy!.images[0]!.id])
     expect([...new Uint8Array(copy!.images[0]!.data)]).toEqual([9, 8, 7])
     void note
+  })
+
+  it('carries maps, their cards, branches and lines — and older files without maps still open', () => {
+    let { doc } = world()
+    const { ctx } = testSpace()
+    const maren = Object.values(doc.entities).find((e) => e.title === 'Maren')!
+    const made = maps.createMap(doc, { title: 'Plot', style: 'branches' }, ctx)
+    doc = applyPatches(doc, made.patches)
+    const a = maps.addNode(
+      doc,
+      { mapId: made.map.id, parentId: made.centre!.id, entityId: maren.id },
+      ctx,
+    )
+    doc = applyPatches(doc, a.patches)
+    const b = maps.addNode(
+      doc,
+      { mapId: made.map.id, parentId: a.node.id, text: 'why the light?' },
+      ctx,
+    )
+    doc = applyPatches(doc, b.patches)
+    doc = applyPatches(doc, maps.connectNodes(doc, b.node.id, made.centre!.id, ctx).patches)
+
+    const [copy] = importFile(exportSpace(doc, []), sequentialIds('new'))
+    const newMaren = copy!.entities.find((e) => e.title === 'Maren')!
+    expect(copy!.maps).toHaveLength(1)
+    expect(copy!.maps[0]!.id).not.toBe(made.map.id)
+    const card = copy!.mapNodes.find((n) => n.entityId)!
+    expect(card.entityId).toBe(newMaren.id)
+    const child = copy!.mapNodes.find((n) => n.text === 'why the light?')!
+    expect(child.parentId).toBe(card.id)
+    expect(copy!.mapEdges[0]).toMatchObject({ fromId: child.id, mapId: copy!.maps[0]!.id })
+
+    // A file from before maps existed.
+    const old = zipSync({
+      'manifest.json': strToU8(JSON.stringify({ format: 'story-studio/space', version: 1 })),
+      'space.json': strToU8(
+        JSON.stringify({
+          space: { id: 's', title: 'Old', kind: 'story' },
+          projects: [],
+          entityTypes: [],
+          entities: [],
+          links: [],
+          images: [],
+        }),
+      ),
+    })
+    expect(importFile(old, sequentialIds('o'))[0]!.maps).toEqual([])
   })
 
   it('reads a full backup holding several spaces', () => {

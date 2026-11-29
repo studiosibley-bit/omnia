@@ -42,6 +42,19 @@ const GROUPS: Array<[string, Array<[string, string]>]> = [
     ],
   ],
   [
+    'Maps',
+    [
+      ['Tab', 'Grow a branch (whiteboard: a connected card)'],
+      ['Enter', 'Add the next idea'],
+      ['Type', 'Replace a card’s words (F2 or Space to edit)'],
+      ['@', 'Make the card an entry'],
+      ['Arrows', 'Move between cards'],
+      [`${MOD} ↑ / ↓`, 'Fold / unfold a branch'],
+      ['Delete', 'Remove a card or line'],
+      ['Double-click', 'Add a card anywhere'],
+    ],
+  ],
+  [
     'Lists',
     [
       ['Type + Enter', 'Add an entry without leaving the list'],

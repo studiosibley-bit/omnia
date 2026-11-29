@@ -1,0 +1,215 @@
+/**
+ * One card on a map: plain words, or an entry from the space. Double-click
+ * (or just start typing) to edit; "@" turns a card into an entry.
+ */
+import { Handle, Position, type Node, type NodeProps } from '@xyflow/react'
+import { ArrowUpRight, Minus } from 'lucide-react'
+import { memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { plainText } from '../../core/mentions'
+import type { CatColor, ID, MapStyle } from '../../core/model/types'
+import { AutoTextarea } from '../../ui/AutoTextarea'
+import { StoredImage } from '../../ui/ImageSlot'
+import { EntityIcon } from '../../ui/icons'
+import { MentionTextarea } from '../mentions/MentionTextarea'
+import { useMapActions, type FinishHow } from './mapActions'
+import styles from './MapCanvas.module.css'
+
+export interface CardData extends Record<string, unknown> {
+  label: string
+  /** The card's stored text (with @-mention tokens) — what the editor starts from. */
+  stored: string
+  entity: {
+    id: ID
+    icon: string
+    color: string
+    typeName: string
+    imageId: ID | null
+    missing: boolean
+  } | null
+  /** Accent for the card: its own colour, else its branch's. */
+  tint: CatColor | null
+  depth: number
+  side: 'left' | 'right' | 'centre'
+  style: MapStyle
+  hidden: number
+  hasChildren: boolean
+  collapsed: boolean
+  editing: boolean
+  /** The key that started editing ("type to replace"). */
+  seed: string | null
+  dropTarget: boolean
+}
+
+export type CardNodeType = Node<CardData, 'card'>
+
+const MENTION_ONLY = /^\s*@\[[^\]\n]*\]\([A-Za-z0-9_-]+\)\s*$/
+
+export const CardNode = memo(function CardNode({ id, data, selected }: NodeProps<CardNodeType>) {
+  const actions = useMapActions()
+  const { entity } = data
+  const isCentre = data.style === 'branches' && data.depth === 0
+  const style = data.tint
+    ? ({ '--tint': `var(--color-cat-${data.tint})` } as CSSProperties)
+    : undefined
+  const outer = data.side === 'left' ? Position.Left : Position.Right
+
+  return (
+    <div
+      className={styles.card}
+      data-centre={isCentre || undefined}
+      data-deep={data.style === 'branches' && data.depth >= 2 ? true : undefined}
+      data-selected={selected || undefined}
+      data-tinted={data.tint ? true : undefined}
+      data-drop={data.dropTarget || undefined}
+      data-missing={entity?.missing || undefined}
+      style={style}
+      onDoubleClick={(e) => {
+        e.stopPropagation()
+        if (!data.editing) actions.startEdit(id)
+      }}
+    >
+      {/* The whole card accepts a line dropped on it. */}
+      <Handle
+        type="target"
+        position={Position.Left}
+        className={styles.dropArea}
+        isConnectableStart={false}
+      />
+      {entity &&
+        (entity.imageId ? (
+          <StoredImage
+            id={entity.imageId}
+            alt=""
+            className={styles.avatar}
+            fallback={<EntityIcon name={entity.icon} size={15} className={styles.typeIcon} />}
+          />
+        ) : (
+          <EntityIcon
+            name={entity.icon}
+            size={15}
+            className={styles.typeIcon}
+            style={{ color: `var(--color-cat-${entity.color})` }}
+            aria-label={entity.typeName}
+          />
+        ))}
+      {data.editing ? (
+        <CardEditor id={id} data={data} />
+      ) : (
+        <span className={styles.label} data-empty={!data.label || undefined}>
+          {data.label || (isCentre ? 'Main idea' : 'Empty card')}
+        </span>
+      )}
+      {entity && !entity.missing && !data.editing && (
+        <button
+          type="button"
+          className={`${styles.open} nodrag`}
+          aria-label={`Open ${data.label}`}
+          title={`Open ${entity.typeName.toLowerCase()}`}
+          onClick={(e) => {
+            e.stopPropagation()
+            actions.openEntry(entity.id)
+          }}
+        >
+          <ArrowUpRight size={14} />
+        </button>
+      )}
+      {data.style === 'branches' && data.hasChildren && (
+        <button
+          type="button"
+          className={`${styles.fold} nodrag`}
+          data-side={data.side === 'left' ? 'left' : 'right'}
+          data-folded={data.collapsed || undefined}
+          aria-label={data.collapsed ? `Show ${data.hidden} hidden` : 'Fold branch'}
+          aria-expanded={!data.collapsed}
+          onClick={(e) => {
+            e.stopPropagation()
+            actions.toggleCollapse(id)
+          }}
+        >
+          {data.collapsed ? data.hidden : <Minus size={10} strokeWidth={3} />}
+        </button>
+      )}
+      <Handle
+        type="source"
+        position={outer}
+        className={styles.connect}
+        title="Drag to connect"
+        data-side={data.side === 'left' ? 'left' : 'right'}
+      />
+    </div>
+  )
+})
+
+function CardEditor({ id, data }: { id: ID; data: CardData }) {
+  const actions = useMapActions()
+  const isEntity = data.entity !== null
+  const [draft, setDraft] = useState(() => data.seed ?? (isEntity ? data.label : data.stored))
+  const ref = useRef<HTMLTextAreaElement>(null)
+  const done = useRef(false)
+
+  useEffect(() => {
+    // A brand-new card is hidden for a frame or two while the canvas measures
+    // it, and hidden boxes can't take focus — so keep trying briefly.
+    let frame = 0
+    let tries = 0
+    const tryFocus = () => {
+      const el = ref.current
+      if (!el) return
+      el.focus({ preventScroll: true })
+      if (document.activeElement === el) {
+        const end = el.value.length
+        el.setSelectionRange(end, end)
+      } else if (tries++ < 20) frame = requestAnimationFrame(tryFocus)
+    }
+    tryFocus()
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  function finish(value: string, how: FinishHow) {
+    if (done.current) return
+    done.current = true
+    actions.finishEdit(id, value, how)
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.nativeEvent.isComposing) return
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      finish(draft, 'enter')
+    } else if (e.key === 'Tab') {
+      e.preventDefault()
+      finish(draft, 'tab')
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      finish(draft, 'escape')
+    }
+    e.stopPropagation()
+  }
+
+  const common = {
+    ref,
+    className: `${styles.editor} nodrag nopan nowheel`,
+    'aria-label': isEntity ? 'Entry name' : 'Card text',
+    placeholder: isEntity ? 'Name' : 'Type, or @ for an entry',
+    onKeyDown,
+    onBlur: () => finish(draft, 'blur'),
+  }
+  // The hidden copy of the text sizes the card, so it grows as you type.
+  return (
+    <div className={styles.sizer} data-value={`${plainText(draft)} `}>
+      {isEntity ? (
+        <AutoTextarea {...common} value={draft} onChange={setDraft} />
+      ) : (
+        <MentionTextarea
+          {...common}
+          value={draft}
+          onChange={(v) => {
+            setDraft(v)
+            // Picking an entry from "@" turns the card into that entry straight away.
+            if (MENTION_ONLY.test(v)) finish(v, 'mention')
+          }}
+        />
+      )}
+    </div>
+  )
+}

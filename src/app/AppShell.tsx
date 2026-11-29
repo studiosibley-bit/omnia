@@ -11,6 +11,7 @@ import {
   BookOpen,
   Download,
   Ellipsis,
+  GitFork,
   History,
   Shapes,
   Trash2,
@@ -34,6 +35,8 @@ import { ShortcutsDialog, useShortcutsHelp } from '../ui/ShortcutsDialog'
 import { saveFile } from '../ui/download'
 import { safeName } from '../core/exchange'
 import { createProject } from '../core/ops'
+import { liveMaps } from '../core/maps'
+import { NewMapDialog } from '../features/maps/NewMapDialog'
 import type { Space } from '../core/model/types'
 import { SnapshotsDialog } from '../features/space/SnapshotsDialog'
 import { TypeEditorDialog } from '../features/space/TypeEditorDialog'
@@ -49,6 +52,7 @@ export function AppShell() {
   const spaceMatch = useMatch('/space/:spaceId/*')
   const doc = useWorkspace((s) => s.doc)
   const inSpace = spaceMatch && doc && doc.space.id === spaceMatch.params.spaceId
+  const onMap = useMatch('/space/:spaceId/map/:mapId')
   useUndoShortcuts()
   useErrorToasts()
   usePaletteShortcut()
@@ -108,7 +112,7 @@ export function AppShell() {
             <ThemeToggle />
           </div>
         </header>
-        <main className={styles.main}>
+        <main className={styles.main} data-bleed={onMap ? true : undefined}>
           <Outlet />
         </main>
       </div>
@@ -126,7 +130,9 @@ function SpaceNav({ doc }: { doc: SpaceDoc }) {
     return map
   }, [doc])
   const base = `/space/${doc.space.id}`
-  const trashed = Object.values(doc.entities).filter((e) => e.deletedAt !== undefined).length
+  const trashed =
+    Object.values(doc.entities).filter((e) => e.deletedAt !== undefined).length +
+    Object.values(doc.maps).filter((m) => m.deletedAt !== undefined).length
   return (
     <ul className={styles.navList}>
       <li>
@@ -136,6 +142,7 @@ function SpaceNav({ doc }: { doc: SpaceDoc }) {
         </NavLink>
       </li>
       {doc.space.kind === 'story' && <StoriesNav doc={doc} />}
+      <MapsNav doc={doc} />
       <li className={styles.navGroupLabel} aria-hidden="true">
         Entries
       </li>
@@ -160,6 +167,41 @@ function SpaceNav({ doc }: { doc: SpaceDoc }) {
         </NavLink>
       </li>
     </ul>
+  )
+}
+
+/** Mind maps in this space (any kind of space). */
+function MapsNav({ doc }: { doc: SpaceDoc }) {
+  const [creating, setCreating] = useState(false)
+  const maps = liveMaps(doc)
+  const base = `/space/${doc.space.id}`
+  return (
+    <>
+      <li className={styles.navGroupLabel}>
+        <span aria-hidden="true">Maps</span>
+        <button
+          type="button"
+          className={styles.groupAdd}
+          aria-label="New map"
+          onClick={() => setCreating(true)}
+        >
+          <Plus size={13} />
+        </button>
+        <NewMapDialog open={creating} onOpenChange={setCreating} spaceId={doc.space.id} />
+      </li>
+      {maps.map((m) => (
+        <li key={m.id}>
+          <NavLink to={`${base}/map/${m.id}`} className={styles.navItem}>
+            {m.style === 'branches' ? (
+              <GitFork size={17} strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <LayoutDashboard size={17} strokeWidth={1.75} aria-hidden="true" />
+            )}
+            <span className={styles.navLabel}>{m.title || 'Untitled map'}</span>
+          </NavLink>
+        </li>
+      ))}
+    </>
   )
 }
 

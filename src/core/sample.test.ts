@@ -3,6 +3,7 @@ import { applyPatches, emptyDoc, liveEntities } from './doc'
 import { ancestors, referrersByKey } from './fields'
 import { connectionsOf, mentionedIn } from './graph'
 import { sequentialIds } from './ids'
+import { liveMaps, nodesOf, relationshipsOnMap } from './maps'
 import { buildSampleWorld } from './sample'
 
 describe('sample world', () => {
@@ -28,6 +29,12 @@ describe('sample world', () => {
       'The Gullet Light',
     ])
     expect(Object.values(doc.projects)).toHaveLength(1)
+    // A story map with entries on it; Maren and Vell's rivalry shows as a line.
+    const [map] = liveMaps(doc)
+    expect(map?.style).toBe('branches')
+    const cards = nodesOf(doc, map!.id)
+    expect(cards.filter((n) => n.entityId)).toHaveLength(3)
+    expect(relationshipsOnMap(doc, cards).map((r) => r.link.kind)).toContain('rival')
     // Every link points at something real.
     for (const l of Object.values(doc.links)) {
       expect(doc.entities[l.fromId]).toBeDefined()

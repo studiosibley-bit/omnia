@@ -342,3 +342,33 @@ Source, Topic.
   entries showing every tool, built through ordinary operations) and **Restore from a backup**.
 - **Keyboard help** opens from "?", the top-bar keyboard button, or the command palette.
 - Lists and previews show mentions as readable text ("@Maren"), never the stored code.
+
+### D33 — Mind maps: two kinds, one graph (2026-11-29)
+
+- **Where:** a **Maps** section in every space's sidebar (story, planning and research alike).
+- **Two kinds, chosen once when a map is made** (like choosing a space's kind; no switching later):
+  - **Branches from a centre** — keyboard-first like Notes: Tab grows a branch, Enter adds the next
+    idea, typing replaces a card's words, arrows move around, ⌘↑/↓ fold. It lays itself out
+    (first-level branches balance left/right; each gets its own colour). Drag a card onto another to
+    move it there, or onto empty space to float it.
+  - **Whiteboard** — double-click anywhere for a card; Tab adds a connected card; cards stay where
+    they're put.
+- **Cards are words or entries.** Type "@" on a card to make it an entry (or create one), or use
+  "Add entry". "Make it an entry" turns a card's words into a new entry of a chosen type. Entry cards
+  show the entry's current name, type icon and picture, and open its page. An entry appears at most
+  once per map, and every entry page lists the maps it's on.
+- **A line between two entries is always a real relationship** (the user's choice): it appears on
+  both entries' pages, existing relationships show automatically when both entries are on a map, and
+  removing the line removes the relationship (with undo). Mutual kinds (friend, rival, sibling…) have
+  no arrow. Lines touching a plain card stay on the map. When a card becomes an entry, its lines to
+  other entries become relationships. **Branches themselves are the map's outline, not
+  relationships** — so brainstorming under a character doesn't fill their page with "related to".
+- **New cards are "ghosts" until you type**, so an abandoned card never reaches the data or undo
+  history. The main centre of a branches map can't be deleted (rename it instead).
+- **Data:** three tables (`maps`, `mapNodes`, `mapEdges`; database v8), soft-deleted like
+  everything else, included in `.storyworld` export/import (older files without maps still open).
+- **Library:** React Flow (`@xyflow/react`, MIT), pinned to 12.12.1 — v13 was under two weeks old.
+  Loaded only when a map is opened (~69 KB gzipped). Its small attribution badge is hidden (the
+  MIT licence permits this; if the app ever becomes commercial, revisit their Pro terms).
+- Deliberately left out for now (fewer options): card shapes, line styles, frames/groups, pictures
+  on plain cards.

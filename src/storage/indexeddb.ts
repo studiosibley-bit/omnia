@@ -6,6 +6,9 @@ import type {
   ID,
   ImageRecord,
   Link,
+  MapEdge,
+  MapNode,
+  MindMap,
   SnapshotRecord,
   Project,
   Space,
@@ -121,6 +124,15 @@ export const MIGRATIONS: readonly DbMigration[] = [
     version: 7,
     stores: { snapshots: 'id, spaceId, createdAt' },
   },
+  {
+    // Mind maps (Stage 2): maps, their cards and the lines between plain cards.
+    version: 8,
+    stores: {
+      maps: 'id, spaceId',
+      mapNodes: 'id, spaceId, mapId',
+      mapEdges: 'id, spaceId, mapId',
+    },
+  },
 ]
 
 async function runConsolidation(tx: Transaction) {
@@ -145,7 +157,16 @@ async function runConsolidation(tx: Transaction) {
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version
 
-const DATA_TABLES: TableName[] = ['spaces', 'projects', 'entityTypes', 'entities', 'links']
+const DATA_TABLES: TableName[] = [
+  'spaces',
+  'projects',
+  'entityTypes',
+  'entities',
+  'links',
+  'maps',
+  'mapNodes',
+  'mapEdges',
+]
 
 export function openDatabase(
   name = 'story-studio',
@@ -172,13 +193,25 @@ export function createIndexedDbAdapter(db: Dexie = openDatabase()): StorageAdapt
       return db.transaction('r', DATA_TABLES, async () => {
         const space = await db.table<Space, string>('spaces').get(spaceId)
         if (!space) return null
-        const [projects, entityTypes, entities, links] = await Promise.all([
-          bySpace<Project>('projects', spaceId),
-          bySpace<EntityType>('entityTypes', spaceId),
-          bySpace<Entity>('entities', spaceId),
-          bySpace<Link>('links', spaceId),
-        ])
-        return docFromRecords(space, { projects, entityTypes, entities, links })
+        const [projects, entityTypes, entities, links, maps, mapNodes, mapEdges] =
+          await Promise.all([
+            bySpace<Project>('projects', spaceId),
+            bySpace<EntityType>('entityTypes', spaceId),
+            bySpace<Entity>('entities', spaceId),
+            bySpace<Link>('links', spaceId),
+            bySpace<MindMap>('maps', spaceId),
+            bySpace<MapNode>('mapNodes', spaceId),
+            bySpace<MapEdge>('mapEdges', spaceId),
+          ])
+        return docFromRecords(space, {
+          projects,
+          entityTypes,
+          entities,
+          links,
+          maps,
+          mapNodes,
+          mapEdges,
+        })
       })
     },
 

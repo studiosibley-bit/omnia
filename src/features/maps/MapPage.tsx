@@ -1,0 +1,88 @@
+import { ReactFlowProvider } from '@xyflow/react'
+import { Copy, Ellipsis, GitFork, LayoutDashboard, Trash2 } from 'lucide-react'
+import { useNavigate, useParams } from 'react-router'
+import { duplicateMap, trashMap, updateMap } from '../../core/maps'
+import { useActions, useWorkspace } from '../../state/react'
+import { AutoTextarea } from '../../ui/AutoTextarea'
+import { Button } from '../../ui/Button'
+import { Menu } from '../../ui/Menu'
+import { toast } from '../../ui/toast'
+import { NotFound } from '../space/SpaceLayout'
+import { MapCanvas } from './MapCanvas'
+import styles from './MapPage.module.css'
+
+/** One mind map, full screen. Loaded on demand (the canvas library is large). */
+export default function MapPage() {
+  const { mapId = '' } = useParams()
+  const doc = useWorkspace((s) => s.doc)!
+  const { perform, undo } = useActions()
+  const navigate = useNavigate()
+  const map = doc.maps[mapId]
+  const base = `/space/${doc.space.id}`
+
+  if (!map || map.deletedAt !== undefined) {
+    return (
+      <NotFound
+        title="This map couldn’t be found"
+        body="It may have been moved to the trash."
+        to={base}
+        back={`Back to ${doc.space.title}`}
+      />
+    )
+  }
+
+  const Icon = map.style === 'branches' ? GitFork : LayoutDashboard
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <Icon size={16} className={styles.icon} aria-hidden="true" />
+        <AutoTextarea
+          singleLine
+          className={styles.title}
+          value={map.title}
+          aria-label="Map name"
+          placeholder="Untitled map"
+          onChange={(title) =>
+            perform('Rename map', (ctx, d) => updateMap(d!, map.id, { title }, ctx), {
+              coalesceKey: `map-title:${map.id}`,
+            })
+          }
+        />
+        <span className={styles.kind}>{map.style === 'branches' ? 'Branches' : 'Whiteboard'}</span>
+        <Menu
+          align="end"
+          trigger={
+            <Button variant="ghost" size="sm" iconOnly aria-label="Map options">
+              <Ellipsis size={16} />
+            </Button>
+          }
+          items={[
+            {
+              label: 'Duplicate',
+              icon: Copy,
+              onSelect: () => {
+                const r = perform('Duplicate map', (ctx, d) => duplicateMap(d!, map.id, ctx))
+                if (r) navigate(`${base}/map/${r.map.id}`)
+              },
+            },
+            {
+              label: 'Move to trash',
+              icon: Trash2,
+              danger: true,
+              onSelect: () => {
+                perform('Move map to trash', (ctx, d) => trashMap(d!, map.id, ctx))
+                navigate(base)
+                toast(`Moved “${map.title}” to the trash`, {
+                  action: { label: 'Undo', run: () => undo() },
+                })
+              },
+            },
+          ]}
+        />
+      </header>
+      <ReactFlowProvider key={map.id}>
+        <MapCanvas map={map} />
+      </ReactFlowProvider>
+    </div>
+  )
+}

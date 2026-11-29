@@ -1,0 +1,451 @@
+/* ---------- Canvas ---------- */
+.canvas {
+  position: relative;
+  isolation: isolate; /* keeps the dotted background above our own fill */
+  flex: 1;
+  min-height: 0;
+  outline: none;
+  background: var(--color-bg);
+}
+
+/* The app limits SVGs to their container's width; the canvas's line layers are 0 px wide. */
+.canvas :global(.react-flow__edges) svg,
+.canvas :global(.react-flow__connectionline),
+.canvas :global(.react-flow__background) {
+  max-width: none;
+}
+
+.dots {
+  --xy-background-pattern-color-props: var(--color-border-strong);
+}
+
+/* ---------- Cards ---------- */
+.card {
+  --tint: var(--color-border-strong);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 15rem;
+  min-height: 32px;
+  padding: 6px var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text);
+  font-size: var(--text-base);
+  line-height: 1.35;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  cursor: default;
+}
+
+.card[data-tinted] {
+  border-color: color-mix(in srgb, var(--tint) 70%, var(--color-border-strong));
+  background: color-mix(in srgb, var(--tint) 12%, var(--color-surface-raised));
+}
+
+.card[data-deep] {
+  font-size: var(--text-sm);
+  min-height: 28px;
+  padding: 4px 10px;
+}
+
+.card[data-centre] {
+  max-width: 18rem;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  background: var(--color-accent-fill);
+  border-color: var(--color-accent-fill);
+  color: #fff;
+}
+
+.card[data-selected] {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.card[data-drop] {
+  outline: 2px dashed var(--color-accent);
+  outline-offset: 3px;
+}
+
+.card[data-missing] {
+  opacity: 0.55;
+  border-style: dashed;
+}
+
+.label {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.label[data-empty] {
+  color: var(--color-text-faint);
+  font-style: italic;
+}
+
+.card[data-centre] .label[data-empty] {
+  color: rgb(255 255 255 / 0.7);
+}
+
+.typeIcon {
+  flex: none;
+}
+
+.avatar {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+/* The editor: a hidden copy of the text sizes the card as you type. */
+.sizer {
+  display: inline-grid;
+  min-width: 4ch;
+  max-width: 100%;
+}
+
+.sizer::after {
+  content: attr(data-value);
+  visibility: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  grid-area: 1 / 1;
+  font: inherit;
+  padding: 0;
+}
+
+.sizer > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.editor {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+}
+
+.card[data-centre] .editor::placeholder {
+  color: rgb(255 255 255 / 0.7);
+}
+
+/* Open an entry's page */
+.open {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: -4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-faint);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.card:hover .open,
+.card[data-selected] .open,
+.open:focus-visible {
+  opacity: 1;
+}
+
+.open:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+/* Fold / unfold a branch */
+.fold {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  z-index: 2;
+}
+
+.fold[data-side='right'] {
+  right: -9px;
+}
+
+.fold[data-side='left'] {
+  left: -9px;
+}
+
+.fold[data-folded] {
+  opacity: 1;
+  background: var(--color-accent-fill);
+  border-color: var(--color-accent-fill);
+  color: #fff;
+}
+
+.card:hover .fold,
+.card[data-selected] .fold,
+.fold:focus-visible {
+  opacity: 1;
+}
+
+/* The dot you drag to draw a line. */
+.connect:global(.react-flow__handle) {
+  width: 10px;
+  height: 10px;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 50%;
+  border: 2px solid var(--color-surface-raised);
+  background: var(--color-accent);
+  opacity: 0;
+  cursor: crosshair;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.connect[data-side='right']:global(.react-flow__handle) {
+  right: -14px;
+}
+
+.connect[data-side='left']:global(.react-flow__handle) {
+  left: -14px;
+}
+
+.card:hover .connect:global(.react-flow__handle),
+.card[data-selected] .connect:global(.react-flow__handle) {
+  opacity: 1;
+}
+
+/* The whole card is a drop target for a line — only while one is being drawn. */
+.dropArea:global(.react-flow__handle) {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  transform: none;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.canvas[data-connecting] .dropArea:global(.react-flow__handle) {
+  pointer-events: all;
+}
+
+.canvas[data-connecting] .card:hover {
+  outline: 2px dashed var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* ---------- Lines ---------- */
+.branch {
+  stroke: var(--color-border-strong);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.branch[data-depth='2'] {
+  stroke-width: 1.75;
+}
+
+.branch[data-depth='3'] {
+  stroke-width: 1.25;
+}
+
+.line {
+  stroke: var(--color-text-faint) !important;
+  stroke-width: 1.5;
+}
+
+.line[data-kind='link'] {
+  stroke: var(--color-accent) !important;
+  stroke-width: 1.75;
+}
+
+.line[data-kind='edge'] {
+  stroke-dasharray: 5 4;
+}
+
+.line[data-selected] {
+  stroke-width: 2.5;
+}
+
+.lineLabel {
+  position: absolute;
+  pointer-events: all;
+  z-index: 1;
+}
+
+.lineLabelText {
+  display: block;
+  padding: 1px var(--space-2);
+  border-radius: 999px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  cursor: text;
+}
+
+.lineLabel[data-kind='link'] .lineLabelText {
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  color: var(--color-accent);
+}
+
+.lineLabel[data-selected] .lineLabelText {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.lineLabelText[data-empty] {
+  font-style: italic;
+  color: var(--color-text-faint);
+}
+
+.lineInput {
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  border: 1px solid var(--color-focus);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-xs);
+  outline: none;
+}
+
+/* Arrowheads on one-way relationships. */
+.canvas :global(.react-flow__arrowhead) polyline {
+  stroke: var(--color-accent) !important;
+  fill: var(--color-accent) !important;
+}
+
+/* ---------- Overlays ---------- */
+.panel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.zoom {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.hints {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: min(44rem, calc(100% - 2rem));
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+  pointer-events: none;
+}
+
+.hints kbd {
+  font-family: var(--font-sans);
+  padding: 0 5px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-muted);
+  margin-left: 4px;
+}
+
+/* The message lets double-clicks through to the board; only its button is clickable. */
+.canvas .empty {
+  pointer-events: none;
+}
+
+.canvas .empty button {
+  pointer-events: auto;
+}
+
+.empty {
+  margin-top: 30vh !important;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-base);
+}
+
+.empty p {
+  margin: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-md);
+}
+
+.toolbarRule {
+  width: 1px;
+  align-self: stretch;
+  margin: 2px var(--space-1);
+  background: var(--color-border);
+}
+
+.swatches {
+  display: flex;
+  gap: 4px;
+  padding: 0 var(--space-1);
+}
+
+.swatch {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: var(--swatch);
+  cursor: pointer;
+}
+
+.swatch[data-on] {
+  border-color: var(--color-text);
+}
+
+.swatch:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}

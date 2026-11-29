@@ -111,10 +111,16 @@ images · 11-type lineup with Lore.
 | G ✅ | **Projects inside a space** (two stories sharing one cast) and a simple type editor ("works like…")                                            |
 | H ✅ | **First run:** a sample space, empty states, keyboard help                                                                                     |
 
-### Stage 2 — mind-map canvas
+### Stage 2 — mind maps ✅ (2026-11-29, D33)
 
-Infinite canvas (React Flow): nodes, edges, groups, collapse, shapes/colours, images; link a node to
-an entry; **promote a node to an entry**; multiple maps; duplicate a map.
+Maps in every space (sidebar → Maps), each chosen once as **Branches from a centre** (keyboard-grown,
+self-arranging) or **Whiteboard** (cards anywhere). Cards are words or entries (via "@" or "Add
+entry"); "Make it an entry" promotes a card. A line between two entries is a real relationship;
+other lines stay on the map. Fold branches, colour cards, duplicate maps, trash/restore, and maps
+travel in `.storyworld` files. Built on React Flow (loaded only when a map opens).
+
+Not yet: pictures on plain cards, frames/groups on whiteboards, drag-to-reorder siblings with the
+mouse (the keyboard does it), and fitting very large maps for printing.
 
 ### Stage 3 — story planner
 

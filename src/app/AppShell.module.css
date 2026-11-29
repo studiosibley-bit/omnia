@@ -355,6 +355,12 @@
   padding: var(--page-gutter);
 }
 
+/* Full-screen pages (maps): no gutter, no width limit. */
+.main[data-bleed] {
+  max-width: none;
+  padding: 0;
+}
+
 @media (max-width: 52rem) {
   .shell {
     grid-template-columns: 1fr;
@@ -364,7 +370,7 @@
     display: none; /* replaced by a menu button later */
   }
 
-  .main {
+  .main:not([data-bleed]) {
     padding: var(--space-4);
   }
 }

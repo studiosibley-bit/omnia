@@ -7,12 +7,13 @@
  *  - "Create “Vell” as Character" makes a new entry without visiting a list.
  */
 import { Command } from 'cmdk'
-import { ArrowRight, Keyboard, LayoutDashboard, Library, Plus, Search } from 'lucide-react'
+import { ArrowRight, GitFork, Keyboard, LayoutDashboard, Library, Plus, Search } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { create } from 'zustand'
 import { entityTypesInOrder, liveEntities } from '../../core/doc'
+import { liveMaps } from '../../core/maps'
 import { plainText } from '../../core/mentions'
 import type { Entity } from '../../core/model/types'
 import { createEntity } from '../../core/ops'
@@ -66,6 +67,7 @@ export function CommandPalette() {
   }, [doc, q])
 
   const lists = types.filter((t) => !q || matchScore(t.pluralName, q, [t.name]) > 0)
+  const maps = doc ? liveMaps(doc).filter((m) => !q || matchScore(m.title, q, ['map']) > 0) : []
 
   // Offer to create as the types you use most (a list of every type is noise).
   const createTypes = useMemo(() => {
@@ -219,6 +221,18 @@ export function CommandPalette() {
                       />
                       <span className={styles.title}>{t.pluralName}</span>
                       <ArrowRight size={14} className={styles.faintIcon} />
+                    </Command.Item>
+                  ))}
+                  {maps.map((m) => (
+                    <Command.Item
+                      key={m.id}
+                      value={`map:${m.id}`}
+                      className={styles.item}
+                      onSelect={() => go(`/space/${doc.space.id}/map/${m.id}`)}
+                    >
+                      <GitFork size={16} className={styles.faintIcon} />
+                      <span className={styles.title}>{m.title || 'Untitled map'}</span>
+                      <span className={styles.meta}>Map</span>
                     </Command.Item>
                   ))}
                 </Command.Group>

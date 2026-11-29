@@ -1,4 +1,14 @@
-import type { Entity, EntityType, ID, Link, Project, Space } from './model/types'
+import type {
+  Entity,
+  EntityType,
+  ID,
+  Link,
+  MapEdge,
+  MapNode,
+  MindMap,
+  Project,
+  Space,
+} from './model/types'
 import type { Patch } from './patch'
 
 /**
@@ -12,10 +22,22 @@ export interface SpaceDoc {
   entityTypes: Readonly<Record<ID, EntityType>>
   entities: Readonly<Record<ID, Entity>>
   links: Readonly<Record<ID, Link>>
+  maps: Readonly<Record<ID, MindMap>>
+  mapNodes: Readonly<Record<ID, MapNode>>
+  mapEdges: Readonly<Record<ID, MapEdge>>
 }
 
 export function emptyDoc(space: Space): SpaceDoc {
-  return { space, projects: {}, entityTypes: {}, entities: {}, links: {} }
+  return {
+    space,
+    projects: {},
+    entityTypes: {},
+    entities: {},
+    links: {},
+    maps: {},
+    mapNodes: {},
+    mapEdges: {},
+  }
 }
 
 export function docFromRecords(
@@ -25,6 +47,9 @@ export function docFromRecords(
     entityTypes: EntityType[]
     entities: Entity[]
     links: Link[]
+    maps?: MindMap[]
+    mapNodes?: MapNode[]
+    mapEdges?: MapEdge[]
   },
 ): SpaceDoc {
   const byId = <T extends { id: ID }>(rows: T[]) =>
@@ -35,6 +60,9 @@ export function docFromRecords(
     entityTypes: byId(records.entityTypes),
     entities: byId(records.entities),
     links: byId(records.links),
+    maps: byId(records.maps ?? []),
+    mapNodes: byId(records.mapNodes ?? []),
+    mapEdges: byId(records.mapEdges ?? []),
   }
 }
 

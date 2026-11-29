@@ -296,6 +296,9 @@ export function createWorkspaceStore({
             })),
             ...data.entities.map((record): Change => ({ table: 'entities', op: 'put', record })),
             ...data.links.map((record): Change => ({ table: 'links', op: 'put', record })),
+            ...data.maps.map((record): Change => ({ table: 'maps', op: 'put', record })),
+            ...data.mapNodes.map((record): Change => ({ table: 'mapNodes', op: 'put', record })),
+            ...data.mapEdges.map((record): Change => ({ table: 'mapEdges', op: 'put', record })),
           ]
           for (const img of data.images) await adapter.putImage(img)
           await adapter.write(changes)

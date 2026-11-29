@@ -15,4 +15,12 @@ if (typeof window !== 'undefined') {
     unobserve() {}
     disconnect() {}
   }
+  // The map canvas (React Flow) reads the zoom level from the viewport's transform.
+  ;(window as unknown as { DOMMatrixReadOnly: unknown }).DOMMatrixReadOnly ??= class {
+    m22: number
+    constructor(transform?: string) {
+      const scale = transform?.match(/scale\(([0-9.]+)\)/)?.[1]
+      this.m22 = scale ? Number(scale) : 1
+    }
+  }
 }

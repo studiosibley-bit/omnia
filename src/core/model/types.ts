@@ -244,6 +244,55 @@ export interface Link extends Meta {
 }
 
 /* ------------------------------------------------------------------ */
+/* Mind maps (Stage 2, D33)                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * How a map works, chosen once when it's made:
+ *  - branches: ideas grow from a centre and lay themselves out (Tab / Enter)
+ *  - whiteboard: cards go wherever you put them
+ */
+export type MapStyle = 'branches' | 'whiteboard'
+
+export interface MindMap extends Meta {
+  spaceId: ID
+  title: string
+  style: MapStyle
+}
+
+export interface MapNode extends Meta {
+  spaceId: ID
+  mapId: ID
+  /** The card's words. Unused when the card shows an entry (the entry's title is shown). */
+  text: string
+  /** Set when the card is an entry from the space. */
+  entityId?: ID | null
+  /** Branches: the card this one grows from. null for cards placed by hand. */
+  parentId: ID | null
+  /** Order among siblings. */
+  order: number
+  /** Centre of a hand-placed card, in canvas units. Branch cards are laid out automatically. */
+  x: number
+  y: number
+  /** Branches: which side of a centre a first-level branch grows on. */
+  side?: 'left' | 'right'
+  color?: CatColor | null
+  collapsed?: boolean
+}
+
+/**
+ * A line drawn on a map that isn't a relationship (at least one end is a plain
+ * card). Lines between two entries are real Links instead (D33).
+ */
+export interface MapEdge extends Meta {
+  spaceId: ID
+  mapId: ID
+  fromId: ID
+  toId: ID
+  label: string
+}
+
+/* ------------------------------------------------------------------ */
 /* Tables                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -253,6 +302,9 @@ export interface RecordMap {
   entityTypes: EntityType
   entities: Entity
   links: Link
+  maps: MindMap
+  mapNodes: MapNode
+  mapEdges: MapEdge
 }
 
 export type TableName = keyof RecordMap
@@ -263,4 +315,7 @@ export const TABLES: readonly TableName[] = [
   'entityTypes',
   'entities',
   'links',
+  'maps',
+  'mapNodes',
+  'mapEdges',
 ] as const

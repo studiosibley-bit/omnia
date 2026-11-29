@@ -16,6 +16,7 @@ import {
 import { Link, useNavigate } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
 import { fieldRefs, type Connection } from '../../core/graph'
+import { mapsWithEntity } from '../../core/maps'
 import { isOutline } from '../../core/outline'
 import { displayValue } from './display'
 import type { Entity, EntityType, Field } from '../../core/model/types'
@@ -597,7 +598,25 @@ export function AboutCard({ doc, entity, type }: Pick<EntryProps, 'doc' | 'entit
         <Link to={listPath(doc, entity)}>{typeName(type)}</Link> · created{' '}
         {timeAgo(entity.createdAt)} · edited {timeAgo(entity.updatedAt)}
       </p>
+      <OnMaps doc={doc} entity={entity} />
     </div>
+  )
+}
+
+/** The maps this entry has been placed on. */
+function OnMaps({ doc, entity }: Pick<EntryProps, 'doc' | 'entity'>) {
+  const maps = mapsWithEntity(doc, entity.id)
+  if (maps.length === 0) return null
+  return (
+    <p className={styles.about}>
+      On {maps.length === 1 ? 'a map' : 'maps'}:{' '}
+      {maps.map((m, i) => (
+        <span key={m.id}>
+          {i > 0 && ', '}
+          <Link to={`/space/${doc.space.id}/map/${m.id}`}>{m.title || 'Untitled map'}</Link>
+        </span>
+      ))}
+    </p>
   )
 }
 

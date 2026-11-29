@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { createHashRouter, RouterProvider, type RouteObject } from 'react-router'
 import { DesignSystem } from '../features/specimen/DesignSystem'
 import { LibraryPage } from '../features/library/LibraryPage'
@@ -10,6 +11,9 @@ import { TypePage } from '../features/entries/TypePage'
 import { WorkspaceProvider } from '../state/react'
 import type { WorkspaceStore } from '../state/workspace'
 import { AppShell } from './AppShell'
+
+// The map canvas brings a large library; load it only when a map is opened.
+const MapPage = lazy(() => import('../features/maps/MapPage'))
 
 /*
  * Hash-based routes (#/space/…) work identically in the browser and inside the
@@ -29,6 +33,14 @@ export const routes: RouteObject[] = [
           { path: 'entry/:entryId', element: <EntryPage /> },
           { path: 'trash', element: <TrashPage /> },
           { path: 'story/:projectId', element: <StoryPage /> },
+          {
+            path: 'map/:mapId',
+            element: (
+              <Suspense fallback={null}>
+                <MapPage />
+              </Suspense>
+            ),
+          },
         ],
       },
       { path: 'design', element: <DesignSystem /> },

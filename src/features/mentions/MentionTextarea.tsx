@@ -229,6 +229,7 @@ function Suggestions({
   onChoose: (o: Option) => void
 }) {
   const pos = caretPosition(anchor, caret)
+  const pointer = useRef<{ x: number; y: number } | null>(null)
   return createPortal(
     <ul
       className={styles.popup}
@@ -243,7 +244,13 @@ function Suggestions({
           role="option"
           aria-selected={i === active}
           className={styles.option}
-          onMouseEnter={() => onHover(i)}
+          // Only a real mouse movement picks an option — not a list that opens under a resting pointer.
+          onMouseMove={(e) => {
+            const was = pointer.current
+            pointer.current = { x: e.clientX, y: e.clientY }
+            if (!was || (was.x === e.clientX && was.y === e.clientY)) return
+            if (i !== active) onHover(i)
+          }}
           onClick={() => onChoose(o)}
         >
           {o.kind === 'entry' ? (
