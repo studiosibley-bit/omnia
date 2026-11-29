@@ -1,6 +1,5 @@
 import { createHashRouter, RouterProvider, type RouteObject } from 'react-router'
 import { DesignSystem } from '../features/specimen/DesignSystem'
-import { ProfilePreview } from '../features/specimen/ProfilePreview'
 import { LibraryPage } from '../features/library/LibraryPage'
 import { SpaceHome } from '../features/space/SpaceHome'
 import { SpaceLayout } from '../features/space/SpaceLayout'
@@ -29,7 +28,6 @@ export const routes: RouteObject[] = [
         ],
       },
       { path: 'design', element: <DesignSystem /> },
-      { path: 'design/profile', element: <ProfilePreview /> },
       { path: '*', element: <LibraryPage /> },
     ],
   },

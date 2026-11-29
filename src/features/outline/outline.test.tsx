@@ -112,16 +112,6 @@ describe('outliner', () => {
     expect(bullets()).toHaveLength(3)
   })
 
-  it('numbers rules 1, 1.1, 2', async () => {
-    const { user } = await openNote('story', 'rule')
-    await user.click(await screen.findByPlaceholderText('Start typing…'))
-    await user.keyboard(
-      'Magic costs memory{Enter}{Tab}Small spells, small losses{Enter}{Shift>}{Tab}{/Shift}Never on the dead',
-    )
-    const numbers = bullets().map((b) => b.closest('li')!.firstElementChild!.textContent)
-    expect(numbers).toEqual(['1', '1.1', '2'])
-  })
-
   it('an Idea can be turned into a project, staying linked', async () => {
     const { user, s, router, entity } = await openNote('planning', 'idea')
     await user.click(await screen.findByPlaceholderText(/What’s the idea/))

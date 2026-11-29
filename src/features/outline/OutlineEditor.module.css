@@ -115,7 +115,7 @@ button.dot:hover {
   padding: 0.2rem 0;
   border: 0;
   background: transparent;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: var(--text-md);
   line-height: 1.5;
   resize: none;

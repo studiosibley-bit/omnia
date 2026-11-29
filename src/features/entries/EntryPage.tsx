@@ -7,11 +7,12 @@ import { useWorkspace } from '../../state/react'
 import { NotFound } from '../space/SpaceLayout'
 import { resolveLayout } from './layoutInfo'
 import { ChecklistLayout } from './layouts/ChecklistLayout'
+import { LoreLayout } from './layouts/LoreLayout'
 import { OutlineLayout } from './layouts/OutlineLayout'
 import { PlaceLayout } from './layouts/PlaceLayout'
 import { ProfileLayout } from './layouts/ProfileLayout'
 import { StandardLayout } from './layouts/StandardLayout'
-import { catStyle, EntryHeader, type EntryProps } from './parts'
+import { catStyle, EntryHeader, RevealProvider, type EntryProps } from './parts'
 import styles from './layouts/layouts.module.css'
 
 /** One entry's page, shown in its type's layout (docs/ENTRY-TYPES.md). */
@@ -40,6 +41,7 @@ const LAYOUTS = {
   checklist: ChecklistLayout,
   place: PlaceLayout,
   outline: OutlineLayout,
+  lore: LoreLayout,
 } as const
 
 function EntryView({ doc, entity }: { doc: SpaceDoc; entity: Entity }) {
@@ -66,7 +68,9 @@ function EntryView({ doc, entity }: { doc: SpaceDoc; entity: Entity }) {
   return (
     <article className={styles.page} style={catStyle(type?.color)} data-layout={layout}>
       <EntryHeader doc={doc} entity={entity} type={type} />
-      <Layout {...props} />
+      <RevealProvider>
+        <Layout {...props} />
+      </RevealProvider>
     </article>
   )
 }

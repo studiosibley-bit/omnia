@@ -1,6 +1,8 @@
 import type { Entity, EntityType, ID, Space } from './model/types'
+import type { OpContext } from './ops'
+import { presetToType } from './ops'
+import { findPreset, LORE_KIND_OPTIONS, PRESETS, RETIRED_PRESETS } from './presets'
 import { fromText } from './outline'
-import { findPreset } from './presets'
 
 /*
  * Data upgrades for records saved by older versions of the app. Pure
@@ -86,4 +88,81 @@ export function upgradeEntityV3(
     }
   })
   return changed ? { ...entity, fields } : entity
+}
+
+/**
+ * v5: fewer, better types (docs/ENTRY-TYPES.md). In story spaces, Culture,
+ * Religion, Species, Rule/System and Object entries move into one Lore type —
+ * every field kept, with their old type recorded as the Lore kind. The old
+ * types are retired (soft-deleted, never purged). Organization becomes Group.
+ * Thin duplicate types are retired only if they hold no entries.
+ *
+ * Returns only the records that changed.
+ */
+export function consolidateV5(
+  space: Space,
+  types: EntityType[],
+  entities: Entity[],
+  ctx: OpContext,
+): { types: EntityType[]; entities: Entity[] } {
+  const at = ctx.now()
+  const changedTypes = new Map<ID, EntityType>()
+  const changedEntities: Entity[] = []
+  const live = (t: EntityType) => t.deletedAt === undefined
+  const hasEntries = (typeId: ID) =>
+    entities.some((e) => e.typeId === typeId && e.deletedAt === undefined)
+
+  if (space.kind === 'story') {
+    const retired = types.filter(
+      (t) => live(t) && t.presetKey && t.presetKey in RETIRED_PRESETS.intoLore,
+    )
+    if (retired.length > 0) {
+      let lore = types.find((t) => live(t) && t.presetKey === 'lore')
+      if (!lore) {
+        const preset = PRESETS.story.find((p) => p.key === 'lore')!
+        const order = Math.min(...retired.map((t) => t.order))
+        lore = presetToType(preset, space.id, order, ctx)
+        changedTypes.set(lore.id, lore)
+      }
+      const kindDef = lore.fieldDefs.find((d) => d.key === 'loreKind')
+      for (const old of retired) {
+        const kind = RETIRED_PRESETS.intoLore[old.presetKey!]!
+        for (const e of entities) {
+          if (e.typeId !== old.id) continue
+          const hasKind = e.fields.some((f) => f.key === 'loreKind')
+          const kindField = {
+            id: ctx.newId(),
+            label: kindDef?.label ?? 'Kind',
+            kind: 'select' as const,
+            key: 'loreKind' as const,
+            options: [...LORE_KIND_OPTIONS],
+            value: kind,
+          }
+          changedEntities.push({
+            ...e,
+            typeId: lore.id,
+            fields: hasKind ? e.fields : [kindField, ...e.fields],
+            updatedAt: at,
+          })
+        }
+        changedTypes.set(old.id, { ...old, deletedAt: at, updatedAt: at })
+      }
+    }
+
+    const org = types.find((t) => live(t) && t.presetKey === 'organization')
+    if (org && org.name === 'Organization') {
+      changedTypes.set(org.id, { ...org, name: 'Group', pluralName: 'Groups', updatedAt: at })
+    }
+  }
+
+  for (const [kind, key] of RETIRED_PRESETS.removeIfEmpty) {
+    if (space.kind !== kind) continue
+    for (const t of types) {
+      if (live(t) && t.presetKey === key && !hasEntries(t.id)) {
+        changedTypes.set(t.id, { ...t, deletedAt: at, updatedAt: at })
+      }
+    }
+  }
+
+  return { types: [...changedTypes.values()], entities: changedEntities }
 }

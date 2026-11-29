@@ -78,3 +78,8 @@
 .empty:empty {
   display: none;
 }
+
+.as {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}

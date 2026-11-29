@@ -1,7 +1,8 @@
 import { Plus } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { ancestors, fieldByKey, referrersByKey } from '../../../core/fields'
-import { createLinkedEntity } from '../../../core/ops'
+import { createLinkedEntity, updateEntity } from '../../../core/ops'
+import { ImageSlot, TintedCover } from '../../../ui/ImageSlot'
 import { useActions } from '../../../state/react'
 import {
   AboutCard,
@@ -49,6 +50,19 @@ export function PlaceLayout(props: EntryProps) {
 
   return (
     <>
+      <ImageSlot
+        className={styles.placeCover}
+        spaceId={doc.space.id}
+        imageId={entity.imageIds[0]}
+        label={`picture of ${entity.title || 'this place'}`}
+        maxSize={1800}
+        onChange={(id) =>
+          perform(id ? 'Change picture' : 'Remove picture', (ctx, d) =>
+            updateEntity(d!, entity.id, { imageIds: id ? [id] : [] }, ctx),
+          )
+        }
+        placeholder={<TintedCover color={type?.color ?? 'green'} />}
+      />
       <header className={styles.placeHero}>
         {chain.length > 0 && (
           <nav aria-label="Located in" className={styles.placeChain}>
@@ -67,7 +81,7 @@ export function PlaceLayout(props: EntryProps) {
       </header>
 
       <div className={styles.twoCol}>
-        <div className={styles.main}>
+        <div className={`${styles.main} ${styles.sheet}`}>
           <TagsEditor entity={entity} />
           <FieldList doc={doc} entity={entity} fields={facts} variant="facts" />
           <FieldList doc={doc} entity={entity} fields={sections} variant="sections" showAdd />

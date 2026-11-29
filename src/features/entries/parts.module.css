@@ -86,17 +86,15 @@
 
 .title {
   margin-top: var(--space-2);
-  font-family: var(--font-display);
-  font-size: clamp(var(--text-2xl), 5vw, var(--text-3xl));
-  font-weight: 500;
+  font-size: var(--text-2xl);
+  font-weight: 600;
   line-height: var(--leading-tight);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .summary {
-  margin-top: var(--space-2);
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
+  margin-top: var(--space-1);
+  font-size: var(--text-md);
   font-style: italic;
   line-height: var(--leading-snug);
   color: var(--color-text-muted);
@@ -151,7 +149,7 @@
 
 /* Rows: the standard form */
 .rows {
-  margin-top: var(--space-6);
+  margin-top: var(--space-5);
   border-top: 1px solid var(--color-border);
 }
 
@@ -167,16 +165,12 @@
   padding-top: 0.4rem;
 }
 
-/* Facts: a compact sheet */
+/* Facts: a compact two-column list, no box */
 .facts {
   margin-top: var(--space-5);
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
   gap: var(--space-1) var(--space-5);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
 }
 
 .fact {
@@ -193,9 +187,9 @@
 
 /* Sections: long-form reading */
 .sections {
-  margin-top: var(--space-6);
+  margin-top: var(--space-5);
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
 .section {
@@ -207,34 +201,12 @@
   align-items: center;
   gap: var(--space-2);
   margin-bottom: var(--space-1);
-  font-size: var(--text-xl);
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
 .addField {
   padding-top: var(--space-3);
-}
-
-/* ---------- Cards ---------- */
-.card {
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-}
-
-.cardHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-}
-
-.cardTitle {
-  font-family: var(--font-sans);
-  font-size: var(--text-md);
-  font-weight: 600;
 }
 
 .cardEmpty {
@@ -279,9 +251,8 @@
   align-items: center;
   gap: var(--space-2);
   justify-self: start;
-  font-family: var(--font-display);
-  font-size: var(--text-md);
-  font-weight: 600;
+  font-size: var(--text-base);
+  font-weight: 500;
   color: var(--color-text);
   text-decoration: none;
 }
@@ -296,29 +267,51 @@
 }
 
 .about {
-  margin: 0;
-  display: grid;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-}
-
-.about > div {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.about dt {
-  color: var(--color-text-muted);
-}
-
-.about dd {
-  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
 }
 
 .about a {
-  color: var(--color-accent);
+  color: var(--color-text-muted);
   text-decoration: none;
+}
+
+.about a:hover {
+  color: var(--color-accent);
+}
+
+/* Empty fields, folded into chips */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0.2rem var(--space-3);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-faint);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.chip:hover {
+  color: var(--color-text);
+  border-color: var(--color-text-faint);
+}
+
+.chipNew {
+  border-style: solid;
+  border-color: transparent;
 }
 
 @media (max-width: 40rem) {

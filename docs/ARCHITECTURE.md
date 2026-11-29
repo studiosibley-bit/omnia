@@ -61,11 +61,12 @@ src/
     migrations.ts     Pure upgrade functions for older saved data
   storage/            Adapter interface; memory (tests) + IndexedDB (app); migrations
   state/              Workspace store: applies patches, history, autosave
-  ui/                 Shared design-system components
+  ui/                 Shared design-system components (Panel, ImageSlot, Button, Dialog…)
   features/
     specimen/         Design system + profile mock (dev builds only)
     library/          Spaces: create, rename, trash, restore
     space/            Space layout (loads the space) + overview
+    palette/          ⌘K search, jump and create
     entries/          Entry list page + views/, entry page + layouts/ (one tool per type), parts, field editors, picker
     encyclopedia/     Entity pages, types, fields (Stage 1)
     maps/             Mind-map canvas (Stage 2)
@@ -111,6 +112,8 @@ Stages 1 + 2 (+ 2b) form the first version worth putting in front of real users.
 | 1.4  | Entity pages: create entries, edit fields, add/remove/reorder fields                                                                             | ✅     |
 | 1.5  | Each type gets its own page & list: Character sheet, Project/Task checklist, nested Places; fixed lists (gallery, checklist, board, tree…)       | ✅     |
 | 1.6  | Outliner (Workflowy-style) → Notes everywhere, Ideas (+ "Turn into a project"), Rules & Systems                                                  | ✅     |
+| 1.6b | Smoothness pass: ⌘K palette, inline add everywhere, calmer entry pages                                                                           | ✅     |
+| 1.6c | Visual redesign: Inter, spacing system, panels, space dashboard, image uploads                                                                   | ✅     |
 | 1.7  | Rich text + @-mentions; Culture & Religion guided prompts; Species stat block; Person conversation log; Source quotes; Topic hub; "open in maps" | Next   |
 | 1.8  | Links panel (any link with a kind; prevents "part of" loops) → Organization roster, Object ownership history                                     |        |
 | 1.9  | Images (portraits, covers) → Location maps with pins                                                                                             |        |

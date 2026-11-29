@@ -13,6 +13,7 @@ import { createEntity, setFieldByKey, setFieldValue } from '../../../core/ops'
 import { applyPatches } from '../../../core/doc'
 import { useActions } from '../../../state/react'
 import { timeAgo } from '../../../ui/format'
+import { StoredImage, TintedCover } from '../../../ui/ImageSlot'
 import { Menu } from '../../../ui/Menu'
 import { displayValue, initials } from '../display'
 import { DoneToggle } from '../layouts/ChecklistLayout'
@@ -44,7 +45,15 @@ function cellText(doc: SpaceDoc, entity: Entity, field: Field | undefined): stri
 }
 
 /** Inline "type a name, press Enter" creator used by several views. */
-function QuickAdd({ placeholder, onAdd }: { placeholder: string; onAdd: (title: string) => void }) {
+export function QuickAdd({
+  placeholder,
+  onAdd,
+  autoFocus,
+}: {
+  placeholder: string
+  onAdd: (title: string) => void
+  autoFocus?: boolean
+}) {
   const [draft, setDraft] = useState('')
   return (
     <div className={styles.quickAdd}>
@@ -53,6 +62,7 @@ function QuickAdd({ placeholder, onAdd }: { placeholder: string; onAdd: (title: 
         value={draft}
         placeholder={placeholder}
         aria-label={placeholder}
+        autoFocus={autoFocus}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.nativeEvent.isComposing && draft.trim()) {
@@ -70,33 +80,36 @@ function QuickAdd({ placeholder, onAdd }: { placeholder: string; onAdd: (title: 
 /* Gallery                                                             */
 /* ------------------------------------------------------------------ */
 
-export function GalleryView({ doc, entries }: ViewProps) {
+export function GalleryView({ doc, type, entries }: ViewProps) {
   return (
     <ul className={styles.gallery}>
       {entries.map((e) => {
         const details = e.fields
           .filter((f) => f.kind !== 'longText' && f.kind !== 'outline')
-          .map((f) => [f.label, cellText(doc, e, f)] as const)
-          .filter(([, v]) => v && v.length <= 40)
+          .map((f) => cellText(doc, e, f))
+          .filter((v) => v && v.length <= 40)
           .slice(0, 2)
         return (
           <li key={e.id}>
             <Link to={entryPath(doc, e.id)} className={styles.card}>
-              <span className={styles.monogram} aria-hidden="true">
-                {initials(e.title)}
-              </span>
+              <div className={styles.cardCover}>
+                <StoredImage
+                  id={e.imageIds[0]}
+                  alt=""
+                  className={styles.cardImage}
+                  fallback={
+                    <TintedCover color={type.color}>
+                      <span className={styles.cardInitials}>{initials(e.title)}</span>
+                    </TintedCover>
+                  }
+                />
+              </div>
               <span className={styles.cardBody}>
                 <span className={styles.cardTitle}>{e.title || 'Untitled'}</span>
-                {e.summary && <span className={styles.clamp2}>{e.summary}</span>}
                 {details.length > 0 && (
-                  <span className={styles.details}>
-                    {details.map(([label, value]) => (
-                      <span key={label}>
-                        <span className={styles.faint}>{label}</span> {value}
-                      </span>
-                    ))}
-                  </span>
+                  <span className={styles.cardMeta}>{details.join(' · ')}</span>
                 )}
+                {e.summary && <span className={styles.clamp2}>{e.summary}</span>}
               </span>
             </Link>
           </li>

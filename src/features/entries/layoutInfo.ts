@@ -10,6 +10,7 @@ const BUILT: ReadonlySet<PageLayout> = new Set([
   'checklist',
   'place',
   'outline',
+  'lore',
 ])
 
 export function resolveLayout(layout: PageLayout | undefined): PageLayout {

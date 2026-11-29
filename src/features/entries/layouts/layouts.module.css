@@ -14,12 +14,20 @@
 .twoCol {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 20rem;
-  gap: var(--space-7);
+  gap: var(--gap);
   align-items: start;
 }
 
 .main {
   min-width: 0;
+}
+
+/* The main column sits on one panel surface, like the dashboard panels. */
+.sheet {
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
 }
 
 .aside {
@@ -32,8 +40,8 @@
 /* ---------- Profile ---------- */
 .profile {
   display: grid;
-  grid-template-columns: 12rem minmax(0, 1fr) 20rem;
-  gap: var(--space-6);
+  grid-template-columns: 13rem minmax(0, 1fr) 20rem;
+  gap: var(--gap);
   align-items: start;
 }
 
@@ -46,30 +54,22 @@
 
 .portrait {
   aspect-ratio: 4 / 5;
-  display: grid;
-  place-items: center;
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
-  background:
-    radial-gradient(
-      120% 90% at 30% 0%,
-      color-mix(in srgb, var(--cat) 30%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      90% 80% at 100% 100%,
-      color-mix(in srgb, var(--cat) 12%, transparent),
-      transparent 60%
-    ),
-    var(--color-surface);
 }
 
-.portrait span {
-  font-family: var(--font-display);
+.portraitInitials {
   font-size: var(--text-3xl);
-  font-weight: 500;
-  color: var(--cat);
-  letter-spacing: 0.02em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.avatarImage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .sectionNav {
@@ -104,8 +104,9 @@
 }
 
 .role {
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
+  margin-top: var(--space-1);
+  font-size: var(--text-md);
+  font-weight: 500;
   color: var(--color-accent);
 }
 
@@ -161,6 +162,8 @@
 }
 
 .avatar {
+  position: relative;
+  overflow: hidden;
   display: grid;
   place-items: center;
   width: 2.75rem;
@@ -259,7 +262,7 @@
 }
 
 .tasks {
-  margin-top: var(--space-6);
+  margin-top: var(--space-5);
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
@@ -273,7 +276,7 @@
 }
 
 .tasksHeader h2 {
-  font-size: var(--text-xl);
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
@@ -356,10 +359,17 @@
 }
 
 /* ---------- Place ---------- */
+.placeCover {
+  height: 12rem;
+  margin-bottom: var(--gap);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+}
+
 .placeHero {
-  margin-bottom: var(--space-6);
-  padding: var(--space-6) var(--space-6) var(--space-5);
-  border-radius: var(--radius-xl);
+  margin-bottom: var(--gap);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   background:
     radial-gradient(
@@ -479,7 +489,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: var(--text-2xl);
   font-weight: 500;
   line-height: var(--leading-tight);
@@ -489,6 +499,186 @@
 
 .zoomTitle:focus {
   outline: none;
+}
+
+/* ---------- Lore (guided questions) ---------- */
+.loreTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.kindSelect {
+  height: var(--control-h-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.kindPicker {
+  margin-top: var(--space-5);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--color-border-strong);
+}
+
+.kindPicker h2 {
+  font-size: var(--text-md);
+}
+
+.kindChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.kindChoice {
+  height: var(--control-h);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.kindChoice:hover {
+  border-color: var(--cat);
+  color: var(--cat);
+}
+
+.loreHeading {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.loreRules {
+  margin-top: var(--space-5);
+}
+
+.loreRules > p {
+  margin: var(--space-1) 0 var(--space-3);
+}
+
+.answers {
+  margin-top: var(--space-5);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.answer {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.answerHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.answerHeader h3 {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  letter-spacing: 0;
+}
+
+.answerMenu {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-faint);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.answer:hover .answerMenu,
+.answerMenu:focus-visible,
+.answerMenu[data-state='open'] {
+  opacity: 1;
+}
+
+.questions {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.questionList {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.question,
+.moreQuestions {
+  width: 100%;
+  min-height: var(--control-h);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--text-base);
+  text-align: left;
+  cursor: pointer;
+}
+
+.question svg {
+  flex: none;
+  color: var(--cat);
+}
+
+.question:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.moreQuestions {
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  padding-left: calc(var(--space-2) + 14px + var(--space-3));
+}
+
+.ownQuestion {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-h);
+  padding: 0 var(--space-2);
+  color: var(--color-text-faint);
+}
+
+.ownQuestion input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  font-size: var(--text-base);
+}
+
+.ownQuestion input:focus {
+  outline: none;
+}
+
+.ownQuestion input::placeholder {
+  color: var(--color-text-faint);
 }
 
 /* ---------- Narrower windows ---------- */

@@ -4,10 +4,20 @@
  * a field works identically whichever layout it appears in.
  */
 import { ArrowDown, ArrowLeft, ArrowUp, Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useState, type CSSProperties, type RefObject } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
-import type { Connection } from '../../core/graph'
+import { fieldRefs, type Connection } from '../../core/graph'
+import { isOutline } from '../../core/outline'
+import { displayValue } from './display'
 import type { Entity, EntityType, Field } from '../../core/model/types'
 import {
   addField,
@@ -25,6 +35,7 @@ import { Button } from '../../ui/Button'
 import { timeAgo } from '../../ui/format'
 import { EntityIcon } from '../../ui/icons'
 import { Menu } from '../../ui/Menu'
+import { Panel } from '../../ui/Panel'
 import { toast } from '../../ui/toast'
 import { FieldDialog, type FieldDraft } from './FieldDialog'
 import { FieldEditor } from './FieldEditor'
@@ -46,6 +57,20 @@ export const listPath = (doc: SpaceDoc, entity: Entity) =>
 export const entryPath = (doc: SpaceDoc, id: string) => `/space/${doc.space.id}/entry/${id}`
 export const catStyle = (color: string | undefined) =>
   ({ '--cat': `var(--color-cat-${color ?? 'violet'})` }) as CSSProperties
+
+/** Does this field have nothing in it yet? */
+export function isEmptyField(doc: SpaceDoc, entity: Entity, f: Field): boolean {
+  switch (f.kind) {
+    case 'entityRef':
+      return fieldRefs(doc, entity.id, f.id).length === 0
+    case 'checkbox':
+      return f.value !== true
+    case 'outline':
+      return !isOutline(f.value) || f.value.nodes.length === 0
+    default:
+      return displayValue(f) === ''
+  }
+}
 
 /** Short fields go in a fact sheet; long text reads as sections. */
 export const isSection = (f: Field) => f.kind === 'longText' || f.kind === 'outline'
@@ -184,6 +209,25 @@ export function TagsEditor({ entity, label = 'Tags' }: { entity: Entity; label?:
 type FieldVariant = 'rows' | 'facts' | 'sections'
 
 /**
+ * Which empty fields the user has opened on this page. Shared by all field
+ * groups of an entry, so a field added from one group opens in whichever
+ * group it belongs to.
+ */
+export const RevealContext = createContext<{
+  revealed: ReadonlySet<string>
+  reveal: (id: string) => void
+}>({ revealed: new Set(), reveal: () => {} })
+
+export function RevealProvider({ children }: { children: React.ReactNode }) {
+  const [revealed, setRevealed] = useState<ReadonlySet<string>>(() => new Set())
+  const value = useMemo(
+    () => ({ revealed, reveal: (id: string) => setRevealed((r) => new Set(r).add(id)) }),
+    [revealed],
+  )
+  return <RevealContext.Provider value={value}>{children}</RevealContext.Provider>
+}
+
+/**
  * A group of fields shown one of three ways:
  *  - rows:     label column + value (the standard form)
  *  - facts:    compact fact sheet (label above value, two columns)
@@ -222,8 +266,31 @@ export function FieldList({
         ),
       )
     } else {
-      perform('Add field', (ctx, d) => addField(d!, entity.id, draft, ctx))
+      const added = perform('Add field', (ctx, d) => addField(d!, entity.id, draft, ctx))
+      if (added) reveal(added.field.id) // a new field opens, ready to fill in
     }
+  }
+
+  // Calm pages: filled fields show; empty ones fold into a row of "+ Label"
+  // chips. Clicking a chip opens that field (it stays open while you're here).
+  const { revealed, reveal: revealShared } = useContext(RevealContext)
+  const [focusId, setFocusId] = useState<string | null>(null)
+  const shown = fields.filter((f) => revealed.has(f.id) || !isEmptyField(doc, entity, f))
+  const hidden = fields.filter((f) => !shown.includes(f))
+
+  useEffect(() => {
+    if (!focusId) return
+    const row = document.getElementById(`field-${focusId}`)
+    const target = row?.querySelector<HTMLElement>(
+      '[aria-labelledby], textarea, input, select, button:not([aria-label^="Options"])',
+    )
+    target?.focus()
+    setFocusId(null)
+  }, [focusId])
+
+  function reveal(id: string) {
+    revealShared(id)
+    setFocusId(id)
   }
 
   const listClass = {
@@ -234,9 +301,9 @@ export function FieldList({
 
   return (
     <>
-      {fields.length > 0 && (
+      {shown.length > 0 && (
         <div className={listClass}>
-          {fields.map((field) => {
+          {shown.map((field) => {
             const labelId = `label-${field.id}`
             const menu = (
               <FieldMenu
@@ -261,7 +328,8 @@ export function FieldList({
                 <section
                   key={field.id}
                   className={styles.section}
-                  id={sectionIdPrefix ? `${sectionIdPrefix}-${field.id}` : undefined}
+                  id={`field-${field.id}`}
+                  data-section-id={sectionIdPrefix ? `${sectionIdPrefix}-${field.id}` : undefined}
                 >
                   <h2 className={styles.sectionHeading}>
                     <span id={labelId}>{field.label}</span>
@@ -272,7 +340,11 @@ export function FieldList({
               )
             }
             return (
-              <div key={field.id} className={variant === 'facts' ? styles.fact : styles.row}>
+              <div
+                key={field.id}
+                id={`field-${field.id}`}
+                className={variant === 'facts' ? styles.fact : styles.row}
+              >
                 <div className={styles.fieldLabel}>
                   <span id={labelId}>{field.label}</span>
                   {menu}
@@ -283,11 +355,22 @@ export function FieldList({
           })}
         </div>
       )}
-      {showAdd && (
-        <div className={styles.addField}>
-          <Button variant="ghost" size="sm" onClick={() => setDialog({ mode: 'add' })}>
-            <Plus size={14} aria-hidden="true" /> Add field
-          </Button>
+      {(hidden.length > 0 || showAdd) && (
+        <div className={styles.chips} aria-label="More fields">
+          {hidden.map((f) => (
+            <button key={f.id} type="button" className={styles.chip} onClick={() => reveal(f.id)}>
+              <Plus size={12} aria-hidden="true" /> {f.label}
+            </button>
+          ))}
+          {showAdd && (
+            <button
+              type="button"
+              className={`${styles.chip} ${styles.chipNew}`}
+              onClick={() => setDialog({ mode: 'add' })}
+            >
+              <Plus size={12} aria-hidden="true" /> Add field
+            </button>
+          )}
         </div>
       )}
       <FieldDialog
@@ -358,6 +441,7 @@ function FieldMenu({
 /* Aside cards                                                         */
 /* ------------------------------------------------------------------ */
 
+/** Side sections on entry pages use the same Panel as the dashboard. */
 export function Card({
   title,
   children,
@@ -367,17 +451,10 @@ export function Card({
   children: React.ReactNode
   action?: React.ReactNode
 }) {
-  const id = `card-${title.replace(/\W+/g, '-').toLowerCase()}`
   return (
-    <section className={styles.card} aria-labelledby={id}>
-      <header className={styles.cardHeader}>
-        <h2 id={id} className={styles.cardTitle}>
-          {title}
-        </h2>
-        {action}
-      </header>
+    <Panel title={title} action={action}>
       {children}
-    </section>
+    </Panel>
   )
 }
 
@@ -457,26 +534,13 @@ export function EntryLink({
   )
 }
 
+/** A quiet line of facts about the entry — not a card. */
 export function AboutCard({ doc, entity, type }: Pick<EntryProps, 'doc' | 'entity' | 'type'>) {
   return (
-    <Card title="About this entry">
-      <dl className={styles.about}>
-        <div>
-          <dt>Type</dt>
-          <dd>
-            <Link to={listPath(doc, entity)}>{typeName(type)}</Link>
-          </dd>
-        </div>
-        <div>
-          <dt>Created</dt>
-          <dd>{timeAgo(entity.createdAt)}</dd>
-        </div>
-        <div>
-          <dt>Edited</dt>
-          <dd>{timeAgo(entity.updatedAt)}</dd>
-        </div>
-      </dl>
-    </Card>
+    <p className={styles.about}>
+      <Link to={listPath(doc, entity)}>{typeName(type)}</Link> · created {timeAgo(entity.createdAt)}{' '}
+      · edited {timeAgo(entity.updatedAt)}
+    </p>
   )
 }
 

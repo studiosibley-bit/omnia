@@ -15,7 +15,7 @@ export function StandardLayout(props: EntryProps) {
   const { doc, entity, type, connections } = props
   return (
     <div className={styles.twoCol}>
-      <div className={styles.main}>
+      <div className={`${styles.main} ${styles.sheet}`}>
         <Eyebrow type={type} />
         <TitleEditor {...props} />
         <SummaryEditor {...props} />

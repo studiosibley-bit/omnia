@@ -69,7 +69,7 @@ describe('v1 → v2 upgrade on a real (fake) IndexedDB', () => {
     const db = openDatabase(name)
     const type = await db.table('entityTypes').get('t1')
     const entity = await db.table('entities').get('e1')
-    expect(type).toMatchObject({ layout: 'place', listView: 'tree' })
+    expect(type).toMatchObject({ layout: 'place', listView: 'tree' }) // Location, unchanged by v5
     expect(type.fieldDefs[0].key).toBe('partOf')
     expect(entity.fields[0].key).toBe('partOf')
     expect(entity.title).toBe('Saltmere')
@@ -103,6 +103,43 @@ describe('v2 → v3 upgrade on a real (fake) IndexedDB', () => {
     expect(entity.fields[0].kind).toBe('outline')
     expect(entity.fields[0].value.nodes[0].text).toBe('one')
     expect(entity.fields[0].value.nodes[0].children[0].text).toBe('two')
+    db.close()
+  })
+})
+
+describe('v4 → v5 upgrade on a real (fake) IndexedDB', () => {
+  it('moves a saved Culture into Lore', async () => {
+    const name = 'v5-upgrade-test'
+    const v4 = openDatabase(name, MIGRATIONS.slice(0, 4))
+    await v4
+      .table('spaces')
+      .put({ id: 's1', kind: 'story', title: 'Old', createdAt: 0, updatedAt: 0 })
+    await v4.table('entityTypes').put({
+      id: 't1',
+      spaceId: 's1',
+      presetKey: 'culture',
+      name: 'Culture',
+      pluralName: 'Cultures',
+      order: 3,
+      layout: 'article',
+      listView: 'gallery',
+      fieldDefs: [],
+    })
+    await v4.table('entities').put({
+      id: 'e1',
+      spaceId: 's1',
+      typeId: 't1',
+      title: 'Tidefolk',
+      fields: [{ id: 'f1', label: 'Customs', kind: 'longText', value: 'Salt at the door' }],
+    })
+    v4.close()
+
+    const db = openDatabase(name)
+    const entity = await db.table('entities').get('e1')
+    const lore = await db.table('entityTypes').get(entity.typeId)
+    expect(lore).toMatchObject({ presetKey: 'lore', layout: 'lore' })
+    expect(entity.fields.map((f: { label: string }) => f.label)).toEqual(['Kind', 'Customs'])
+    expect((await db.table('entityTypes').get('t1')).deletedAt).toBeDefined()
     db.close()
   })
 })

@@ -1,10 +1,10 @@
-import { Plus } from 'lucide-react'
-import { useMemo } from 'react'
+import { Plus, Search } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useParams } from 'react-router'
-import { useSearchQuery } from '../../app/AppShell'
 import { entitiesOfType } from '../../core/doc'
 import type { ListView } from '../../core/model/types'
-import { useWorkspace } from '../../state/react'
+import { createEntity } from '../../core/ops'
+import { useActions, useWorkspace } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { plural } from '../../ui/format'
 import { EntityIcon } from '../../ui/icons'
@@ -19,6 +19,7 @@ import {
   GalleryView,
   TableView,
   TimelineView,
+  QuickAdd,
   TreeView,
   type ViewProps,
 } from './views/views'
@@ -42,8 +43,10 @@ export function TypePage() {
   const { typeId = '' } = useParams()
   const doc = useWorkspace((s) => s.doc)!
   const type = doc.entityTypes[typeId]
-  const query = useSearchQuery((s) => s.query.trim().toLowerCase())
+  const [filter, setFilter] = useState('')
+  const query = filter.trim().toLowerCase()
   const createEntry = useCreateEntry()
+  const { perform } = useActions()
 
   const entries = useMemo(() => (type ? entitiesOfType(doc, type.id) : []), [doc, type])
   const visible = query
@@ -72,8 +75,11 @@ export function TypePage() {
   const view = type.listView ?? 'gallery'
   const View = VIEWS[view]
   const create = () => createEntry(doc.space.id, type.id, type.name)
-  // Views with their own inline "add" don't need the empty-state invitation.
+  // Checklist and Board have their own inline "add" rows.
   const inlineAdd = view === 'checklist' || view === 'board'
+  const name = type.name.toLowerCase()
+  const quickAdd = (title: string) =>
+    perform(`New ${name}`, (ctx, d) => createEntity(d!, { typeId: type.id, title }, ctx))
 
   return (
     <div className={styles.page} style={catStyle(type.color)}>
@@ -88,8 +94,21 @@ export function TypePage() {
           </p>
         </div>
         <div className={styles.actions}>
+          {entries.length >= 6 && (
+            <label className={styles.filter}>
+              <Search size={14} aria-hidden="true" />
+              <input
+                type="search"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                onKeyDown={(e) => e.key === 'Escape' && setFilter('')}
+                placeholder={`Filter ${type.pluralName.toLowerCase()}…`}
+                aria-label={`Filter ${type.pluralName.toLowerCase()}`}
+              />
+            </label>
+          )}
           <Button variant="primary" onClick={create}>
-            <Plus size={16} aria-hidden="true" /> New {type.name.toLowerCase()}
+            <Plus size={16} aria-hidden="true" /> New {name}
           </Button>
         </div>
       </header>
@@ -100,22 +119,24 @@ export function TypePage() {
             <EntityIcon name={type.icon} size={28} strokeWidth={1.5} />
           </span>
           <h2>No {type.pluralName.toLowerCase()} yet</h2>
-          <p>
-            Each {type.name.toLowerCase()} gets its own page with{' '}
-            {type.fieldDefs
-              .slice(0, 3)
-              .map((f) => f.label.toLowerCase())
-              .join(', ')}{' '}
-            and anything else you want to add.
-          </p>
-          <Button variant="primary" onClick={create}>
-            <Plus size={16} aria-hidden="true" /> Create the first one
-          </Button>
+          <p>Type a name and press Enter — you can fill in the details whenever you like.</p>
+          <div className={styles.emptyAdd}>
+            <QuickAdd placeholder={`Name your first ${name}…`} onAdd={quickAdd} autoFocus />
+          </div>
         </div>
-      ) : visible.length === 0 && entries.length > 0 ? (
-        <p className={styles.noMatch}>Nothing matches “{query}”.</p>
       ) : (
-        <View doc={doc} type={type} entries={visible} />
+        <>
+          {!inlineAdd && (
+            <div className={styles.addRow}>
+              <QuickAdd placeholder={`Add a ${name} — type a name, press Enter`} onAdd={quickAdd} />
+            </div>
+          )}
+          {visible.length === 0 && query ? (
+            <p className={styles.noMatch}>Nothing matches “{filter}”.</p>
+          ) : (
+            <View doc={doc} type={type} entries={visible} />
+          )}
+        </>
       )}
     </div>
   )

@@ -1,14 +1,9 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
-// Fonts are bundled with the app (no internet needed). All are SIL Open Font License.
-import '@fontsource-variable/cormorant-garamond/wght.css'
-import '@fontsource-variable/cormorant-garamond/wght-italic.css'
-import '@fontsource-variable/eb-garamond/wght.css'
-import '@fontsource-variable/eb-garamond/wght-italic.css'
-import '@fontsource-variable/newsreader/opsz.css'
-import '@fontsource-variable/newsreader/opsz-italic.css'
+// Inter is bundled with the app (no internet needed). SIL Open Font License.
 import '@fontsource-variable/inter/opsz.css'
+import '@fontsource-variable/inter/opsz-italic.css'
 
 import './styles/tokens.css'
 import './styles/base.css'

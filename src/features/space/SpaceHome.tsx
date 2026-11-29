@@ -1,104 +1,338 @@
-import { useMemo, type CSSProperties } from 'react'
+import { ArrowRight, Plus, Search } from 'lucide-react'
+import { useMemo } from 'react'
 import { Link } from 'react-router'
-import { useSearchQuery } from '../../app/AppShell'
-import { entityTypesInOrder, liveEntities } from '../../core/doc'
+import { entityTypesInOrder, liveEntities, type SpaceDoc } from '../../core/doc'
+import { dateSort, fieldByKey, isDone } from '../../core/fields'
+import type { Entity, EntityType } from '../../core/model/types'
+import { updateSpace } from '../../core/ops'
 import { SPACE_KIND_INFO } from '../../core/presets'
-import { useWorkspace } from '../../state/react'
+import { useActions, useWorkspace } from '../../state/react'
+import { Button } from '../../ui/Button'
 import { plural, timeAgo } from '../../ui/format'
-import { EntityIcon } from '../../ui/icons'
+import { EntityIcon, SPACE_KIND_ICONS } from '../../ui/icons'
+import { ImageSlot, StoredImage, TintedCover } from '../../ui/ImageSlot'
+import { Panel } from '../../ui/Panel'
+import { displayValue, initials } from '../entries/display'
+import { DoneToggle } from '../entries/layouts/ChecklistLayout'
+import { catStyle } from '../entries/parts'
+import { useCreateEntry } from '../entries/useCreateEntry'
+import { usePalette } from '../palette/CommandPalette'
 import styles from './SpaceHome.module.css'
 
-/** Overview of an open space: its entry types and recently edited entries. */
+/** A space's home: what's here, what changed, and the quickest ways to add more. */
 export function SpaceHome() {
   const doc = useWorkspace((s) => s.doc)!
-  const query = useSearchQuery((s) => s.query.trim().toLowerCase())
+  const { perform } = useActions()
+  const openPalette = usePalette((s) => s.setOpen)
+  const createEntry = useCreateEntry()
 
-  const { counts, recent } = useMemo(() => {
-    const counts = new Map<string, number>()
+  const { counts, recent, live } = useMemo(() => {
     const live = liveEntities(doc)
+    const counts = new Map<string, number>()
     for (const e of live) counts.set(e.typeId, (counts.get(e.typeId) ?? 0) + 1)
     const recent = [...live].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 6)
-    return { counts, recent }
+    return { counts, recent, live }
   }, [doc])
 
-  const types = entityTypesInOrder(doc).filter(
-    (t) => !query || t.pluralName.toLowerCase().includes(query),
-  )
+  const types = entityTypesInOrder(doc)
   const info = SPACE_KIND_INFO[doc.space.kind]
+  const KindIcon = SPACE_KIND_ICONS[doc.space.kind]
   const base = `/space/${doc.space.id}`
-  const total = [...counts.values()].reduce((a, b) => a + b, 0)
+  // Quick create: the types you use most, then the rest in their usual order.
+  const quick = [...types]
+    .sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0) || a.order - b.order)
+    .slice(0, 6)
+  const lastEdit = recent[0]?.updatedAt ?? doc.space.updatedAt
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <p
-          className={styles.eyebrow}
-          style={{ '--cat': `var(--color-cat-${info.color})` } as CSSProperties}
-        >
-          {info.label}
-        </p>
+    <div className={styles.dashboard}>
+      {/* ---------- Banner ---------- */}
+      <ImageSlot
+        className={styles.hero}
+        spaceId={doc.space.id}
+        imageId={doc.space.coverImageId}
+        label={`cover for ${doc.space.title}`}
+        maxSize={1800}
+        onChange={(coverImageId) =>
+          perform(coverImageId ? 'Change cover' : 'Remove cover', (ctx) =>
+            updateSpace(doc.space, { coverImageId }, ctx),
+          )
+        }
+        placeholder={
+          <TintedCover color={doc.space.color}>
+            <KindIcon size={96} strokeWidth={0.75} className={styles.heroIcon} />
+          </TintedCover>
+        }
+      />
+      <div className={styles.heroText}>
+        <p className={styles.kind}>{info.label}</p>
         <h1 className={styles.title}>{doc.space.title}</h1>
-        <p className={styles.meta}>
-          {plural(total, 'entry', 'entries')} · created {timeAgo(doc.space.createdAt)}
+        <p className={styles.sub}>
+          {plural(live.length, 'entry', 'entries')} · last edited {timeAgo(lastEdit)}
         </p>
-      </header>
+        <div className={styles.heroActions}>
+          {quick[0] && (
+            <Button
+              variant="primary"
+              onClick={() => createEntry(doc.space.id, quick[0]!.id, quick[0]!.name)}
+            >
+              <Plus size={16} aria-hidden="true" /> New {quick[0].name.toLowerCase()}
+            </Button>
+          )}
+          <Button variant="secondary" onClick={() => openPalette(true)}>
+            <Search size={15} aria-hidden="true" /> Search
+          </Button>
+        </div>
+      </div>
 
-      {recent.length > 0 && (
-        <section aria-labelledby="recent-title" className={styles.section}>
-          <h2 id="recent-title" className={styles.sectionLabel}>
-            Recently edited
-          </h2>
-          <ul className={styles.recent}>
+      {/* ---------- Quick create ---------- */}
+      <Panel title="Quick create" className={styles.quick}>
+        <ul className={styles.quickList}>
+          {quick.map((t) => (
+            <li key={t.id}>
+              <button
+                type="button"
+                className={styles.quickItem}
+                style={catStyle(t.color)}
+                onClick={() => createEntry(doc.space.id, t.id, t.name)}
+              >
+                <EntityIcon name={t.icon} size={16} />
+                New {t.name.toLowerCase()}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+
+      {/* ---------- Collections ---------- */}
+      <section className={styles.collections} aria-labelledby="collections-title">
+        <header className={styles.sectionHeader}>
+          <h2 id="collections-title">Collections</h2>
+        </header>
+        <ul className={styles.collectionGrid}>
+          {types.map((t) => (
+            <CollectionCard
+              key={t.id}
+              doc={doc}
+              type={t}
+              count={counts.get(t.id) ?? 0}
+              to={`${base}/type/${t.id}`}
+            />
+          ))}
+        </ul>
+      </section>
+
+      {/* ---------- Activity & what matters next ---------- */}
+      <Panel title="Recent activity" className={styles.activity}>
+        {recent.length === 0 ? (
+          <p className={styles.muted}>Nothing yet. Everything you add or edit shows up here.</p>
+        ) : (
+          <ul className={styles.rows}>
             {recent.map((e) => {
-              const type = doc.entityTypes[e.typeId]
+              const t = doc.entityTypes[e.typeId]
+              const created = e.updatedAt - e.createdAt < 2000
               return (
                 <li key={e.id}>
                   <Link
                     to={`${base}/entry/${e.id}`}
-                    className={styles.recentItem}
-                    style={
-                      { '--cat': `var(--color-cat-${type?.color ?? 'violet'})` } as CSSProperties
-                    }
+                    className={styles.row}
+                    style={catStyle(t?.color)}
                   >
-                    <EntityIcon name={type?.icon ?? 'StickyNote'} size={16} />
-                    <span className={styles.recentTitle}>{e.title || 'Untitled'}</span>
-                    <span className={styles.recentMeta}>{timeAgo(e.updatedAt)}</span>
+                    <span className={styles.rowIcon}>
+                      <EntityIcon name={t?.icon ?? 'StickyNote'} size={14} />
+                    </span>
+                    <span className={styles.rowText}>
+                      {created ? 'Added' : 'Edited'} <strong>{e.title || 'Untitled'}</strong>
+                    </span>
+                    <span className={styles.rowMeta}>{timeAgo(e.updatedAt)}</span>
                   </Link>
                 </li>
               )
             })}
           </ul>
-        </section>
-      )}
+        )}
+      </Panel>
 
-      <section aria-labelledby="types-title" className={styles.section}>
-        <h2 id="types-title" className={styles.sectionLabel}>
-          Entry types
-        </h2>
-        <ul className={styles.types}>
-          {types.map((type) => (
-            <li key={type.id}>
+      <FocusPanel doc={doc} live={live} base={base} />
+      <NotesPanel doc={doc} live={live} base={base} />
+    </div>
+  )
+}
+
+function CollectionCard({
+  doc,
+  type,
+  count,
+  to,
+}: {
+  doc: SpaceDoc
+  type: EntityType
+  count: number
+  to: string
+}) {
+  // The newest entry with a picture lends the collection its cover.
+  const withImage = liveEntities(doc)
+    .filter((e) => e.typeId === type.id && e.imageIds[0])
+    .sort((a, b) => b.updatedAt - a.updatedAt)[0]
+  return (
+    <li>
+      <Link to={to} className={styles.card} style={catStyle(type.color)}>
+        <div className={styles.cardCover}>
+          <StoredImage
+            id={withImage?.imageIds[0]}
+            alt=""
+            className={styles.cardImage}
+            fallback={
+              <TintedCover color={type.color}>
+                <EntityIcon name={type.icon} size={28} strokeWidth={1.5} />
+              </TintedCover>
+            }
+          />
+        </div>
+        <div className={styles.cardBody}>
+          <span className={styles.cardTitle}>{type.pluralName}</span>
+          <span className={styles.cardMeta}>
+            <span className={styles.dot} aria-hidden="true" />
+            {count === 0 ? 'Empty' : plural(count, 'entry', 'entries')}
+          </span>
+        </div>
+      </Link>
+    </li>
+  )
+}
+
+/** Planning: what's due next. Stories: the cast. */
+function FocusPanel({ doc, live, base }: { doc: SpaceDoc; live: Entity[]; base: string }) {
+  const taskType = Object.values(doc.entityTypes).find(
+    (t) => t.presetKey === 'task' && t.deletedAt === undefined,
+  )
+  if (taskType) {
+    const open = live
+      .filter((e) => e.typeId === taskType.id && !isDone(e))
+      .sort(
+        (a, b) =>
+          (dateSort(a, 'due') ?? Infinity) - (dateSort(b, 'due') ?? Infinity) ||
+          b.updatedAt - a.updatedAt,
+      )
+      .slice(0, 6)
+    return (
+      <Panel
+        title="Up next"
+        className={styles.focus}
+        action={
+          <Link to={`${base}/type/${taskType.id}`}>
+            All tasks <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        }
+      >
+        {open.length === 0 ? (
+          <p className={styles.muted}>Nothing to do. Add a task from Quick create.</p>
+        ) : (
+          <ul className={styles.rows}>
+            {open.map((t) => {
+              const due = fieldByKey(t, 'due')
+              return (
+                <li key={t.id} className={styles.taskRow}>
+                  <DoneToggle entity={t} />
+                  <Link to={`${base}/entry/${t.id}`} className={styles.rowText}>
+                    {t.title || 'Untitled'}
+                  </Link>
+                  {due && displayValue(due) && (
+                    <span className={styles.rowMeta}>{displayValue(due)}</span>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Panel>
+    )
+  }
+
+  const cast = Object.values(doc.entityTypes).find(
+    (t) => t.layout === 'profile' && t.deletedAt === undefined,
+  )
+  if (!cast) return null
+  const people = live
+    .filter((e) => e.typeId === cast.id)
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, 8)
+  return (
+    <Panel
+      title={cast.pluralName}
+      className={styles.focus}
+      action={
+        <Link to={`${base}/type/${cast.id}`}>
+          View all <ArrowRight size={14} aria-hidden="true" />
+        </Link>
+      }
+    >
+      {people.length === 0 ? (
+        <p className={styles.muted}>No {cast.pluralName.toLowerCase()} yet.</p>
+      ) : (
+        <ul className={styles.cast}>
+          {people.map((p) => (
+            <li key={p.id}>
               <Link
-                to={`${base}/type/${type.id}`}
-                className={styles.type}
-                style={{ '--cat': `var(--color-cat-${type.color})` } as CSSProperties}
+                to={`${base}/entry/${p.id}`}
+                className={styles.castItem}
+                style={catStyle(cast.color)}
               >
-                <span className={styles.typeIcon}>
-                  <EntityIcon name={type.icon} size={18} />
+                <span className={styles.avatar}>
+                  <StoredImage
+                    id={p.imageIds[0]}
+                    alt=""
+                    className={styles.avatarImage}
+                    fallback={<span>{initials(p.title)}</span>}
+                  />
                 </span>
-                <span className={styles.typeName}>{type.pluralName}</span>
-                <span className={styles.typeCount}>{counts.get(type.id) ?? 0}</span>
-                <span className={styles.typeFields}>
-                  {type.fieldDefs
-                    .slice(0, 4)
-                    .map((f) => f.label)
-                    .join(' · ')}
-                </span>
+                <span className={styles.castName}>{p.title || 'Untitled'}</span>
               </Link>
             </li>
           ))}
         </ul>
-      </section>
-    </div>
+      )}
+    </Panel>
+  )
+}
+
+function NotesPanel({ doc, live, base }: { doc: SpaceDoc; live: Entity[]; base: string }) {
+  const noteType = Object.values(doc.entityTypes).find(
+    (t) => t.presetKey === 'note' && t.deletedAt === undefined,
+  )
+  if (!noteType) return null
+  const notes = live
+    .filter((e) => e.typeId === noteType.id)
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, 4)
+  return (
+    <Panel
+      title={noteType.pluralName}
+      className={styles.notes}
+      action={
+        <Link to={`${base}/type/${noteType.id}`}>
+          View all <ArrowRight size={14} aria-hidden="true" />
+        </Link>
+      }
+    >
+      {notes.length === 0 ? (
+        <p className={styles.muted}>No notes yet.</p>
+      ) : (
+        <ul className={styles.rows}>
+          {notes.map((n) => {
+            const body = n.fields.find((f) => f.key === 'body')
+            const preview = body ? displayValue(body) : n.summary
+            return (
+              <li key={n.id}>
+                <Link to={`${base}/entry/${n.id}`} className={styles.note}>
+                  <span className={styles.noteTitle}>{n.title || 'Untitled'}</span>
+                  {preview && <span className={styles.notePreview}>{preview}</span>}
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </Panel>
   )
 }

@@ -20,25 +20,25 @@
 }
 
 .md {
-  padding: 0.5rem var(--space-4);
-  font-size: var(--text-sm);
+  height: var(--control-h);
+  padding: 0 var(--space-4);
+  font-size: var(--text-base);
 }
 
 .sm {
-  padding: 0.3rem var(--space-3);
-  font-size: var(--text-xs);
+  height: var(--control-h-sm);
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
 }
 
 .iconOnly.md {
   padding: 0;
-  width: 2.125rem;
-  height: 2.125rem;
+  width: var(--control-h);
 }
 
 .iconOnly.sm {
   padding: 0;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: var(--control-h-sm);
 }
 
 .primary {

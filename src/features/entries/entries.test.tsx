@@ -54,12 +54,16 @@ describe('entries', () => {
     expect(entity.title).toBe('Maren Ashvale')
 
     // Fill in a preset field.
-    await user.type(screen.getByRole('textbox', { name: 'Occupation' }), 'Lighthouse keeper')
+    // Empty fields wait as "+ Occupation" chips; clicking one opens it, focused.
+    await user.click(screen.getByRole('button', { name: 'Occupation' }))
+    expect(screen.getByRole('textbox', { name: 'Occupation' })).toHaveFocus()
+    await user.keyboard('Lighthouse keeper')
     expect(s().doc!.entities[entity.id]!.fields.find((f) => f.label === 'Occupation')!.value).toBe(
       'Lighthouse keeper',
     )
 
     // Choose from a select field.
+    await user.click(screen.getByRole('button', { name: 'Role' }))
     await user.selectOptions(screen.getByRole('combobox', { name: 'Role' }), 'Protagonist')
     expect(s().doc!.entities[entity.id]!.fields.find((f) => f.label === 'Role')!.value).toBe(
       'Protagonist',

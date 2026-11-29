@@ -1,4 +1,7 @@
 import { useNavigate } from 'react-router'
+import { updateEntity } from '../../../core/ops'
+import { useActions } from '../../../state/react'
+import { ImageSlot, StoredImage, TintedCover } from '../../../ui/ImageSlot'
 import { fieldByKey } from '../../../core/fields'
 import type { Connection } from '../../../core/graph'
 import type { SpaceDoc } from '../../../core/doc'
@@ -11,6 +14,7 @@ import {
   EntryLink,
   Eyebrow,
   FieldList,
+  isEmptyField,
   isSection,
   SummaryEditor,
   TagsEditor,
@@ -26,27 +30,46 @@ import styles from './layouts.module.css'
  */
 export function ProfileLayout(props: EntryProps) {
   const { doc, entity, type, connections } = props
+  const { perform } = useActions()
   const facts = entity.fields.filter((f) => !isSection(f))
   const sections = entity.fields.filter(isSection)
   const role = fieldByKey(entity, 'role')?.value
   const sectionPrefix = `sec-${entity.id}`
   const isCharacter = type?.presetKey === 'character'
 
+  const filledSections = sections.filter((f) => !isEmptyField(doc, entity, f))
   const scrollTo = (id: string) =>
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    (
+      document.getElementById(id) ?? document.querySelector(`[data-section-id="${id}"]`)
+    )?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
   return (
     <div className={styles.profile}>
       <aside className={styles.profileLeft}>
-        <div className={styles.portrait} aria-hidden="true">
-          <span>{initials(entity.title)}</span>
-        </div>
-        {sections.length > 0 && (
+        <ImageSlot
+          className={styles.portrait}
+          spaceId={doc.space.id}
+          imageId={entity.imageIds[0]}
+          label={`picture of ${entity.title || 'this entry'}`}
+          maxSize={900}
+          compact
+          onChange={(id) =>
+            perform(id ? 'Change picture' : 'Remove picture', (ctx, d) =>
+              updateEntity(d!, entity.id, { imageIds: id ? [id] : [] }, ctx),
+            )
+          }
+          placeholder={
+            <TintedCover color={type?.color ?? 'violet'}>
+              <span className={styles.portraitInitials}>{initials(entity.title)}</span>
+            </TintedCover>
+          }
+        />
+        {filledSections.length > 0 && (
           <nav aria-label="Sections" className={styles.sectionNav}>
             <button type="button" onClick={() => scrollTo(`${sectionPrefix}-top`)}>
               Overview
             </button>
-            {sections.map((f) => (
+            {filledSections.map((f) => (
               <button key={f.id} type="button" onClick={() => scrollTo(`${sectionPrefix}-${f.id}`)}>
                 {f.label}
               </button>
@@ -55,7 +78,7 @@ export function ProfileLayout(props: EntryProps) {
         )}
       </aside>
 
-      <div className={styles.profileMain} id={`${sectionPrefix}-top`}>
+      <div className={`${styles.profileMain} ${styles.sheet}`} id={`${sectionPrefix}-top`}>
         <Eyebrow type={type} />
         <TitleEditor {...props} />
         {typeof role === 'string' && role.trim() && <p className={styles.role}>{role}</p>}
@@ -77,7 +100,12 @@ export function ProfileLayout(props: EntryProps) {
       </div>
 
       <aside className={styles.profileRight}>
-        <RelationshipMap doc={doc} connections={connections} center={entity.title} />
+        <RelationshipMap
+          doc={doc}
+          connections={connections}
+          center={entity.title}
+          centerImage={entity.imageIds[0]}
+        />
         <AboutCard doc={doc} entity={entity} type={type} />
       </aside>
     </div>
@@ -91,10 +119,12 @@ function RelationshipMap({
   doc,
   connections,
   center,
+  centerImage,
 }: {
   doc: SpaceDoc
   connections: Connection[]
   center: string
+  centerImage?: string
 }) {
   const navigate = useNavigate()
   const shown = connections.slice(0, MAP_MAX)
@@ -125,7 +155,14 @@ function RelationshipMap({
           ))}
         </svg>
         <div className={`${styles.node} ${styles.nodeCenter}`} style={{ left: '50%', top: '50%' }}>
-          <span className={styles.avatar}>{initials(center)}</span>
+          <span className={styles.avatar}>
+            <StoredImage
+              id={centerImage}
+              alt=""
+              className={styles.avatarImage}
+              fallback={<>{initials(center)}</>}
+            />
+          </span>
         </div>
         {shown.map(({ link, other }, i) => {
           const t = doc.entityTypes[other.typeId]
@@ -137,7 +174,14 @@ function RelationshipMap({
               style={{ left: `${points[i]!.x}%`, top: `${points[i]!.y}%`, ...catStyle(t?.color) }}
               onClick={() => navigate(entryPath(doc, other.id))}
             >
-              <span className={styles.avatar}>{initials(other.title)}</span>
+              <span className={styles.avatar}>
+                <StoredImage
+                  id={other.imageIds[0]}
+                  alt=""
+                  className={styles.avatarImage}
+                  fallback={<>{initials(other.title)}</>}
+                />
+              </span>
               <span className={styles.nodeName}>{other.title || 'Untitled'}</span>
               <span className={styles.nodeKind}>{link.kind}</span>
             </button>

@@ -65,7 +65,12 @@ export function emptyValue(kind: FieldKind): FieldValue {
   }
 }
 
-function presetToType(preset: TypePreset, spaceId: ID, order: number, ctx: OpContext): EntityType {
+export function presetToType(
+  preset: TypePreset,
+  spaceId: ID,
+  order: number,
+  ctx: OpContext,
+): EntityType {
   const at = ctx.now()
   return {
     id: ctx.newId(),
@@ -121,7 +126,7 @@ export function createSpace(
 
 export function updateSpace(
   space: Space,
-  changes: Partial<Pick<Space, 'title' | 'description' | 'color'>>,
+  changes: Partial<Pick<Space, 'title' | 'description' | 'color' | 'coverImageId'>>,
   ctx: OpContext,
 ): Patch[] {
   const after: Space = {

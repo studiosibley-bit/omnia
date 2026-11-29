@@ -18,14 +18,17 @@ export function EntityPicker({
   exclude,
   onPick,
   onCreate,
+  createLabel,
   trigger,
   label,
 }: {
   doc: SpaceDoc
   exclude: ReadonlySet<ID>
   onPick: (id: ID) => void
-  /** Offer "Create “text”" when nothing matches. */
+  /** Offer "Create “text”" for a name that isn't there yet. */
   onCreate?: (title: string) => void
+  /** e.g. "as Character" */
+  createLabel?: string
   trigger: ReactNode
   label: string
 }) {
@@ -108,7 +111,10 @@ export function EntityPicker({
                     close()
                   }}
                 >
-                  <span className={styles.create}>Create “{search.trim()}”</span>
+                  <span className={styles.create}>
+                    Create “{search.trim()}”{' '}
+                    {createLabel && <span className={styles.as}>{createLabel}</span>}
+                  </span>
                 </Command.Item>
               )}
             </Command.List>

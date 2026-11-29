@@ -10,17 +10,16 @@ import { Button } from '../../ui/Button'
 import { ConfirmDialog, Dialog } from '../../ui/Dialog'
 import { plural, timeAgo } from '../../ui/format'
 import { SPACE_KIND_ICONS } from '../../ui/icons'
+import { StoredImage, TintedCover } from '../../ui/ImageSlot'
 import { Menu } from '../../ui/Menu'
 import { TextField } from '../../ui/TextField'
 import { toast } from '../../ui/toast'
-import { useSearchQuery } from '../../app/AppShell'
 import { NewSpaceDialog } from './NewSpaceDialog'
 import styles from './LibraryPage.module.css'
 
 export function LibraryPage() {
   const spaces = useWorkspaceShallow(liveSpaces)
   const trashed = useWorkspaceShallow(trashedSpaces)
-  const query = useSearchQuery((s) => s.query.trim().toLowerCase())
   const { closeSpace } = useActions()
 
   const [creating, setCreating] = useState<SpaceKind | null>(null)
@@ -32,7 +31,7 @@ export function LibraryPage() {
     void closeSpace()
   }, [closeSpace])
 
-  const visible = query ? spaces.filter((s) => s.title.toLowerCase().includes(query)) : spaces
+  const visible = spaces
 
   return (
     <div className={styles.page}>
@@ -62,9 +61,7 @@ export function LibraryPage() {
               ))}
             </ul>
           ) : (
-            <p className={styles.empty}>
-              {query ? `No spaces match “${query}”.` : 'No spaces yet — create one to begin.'}
-            </p>
+            <p className={styles.empty}>No spaces yet — create one to begin.</p>
           )}
 
           {trashed.length > 0 && <Trash spaces={trashed} onPurge={setPurging} />}
@@ -151,8 +148,17 @@ function SpaceCard({ space, onRename }: { space: Space; onRename: () => void }) 
       style={{ '--cat': `var(--color-cat-${space.color})` } as CSSProperties}
     >
       <Link to={`/space/${space.id}`} className={styles.cardLink}>
-        <div className={styles.cover} aria-hidden="true">
-          <Icon size={28} strokeWidth={1.5} />
+        <div className={styles.cover}>
+          <StoredImage
+            id={space.coverImageId}
+            alt=""
+            className={styles.coverImage}
+            fallback={
+              <TintedCover color={space.color}>
+                <Icon size={32} strokeWidth={1.25} />
+              </TintedCover>
+            }
+          />
         </div>
         <div className={styles.cardBody}>
           <h2 className={styles.cardTitle}>{space.title}</h2>

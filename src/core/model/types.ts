@@ -36,6 +36,23 @@ export interface Space extends Meta {
   kind: SpaceKind
   description: string
   color: CatColor
+  /** Cover photo; when absent a tinted cover in `color` is shown. */
+  coverImageId?: ID | null
+}
+
+/**
+ * An uploaded picture. Stored separately from the space's data (it can be
+ * large) and loaded only when shown. Bytes are kept as an ArrayBuffer, which
+ * every browser engine stores reliably.
+ */
+export interface ImageRecord {
+  id: ID
+  spaceId: ID
+  data: ArrayBuffer
+  mime: string
+  width: number
+  height: number
+  createdAt: number
 }
 
 export type ProjectKind =
@@ -88,6 +105,7 @@ export const FIELD_KEYS = [
   'author',
   'link',
   'body', // the main outline of a Note, Idea or Rule
+  'loreKind', // Culture, Religion, Species… (decides Lore's guided questions)
 ] as const
 export type FieldKey = (typeof FIELD_KEYS)[number]
 
@@ -141,6 +159,7 @@ export const PAGE_LAYOUTS = [
   'moment',
   'checklist',
   'reference',
+  'lore', // guided questions
 ] as const
 export type PageLayout = (typeof PAGE_LAYOUTS)[number]
 

@@ -17,51 +17,65 @@
 
 /* ---------- Theme-independent tokens ---------- */
 :root {
-  /* Typography */
-  --font-display: 'Cormorant Garamond Variable', 'EB Garamond Variable', Georgia, serif;
-  --font-serif: 'Newsreader Variable', Georgia, serif; /* long-form reading */
+  /* Typography — one family, Inter, bundled with the app. */
   --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-sans);
+  --font-serif: var(--font-sans);
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  /* Type scale (rem-based so users' font-size settings are respected) */
-  --text-xs: 0.75rem;
-  --text-sm: 0.8125rem;
-  --text-base: 0.9375rem;
-  --text-md: 1.0625rem;
-  --text-lg: 1.25rem;
-  --text-xl: 1.625rem;
-  --text-2xl: 2.25rem;
-  --text-3xl: 3rem;
-  --text-display: 4rem;
+  /* Type scale — compact, like a desktop app (px at default size in comments) */
+  --text-xs: 0.75rem; /* 12 meta, labels */
+  --text-sm: 0.8125rem; /* 13 secondary text */
+  --text-base: 0.875rem; /* 14 body, controls */
+  --text-md: 1rem; /* 16 panel titles, reading text */
+  --text-lg: 1.125rem; /* 18 card titles */
+  --text-xl: 1.375rem; /* 22 section titles */
+  --text-2xl: 1.75rem; /* 28 page titles */
+  --text-3xl: 2.25rem; /* 36 hero titles */
+  --text-display: 2.75rem; /* 44 rare, banners */
 
-  --leading-tight: 1.12;
-  --leading-snug: 1.35;
-  --leading-body: 1.6;
-  --tracking-caps: 0.08em;
+  --leading-tight: 1.2;
+  --leading-snug: 1.4;
+  --leading-body: 1.55;
+  --tracking-caps: 0.06em;
+  --tracking-tight: -0.015em;
 
-  /* Space (4px base) */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
-  --space-7: 3rem;
-  --space-8: 4rem;
-  --space-9: 6rem;
+  /*
+   * Space — everything sits on a 4px grid. Use these, never raw values.
+   * Rhythm: 8 inside controls · 16 inside panels and between panels ·
+   * 24 page gutters · 32 between major sections.
+   */
+  --space-1: 0.25rem; /* 4 */
+  --space-2: 0.5rem; /* 8 */
+  --space-3: 0.75rem; /* 12 */
+  --space-4: 1rem; /* 16 */
+  --space-5: 1.5rem; /* 24 */
+  --space-6: 2rem; /* 32 */
+  --space-7: 3rem; /* 48 */
+  --space-8: 4rem; /* 64 */
+  --space-9: 6rem; /* 96 */
 
-  --measure: 66ch; /* comfortable reading line length */
+  --page-gutter: var(--space-5);
+  --panel-pad: var(--space-4);
+  --gap: var(--space-4);
+  --measure: 68ch;
+
+  /* Controls share heights so rows line up */
+  --control-h: 2rem; /* 32 */
+  --control-h-sm: 1.75rem; /* 28 */
+  --row-h: 2.25rem; /* 36 sidebar & list rows */
 
   /* Shape */
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
   --radius-pill: 999px;
 
   /* Layout */
   --sidebar-width: 15rem;
   --topbar-height: 3.5rem;
+  --content-max: 88rem;
 
   /* Motion — subtle by default, removed entirely for reduced motion */
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -130,10 +144,10 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --color-bg: #0c0d10;
+  --color-bg: #0b0c0e;
   --color-surface: #141519;
-  --color-surface-raised: #1b1c21;
-  --color-surface-sunken: #0f1013;
+  --color-surface-raised: #1c1d22;
+  --color-surface-sunken: #0e0f12;
   --color-surface-hover: #202128;
 
   --color-text: #ededf0;
@@ -141,7 +155,7 @@
   --color-text-faint: #73737e;
   --color-text-on-accent: #ffffff;
 
-  --color-border: #24252b;
+  --color-border: #24262c;
   --color-border-strong: #33353d;
 
   --color-accent: #a497fa;
@@ -178,10 +192,10 @@
   :root:not([data-theme]) {
     color-scheme: dark;
 
-    --color-bg: #0c0d10;
+    --color-bg: #0b0c0e;
     --color-surface: #141519;
-    --color-surface-raised: #1b1c21;
-    --color-surface-sunken: #0f1013;
+    --color-surface-raised: #1c1d22;
+    --color-surface-sunken: #0e0f12;
     --color-surface-hover: #202128;
 
     --color-text: #ededf0;
@@ -189,7 +203,7 @@
     --color-text-faint: #73737e;
     --color-text-on-accent: #ffffff;
 
-    --color-border: #24252b;
+    --color-border: #24262c;
     --color-border-strong: #33353d;
 
     --color-accent: #a497fa;

@@ -4,8 +4,10 @@ import { Link } from 'react-router'
 import { parseFictionalDate } from '../../core/dates'
 import type { SpaceDoc } from '../../core/doc'
 import { fieldRefs } from '../../core/graph'
-import type { Entity, FictionalDate, Field, FieldValue } from '../../core/model/types'
-import { addLink, removeLink, setFieldValue } from '../../core/ops'
+import type { Entity, EntityType, FictionalDate, Field, FieldValue } from '../../core/model/types'
+import { addLink, createEntity, removeLink, setFieldValue } from '../../core/ops'
+import { applyPatches } from '../../core/doc'
+import { toast } from '../../ui/toast'
 import { useActions } from '../../state/react'
 import { AutoTextarea } from '../../ui/AutoTextarea'
 import { EntityIcon } from '../../ui/icons'
@@ -169,6 +171,7 @@ function RefEditor({ doc, entity, field }: { doc: SpaceDoc; entity: Entity; fiel
   const { perform } = useActions()
   const refs = fieldRefs(doc, entity.id, field.id)
   const exclude = new Set([entity.id, ...refs.map((r) => r.other.id)])
+  const createType = typeForRef(doc, entity, field)
 
   return (
     <div className={styles.refs}>
@@ -204,6 +207,28 @@ function RefEditor({ doc, entity, field }: { doc: SpaceDoc; entity: Entity; fiel
             addLink(d!, { fromId: entity.id, toId, kind: field.label, fieldId: field.id }, ctx),
           )
         }
+        onCreate={
+          createType
+            ? (title) => {
+                perform(`Create ${title}`, (ctx, d) => {
+                  const made = createEntity(d!, { typeId: createType.id, title }, ctx)
+                  const link = addLink(
+                    applyPatches(d!, made.patches),
+                    {
+                      fromId: entity.id,
+                      toId: made.entity.id,
+                      kind: field.label,
+                      fieldId: field.id,
+                    },
+                    ctx,
+                  )
+                  return [...made.patches, ...link.patches]
+                })
+                toast(`Created “${title}” as a ${createType.name.toLowerCase()}`)
+              }
+            : undefined
+        }
+        createLabel={createType ? `as ${createType.name}` : undefined}
         trigger={
           <button type="button" className={styles.refAdd}>
             <Plus size={13} aria-hidden="true" /> {refs.length === 0 ? 'Choose…' : 'Add'}
@@ -255,5 +280,28 @@ export function safeUrl(text: string): string | null {
     return ['http:', 'https:', 'mailto:'].includes(url.protocol) ? url.href : null
   } catch {
     return null
+  }
+}
+
+/**
+ * When you type a new name into an entry-link field, what should it become?
+ * "Leader" → a Character (or Person), "Headquarters" → a Location, "Part of" →
+ * the same type as this entry, "Project" → a Project. Otherwise: same type.
+ */
+export function typeForRef(doc: SpaceDoc, entity: Entity, field: Field): EntityType | undefined {
+  const live = Object.values(doc.entityTypes).filter((t) => t.deletedAt === undefined)
+  const first = (...keys: string[]) =>
+    keys.map((k) => live.find((t) => t.presetKey === k)).find((t) => t !== undefined)
+  const own = doc.entityTypes[entity.typeId]
+  switch (field.key) {
+    case 'leader':
+    case 'owner':
+      return first('character', 'person') ?? own
+    case 'where':
+      return first('location', 'place') ?? own
+    case 'project':
+      return first('project') ?? own
+    default:
+      return own
   }
 }

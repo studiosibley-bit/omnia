@@ -217,3 +217,57 @@ bullets. ⌘Z inside the outline undoes structure (indent, delete…), not just 
 - **Database v3** converts existing note/idea/rule text into bullets line by line — no text lost.
 - Bullet text is plain for now; formatting and @-mentions arrive with rich text in 1.7.
 - A quiet line of keyboard tips sits under each outline, for discoverability.
+
+### D22 — Smoothness pass (2026-11-28)
+
+Feedback: "clunky" — specifically too many clicks to add things, heavy entry pages, and hard to
+get around.
+
+- **⌘K palette** (also the "Search or jump…" button): jump to any entry (notes are searched inside
+  their bullets), any list, or another space; type a new name and "Create “…” as Character". The
+  best match is always pre-selected so Enter does the obvious thing; "create" offers only the four
+  types you use most.
+- **Fewer clicks to add:** every list has an inline "type a name, press Enter" row (you stay on the
+  list); empty lists invite you to name the first one; each sidebar type has a hover **+**; entry-link
+  pickers can **create** the entry they point to, choosing a sensible type (Leader → Character,
+  Headquarters → Location, Part of → same type).
+- **Calmer entry pages:** empty fields fold into a faint row of "+ Field" chips — click one and it
+  opens, focused. A newly added field opens immediately. Side cards lost their boxes; "About this
+  entry" became a quiet one-line footer.
+- The old top-bar filter is gone; long lists (6+) get their own small filter box.
+
+### D23 — Visual redesign: Inter, one spacing system, panels, dashboard, images (2026-11-28)
+
+Feedback: the look was "sloppy", with inconsistent spacing. Decisions (asked and answered first):
+
+- **One font: Inter** for everything (supersedes the serif choices in D9/D12). Compact type scale:
+  12 / 13 / 14 (body) / 16 / 18 / 22 / 28 (page titles) / 36 (banners).
+- **Strict spacing system** on a 4px grid: 8 inside controls, 16 inside and between panels,
+  24 page gutters. Controls are 32px (28px small); sidebar and list rows are 36px.
+- **Panels everywhere.** One `Panel` component (raised surface, header row with optional
+  "View all →", 16px padding) used by the dashboard and entry pages; an entry's main column sits on
+  the same surface.
+- **Dashboard home per space** (compact, like the reference): cover banner with welcome and quick
+  actions, Quick create (most-used types), Collections as cover cards, Recent activity, then "Up next"
+  tasks (planning) or the cast (stories), and recent Notes.
+- **Images moved earlier** (from 1.9): space covers, entry portraits/covers, picture-led gallery
+  cards. Uploads are shrunk on the way in (covers ≤ 1800 px, portraits ≤ 900 px, WebP) and stored
+  apart from the data (database v4 `images` table, as ArrayBuffers for reliability). With no image,
+  a tinted cover in the type's colour is shown. SVG is refused (it can carry scripts).
+- Known gap: removing a picture leaves its bytes stored (so undo can bring it back); a cleanup of
+  unused pictures will come with export/backups.
+
+### D24 — Fewer, better types (2026-11-28)
+
+Honest review: most of the 17 types were the same form with different labels. Now 11 types, each
+built around the question it answers (docs/ENTRY-TYPES.md to be updated):
+Story — Character, Location, Group (was Organization), **Lore** (merges Culture, Religion, Species,
+Rule/System, Object), Event, Note. Planning — Task, Project, Note, Person, Idea. Research — Note,
+Source, Topic.
+
+- **Lore** asks guided questions by kind; only answers are stored; you can add your own questions;
+  Magic/technology gets numbered rules.
+- **Database v5** moves existing entries into Lore (all fields kept, kind recorded), retires old
+  types (soft-delete), renames Organization → Group, removes thin duplicates only when empty.
+- Next: build the remaining types vertically, each great end-to-end — connecting things
+  (@-mentions, easy relationships) first, then Task "Today", Person log, Character, Event timeline.

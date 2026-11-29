@@ -55,15 +55,15 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--gap);
 }
 
 .card {
   height: 100%;
   display: flex;
-  gap: var(--space-4);
-  padding: var(--space-4);
+  flex-direction: column;
+  overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -71,48 +71,56 @@
   text-decoration: none;
   transition:
     border-color var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out);
+    transform var(--duration-base) var(--ease-out);
 }
 
 .card:hover {
   border-color: var(--color-border-strong);
-  background: var(--color-surface-hover);
+  transform: translateY(-1px);
 }
 
-.monogram {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 50%;
-  border: 1.5px solid var(--cat);
-  color: var(--cat);
-  background: var(--color-surface-raised);
-  font-size: var(--text-sm);
+@media (prefers-reduced-motion: reduce) {
+  .card:hover {
+    transform: none;
+  }
+}
+
+.cardCover {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.cardImage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cardInitials {
+  font-size: var(--text-2xl);
   font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .cardBody {
   min-width: 0;
   display: grid;
-  gap: var(--space-1);
-  align-content: start;
+  gap: 2px;
+  padding: var(--space-3);
 }
 
 .cardTitle {
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   font-weight: 600;
-  line-height: var(--leading-tight);
   overflow-wrap: anywhere;
 }
 
-.details {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
+.cardMeta {
   font-size: var(--text-xs);
+  color: var(--color-text-muted);
 }
 
 /* ---------- Table ---------- */
@@ -250,9 +258,6 @@
 .allDone {
   padding: var(--space-5) var(--space-3);
   color: var(--color-text-muted);
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-style: italic;
 }
 
 .doneToggle {
@@ -399,13 +404,10 @@
 
 .docRow .clamp2 {
   grid-column: 1 / -1;
-  font-family: var(--font-serif);
-  font-size: var(--text-base);
 }
 
 .docTitle {
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
@@ -474,9 +476,8 @@
 }
 
 .treeLink {
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 600;
+  font-size: var(--text-base);
+  font-weight: 500;
   color: var(--color-text);
   text-decoration: none;
 }
@@ -530,8 +531,7 @@
 }
 
 .timelineTitle {
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: 600;
   color: var(--color-text);
   text-decoration: none;

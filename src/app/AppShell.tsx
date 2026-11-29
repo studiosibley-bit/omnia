@@ -7,6 +7,7 @@ import {
   LoaderCircle,
   Moon,
   Palette,
+  Plus,
   Redo2,
   Search,
   Sun,
@@ -14,8 +15,9 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { NavLink, Outlet, useMatch } from 'react-router'
-import { create } from 'zustand'
 import { useActions, useWorkspace } from '../state/react'
+import { CommandPalette, usePalette } from '../features/palette/CommandPalette'
+import { useCreateEntry } from '../features/entries/useCreateEntry'
 import { Button } from '../ui/Button'
 import { EntityIcon, SPACE_KIND_ICONS } from '../ui/icons'
 import { entityTypesInOrder, liveEntities, type SpaceDoc } from '../core/doc'
@@ -28,18 +30,13 @@ import {
 } from './theme'
 import styles from './AppShell.module.css'
 
-/** The current search text in the top bar (pages decide what it filters). */
-export const useSearchQuery = create<{ query: string; set: (q: string) => void }>()((set) => ({
-  query: '',
-  set: (query) => set({ query }),
-}))
-
 export function AppShell() {
   const spaceMatch = useMatch('/space/:spaceId/*')
   const doc = useWorkspace((s) => s.doc)
   const inSpace = spaceMatch && doc && doc.space.id === spaceMatch.params.spaceId
   useUndoShortcuts()
   useErrorToasts()
+  usePaletteShortcut()
 
   return (
     <div className={styles.shell}>
@@ -88,7 +85,7 @@ export function AppShell() {
 
       <div className={styles.content}>
         <header className={styles.topbar}>
-          <SearchBox />
+          <SearchButton />
           <div className={styles.topActions}>
             <SaveIndicator />
             <UndoRedo />
@@ -100,6 +97,7 @@ export function AppShell() {
         </main>
       </div>
       <Toaster />
+      <CommandPalette />
     </div>
   )
 }
@@ -125,8 +123,9 @@ function SpaceNav({ doc }: { doc: SpaceDoc }) {
       {entityTypesInOrder(doc).map((type) => (
         <li key={type.id}>
           <TypeNavLink
-            to={`${base}/type/${type.id}`}
+            spaceId={doc.space.id}
             typeId={type.id}
+            typeName={type.name}
             icon={type.icon}
             color={type.color}
             label={type.pluralName}
@@ -140,15 +139,17 @@ function SpaceNav({ doc }: { doc: SpaceDoc }) {
 
 /** Highlighted on the type's list page and on any entry of that type. */
 function TypeNavLink({
-  to,
+  spaceId,
   typeId,
+  typeName,
   icon,
   color,
   label,
   count,
 }: {
-  to: string
+  spaceId: string
   typeId: string
+  typeName: string
   icon: string
   color: string
   label: string
@@ -158,17 +159,31 @@ function TypeNavLink({
   const entryType = useWorkspace((s) =>
     entryMatch ? s.doc?.entities[entryMatch.params.entryId ?? '']?.typeId : undefined,
   )
+  const createEntry = useCreateEntry()
   return (
-    <NavLink
-      to={to}
-      className={styles.navItem}
-      data-active={entryType === typeId || undefined}
+    <div
+      className={styles.typeRow}
       style={{ '--cat': `var(--color-cat-${color})` } as CSSProperties}
     >
-      <EntityIcon name={icon} size={17} strokeWidth={1.75} className={styles.typeIcon} />
-      <span className={styles.navLabel}>{label}</span>
-      {count > 0 && <span className={styles.navCount}>{count}</span>}
-    </NavLink>
+      <NavLink
+        to={`/space/${spaceId}/type/${typeId}`}
+        className={styles.navItem}
+        data-active={entryType === typeId || undefined}
+      >
+        <EntityIcon name={icon} size={17} strokeWidth={1.75} className={styles.typeIcon} />
+        <span className={styles.navLabel}>{label}</span>
+        {count > 0 && <span className={styles.navCount}>{count}</span>}
+      </NavLink>
+      <button
+        type="button"
+        className={styles.quickAdd}
+        aria-label={`New ${typeName.toLowerCase()}`}
+        title={`New ${typeName.toLowerCase()}`}
+        onClick={() => createEntry(spaceId, typeId, typeName)}
+      >
+        <Plus size={14} />
+      </button>
+    </div>
   )
 }
 
@@ -182,21 +197,32 @@ function SpaceHeading({ title, kind }: { title: string; kind: keyof typeof SPACE
   )
 }
 
-function SearchBox() {
-  const { query, set } = useSearchQuery()
+/** Opens the ⌘K palette. Looks like a search field because that's what people reach for. */
+function SearchButton() {
+  const setOpen = usePalette((s) => s.setOpen)
+  const isMac = navigator.platform.toLowerCase().includes('mac')
   return (
-    <label className={styles.search}>
+    <button type="button" className={styles.search} onClick={() => setOpen(true)}>
       <Search size={16} aria-hidden="true" />
-      <span className="visually-hidden">Filter</span>
-      <input
-        type="search"
-        placeholder="Filter…"
-        value={query}
-        onChange={(e) => set(e.target.value)}
-        onKeyDown={(e) => e.key === 'Escape' && set('')}
-      />
-    </label>
+      <span className={styles.searchLabel}>Search or jump…</span>
+      <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+    </button>
   )
+}
+
+/** ⌘K / Ctrl+K opens the palette from anywhere, even while typing. */
+function usePaletteShortcut() {
+  const setOpen = usePalette((s) => s.setOpen)
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setOpen(!usePalette.getState().open)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [setOpen])
 }
 
 function SaveIndicator() {

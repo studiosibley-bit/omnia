@@ -96,6 +96,26 @@ describe.each(adapters)('%s adapter', (_name, make) => {
     expect(await adapter.loadSpace(other.space.id)).not.toBeNull()
   })
 
+  it('stores pictures apart from the data, and purges them with their space', async () => {
+    const { space } = await seed()
+    const bytes = new Uint8Array([1, 2, 3, 4]).buffer
+    const image = {
+      id: 'img1',
+      spaceId: space.id,
+      data: bytes,
+      mime: 'image/webp',
+      width: 2,
+      height: 2,
+      createdAt: 1,
+    }
+    await adapter.putImage(image)
+    const loaded = await adapter.getImage('img1')
+    expect(loaded).toMatchObject({ id: 'img1', mime: 'image/webp', width: 2 })
+    expect([...new Uint8Array(loaded!.data)]).toEqual([1, 2, 3, 4])
+    await adapter.purgeSpace(space.id)
+    expect(await adapter.getImage('img1')).toBeUndefined()
+  })
+
   it('stores settings', async () => {
     adapter = make()
     expect(await adapter.getSetting('lastBackupAt')).toBeUndefined()

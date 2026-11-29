@@ -1,5 +1,11 @@
 import { docFromRecords } from '../core/doc'
-import { TABLES, type ID, type RecordMap, type TableName } from '../core/model/types'
+import {
+  TABLES,
+  type ID,
+  type ImageRecord,
+  type RecordMap,
+  type TableName,
+} from '../core/model/types'
 import type { Change } from '../core/patch'
 import type { StorageAdapter } from './adapter'
 
@@ -9,6 +15,7 @@ export function createMemoryAdapter(): StorageAdapter & { failNextWrite: () => v
     [T in TableName]: Map<ID, RecordMap[T]>
   }
   const settings = new Map<string, unknown>()
+  const images = new Map<ID, ImageRecord>()
   let shouldFail = false
   const clone = <T>(v: T): T => structuredClone(v)
 
@@ -45,8 +52,18 @@ export function createMemoryAdapter(): StorageAdapter & { failNextWrite: () => v
       }
     },
 
+    async putImage(image) {
+      images.set(image.id, { ...image, data: image.data.slice(0) })
+    },
+
+    async getImage(id) {
+      const img = images.get(id)
+      return img ? { ...img, data: img.data.slice(0) } : undefined
+    },
+
     async purgeSpace(spaceId) {
       tables.spaces.delete(spaceId)
+      for (const [id, img] of images) if (img.spaceId === spaceId) images.delete(id)
       for (const t of TABLES) {
         if (t === 'spaces') continue
         for (const [id, r] of tables[t]) {

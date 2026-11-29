@@ -1,9 +1,24 @@
 import Dexie, { type Transaction } from 'dexie'
 import { docFromRecords } from '../core/doc'
-import type { Entity, EntityType, ID, Link, Project, Space, TableName } from '../core/model/types'
+import type {
+  Entity,
+  EntityType,
+  ID,
+  ImageRecord,
+  Link,
+  Project,
+  Space,
+  TableName,
+} from '../core/model/types'
 import type { Change } from '../core/patch'
 import { newId } from '../core/ids'
-import { upgradeEntityV2, upgradeEntityV3, upgradeTypeV2, upgradeTypeV3 } from '../core/migrations'
+import {
+  consolidateV5,
+  upgradeEntityV2,
+  upgradeEntityV3,
+  upgradeTypeV2,
+  upgradeTypeV3,
+} from '../core/migrations'
 import type { StorageAdapter } from './adapter'
 
 /**
@@ -83,6 +98,35 @@ export const MIGRATIONS: readonly DbMigration[] = [
         })
     },
   },
+  {
+    // Uploaded pictures (covers, portraits), stored apart from the data they decorate.
+    version: 4,
+    stores: { images: 'id, spaceId' },
+  },
+  {
+    // Fewer, better types: Culture/Religion/Species/Rule/Object → Lore; Organization → Group.
+    version: 5,
+    stores: {},
+    upgrade: async (tx) => {
+      const ctx = { now: Date.now, newId }
+      const spaces = await tx.table<Space, string>('spaces').toArray()
+      for (const space of spaces) {
+        const types = await tx
+          .table<EntityType, string>('entityTypes')
+          .where('spaceId')
+          .equals(space.id)
+          .toArray()
+        const entities = await tx
+          .table<Entity, string>('entities')
+          .where('spaceId')
+          .equals(space.id)
+          .toArray()
+        const changed = consolidateV5(space, types, entities, ctx)
+        if (changed.types.length) await tx.table('entityTypes').bulkPut(changed.types)
+        if (changed.entities.length) await tx.table('entities').bulkPut(changed.entities)
+      }
+    },
+  },
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version
@@ -146,8 +190,17 @@ export function createIndexedDbAdapter(db: Dexie = openDatabase()): StorageAdapt
       })
     },
 
+    async putImage(image) {
+      await db.table<ImageRecord, string>('images').put(image)
+    },
+
+    async getImage(id) {
+      return db.table<ImageRecord, string>('images').get(id)
+    },
+
     async purgeSpace(spaceId) {
-      await db.transaction('rw', DATA_TABLES, async () => {
+      await db.transaction('rw', [...DATA_TABLES, 'images'], async () => {
+        await db.table('images').where('spaceId').equals(spaceId).delete()
         for (const table of DATA_TABLES) {
           if (table === 'spaces') continue
           await db.table(table).where('spaceId').equals(spaceId).delete()

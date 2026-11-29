@@ -1,5 +1,5 @@
 import type { SpaceDoc } from '../core/doc'
-import type { ID, Space } from '../core/model/types'
+import type { ID, ImageRecord, Space } from '../core/model/types'
 import type { Change } from '../core/patch'
 
 /**
@@ -13,8 +13,11 @@ export interface StorageAdapter {
   loadSpace(spaceId: ID): Promise<SpaceDoc | null>
   /** Apply a batch of writes atomically: either all land or none do. */
   write(changes: readonly Change[]): Promise<void>
-  /** Permanently delete a space and every record in it. */
+  /** Permanently delete a space and every record (and image) in it. */
   purgeSpace(spaceId: ID): Promise<void>
+  /** Pictures are stored apart from the space data and loaded on demand. */
+  putImage(image: ImageRecord): Promise<void>
+  getImage(id: ID): Promise<ImageRecord | undefined>
   /** Small app-level settings (e.g. last backup time). */
   getSetting<T>(key: string): Promise<T | undefined>
   setSetting<T>(key: string, value: T): Promise<void>

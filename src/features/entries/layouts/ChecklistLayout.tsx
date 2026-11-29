@@ -45,7 +45,7 @@ export function ChecklistLayout(props: EntryProps) {
 
   return (
     <div className={styles.twoCol}>
-      <div className={styles.main}>
+      <div className={`${styles.main} ${styles.sheet}`}>
         <Eyebrow type={type} />
         <div className={styles.taskTitle} data-done={done || undefined}>
           {hasDone && <DoneToggle entity={entity} big />}

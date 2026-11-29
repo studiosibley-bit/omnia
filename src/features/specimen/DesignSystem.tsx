@@ -1,17 +1,9 @@
 import { Lightbulb, MapPin, Plus, Sparkles, Swords, type LucideIcon } from 'lucide-react'
-import { useEffect, useState, type CSSProperties } from 'react'
-import { Segmented } from '../../ui/Segmented'
+import type { CSSProperties } from 'react'
 import { ThemeSwitcher } from '../../ui/ThemeSwitcher'
 import styles from './DesignSystem.module.css'
 
 /* Design-system reference: type, colour, controls and a sample canvas node. */
-
-const displayFonts = [
-  { value: 'Cormorant Garamond Variable', label: 'Cormorant' },
-  { value: 'EB Garamond Variable', label: 'EB Garamond' },
-  { value: 'Newsreader Variable', label: 'Newsreader' },
-] as const
-type DisplayFont = (typeof displayFonts)[number]['value']
 
 const surfaces = [
   'bg',
@@ -27,10 +19,10 @@ const states = ['success', 'warning', 'danger', 'info']
 const cats = ['violet', 'blue', 'teal', 'green', 'amber', 'orange', 'rose']
 
 const scale = [
-  ['display', 'The Drowned Archive', 'display'],
-  ['3xl', 'Maren Ashvale', 'display'],
-  ['2xl', 'The Salt Road', 'display'],
-  ['xl', 'House Ashvale', 'display'],
+  ['display', 'The Drowned Archive', 'sans'],
+  ['3xl', 'Maren Ashvale', 'sans'],
+  ['2xl', 'The Salt Road', 'sans'],
+  ['xl', 'House Ashvale', 'sans'],
   ['lg', 'Relationships', 'sans'],
   ['md', 'A lighthouse keeper who reads the tides like scripture.', 'sans'],
   ['base', 'A lighthouse keeper who reads the tides like scripture.', 'sans'],
@@ -56,12 +48,6 @@ const nodes: Array<{ title: string; icon: LucideIcon; cat: string; items: string
 ]
 
 export function DesignSystem() {
-  const [display, setDisplay] = useState<DisplayFont>('Cormorant Garamond Variable')
-
-  useEffect(() => {
-    document.documentElement.style.setProperty('--font-display', `'${display}', Georgia, serif`)
-  }, [display])
-
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -70,12 +56,6 @@ export function DesignSystem() {
           <h1 className={styles.title}>Design system</h1>
         </div>
         <div className={styles.pickers}>
-          <Segmented
-            label="Display typeface"
-            options={displayFonts}
-            value={display}
-            onChange={setDisplay}
-          />
           <ThemeSwitcher />
         </div>
       </header>
@@ -89,7 +69,7 @@ export function DesignSystem() {
                 style={{
                   fontSize: `var(--text-${size})`,
                   fontFamily: `var(--font-${family})`,
-                  fontWeight: family === 'display' ? 500 : size === 'lg' ? 600 : 400,
+                  fontWeight: ['display', '3xl', '2xl', 'xl', 'lg'].includes(size) ? 600 : 400,
                   letterSpacing: size === 'xs' ? 'var(--tracking-caps)' : undefined,
                 }}
               >

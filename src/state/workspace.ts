@@ -58,6 +58,13 @@ export interface WorkspaceState {
   redo(): string | null
   /** Write any pending changes now. */
   flush(): Promise<void>
+  /** Store an uploaded picture for a space; returns its id. */
+  saveImage(
+    spaceId: ID,
+    image: { data: ArrayBuffer; mime: string; width: number; height: number },
+  ): Promise<ID>
+  /** A picture's bytes, or undefined if it's gone. */
+  loadImage(id: ID): Promise<{ data: ArrayBuffer; mime: string } | undefined>
   /** Permanently delete a space (not undoable — confirm first). */
   purgeSpace(id: ID): Promise<void>
   clearError(): void
@@ -208,6 +215,17 @@ export function createWorkspaceStore({
           inFlight = null
         })
         await inFlight
+      },
+
+      async saveImage(spaceId, image) {
+        const id = newId()
+        await adapter.putImage({ id, spaceId, ...image, createdAt: now() })
+        return id
+      },
+
+      async loadImage(id) {
+        const img = await adapter.getImage(id)
+        return img ? { data: img.data, mime: img.mime } : undefined
       },
 
       async purgeSpace(id) {

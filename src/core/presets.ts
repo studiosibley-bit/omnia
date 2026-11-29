@@ -7,6 +7,7 @@ import type {
   PageLayout,
   SpaceKind,
 } from './model/types'
+import { LORE_KINDS } from './lore'
 
 /**
  * Starting entity types for each kind of space. Each type has one job and one
@@ -98,6 +99,8 @@ const idea: TypePreset = {
 
 /* ---------- Story worlds ---------- */
 
+export const LORE_KIND_OPTIONS = [...LORE_KINDS]
+
 const storyPresets: TypePreset[] = [
   {
     key: 'character',
@@ -136,15 +139,20 @@ const storyPresets: TypePreset[] = [
     ],
   },
   {
+    // Families, factions, guilds, kingdoms, crews — anything people belong to.
     key: 'organization',
-    name: 'Organization',
-    pluralName: 'Organizations',
+    name: 'Group',
+    pluralName: 'Groups',
     icon: 'Landmark',
     color: 'blue',
     layout: 'profile',
     listView: 'gallery',
     fields: [
-      t('Kind', 'role'),
+      select(
+        'Kind',
+        ['Family', 'Faction', 'Guild', 'Kingdom', 'Order', 'Company', 'Crew', 'Other'],
+        'role',
+      ),
       ref('Leader', 'leader'),
       ref('Headquarters', 'where'),
       long('Purpose'),
@@ -152,34 +160,15 @@ const storyPresets: TypePreset[] = [
     ],
   },
   {
-    key: 'culture',
-    name: 'Culture',
-    pluralName: 'Cultures',
-    icon: 'Users',
-    color: 'teal',
-    layout: 'article',
-    listView: 'gallery',
-    fields: [long('Values'), long('Customs'), long('Language'), long('Art & dress')],
-  },
-  {
-    key: 'belief',
-    name: 'Religion / Belief',
-    pluralName: 'Religions & Beliefs',
+    // One type for everything that makes a world believable; the kind picks the questions.
+    key: 'lore',
+    name: 'Lore',
+    pluralName: 'Lore',
     icon: 'Sparkles',
-    color: 'amber',
-    layout: 'article',
+    color: 'teal',
+    layout: 'lore',
     listView: 'gallery',
-    fields: [long('Core beliefs'), long('Practices'), long('Followers'), long('History')],
-  },
-  {
-    key: 'species',
-    name: 'Species',
-    pluralName: 'Species',
-    icon: 'PawPrint',
-    color: 'orange',
-    layout: 'article',
-    listView: 'table',
-    fields: [t('Lifespan'), long('Appearance'), long('Abilities'), long('Habitat')],
+    fields: [select('Kind', LORE_KIND_OPTIONS, 'loreKind')],
   },
   {
     key: 'event',
@@ -191,58 +180,12 @@ const storyPresets: TypePreset[] = [
     listView: 'timeline',
     fields: [date('When'), ref('Where', 'where'), long('What happened'), long('Consequences')],
   },
-  {
-    key: 'object',
-    name: 'Object',
-    pluralName: 'Objects',
-    icon: 'Gem',
-    color: 'amber',
-    layout: 'profile',
-    listView: 'gallery',
-    fields: [
-      ref('Owner', 'owner'),
-      long('Description'),
-      long('Powers or purpose'),
-      long('History'),
-    ],
-  },
-  {
-    key: 'rule',
-    name: 'Rule / System',
-    pluralName: 'Rules & Systems',
-    icon: 'Atom',
-    color: 'teal',
-    layout: 'outline',
-    listView: 'tree',
-    fields: [
-      bullets('How it works'),
-      long('Costs & limits'),
-      long('Who can use it'),
-      long('Exceptions'),
-    ],
-  },
-  { ...note, pluralName: 'Notes & Research' },
+  { ...note, pluralName: 'Notes' },
 ]
 
 /* ---------- Planning ---------- */
 
 const planningPresets: TypePreset[] = [
-  {
-    key: 'project',
-    name: 'Project',
-    pluralName: 'Projects',
-    icon: 'FolderKanban',
-    color: 'violet',
-    layout: 'checklist',
-    listView: 'board',
-    listOptions: { groupBy: 'status' },
-    fields: [
-      select('Status', ['Not started', 'In progress', 'On hold', 'Done'], 'status'),
-      date('Due', 'due'),
-      long('Goal'),
-      long('Notes'),
-    ],
-  },
   {
     key: 'task',
     name: 'Task',
@@ -260,6 +203,23 @@ const planningPresets: TypePreset[] = [
     ],
   },
   {
+    key: 'project',
+    name: 'Project',
+    pluralName: 'Projects',
+    icon: 'FolderKanban',
+    color: 'violet',
+    layout: 'checklist',
+    listView: 'board',
+    listOptions: { groupBy: 'status' },
+    fields: [
+      select('Status', ['Not started', 'In progress', 'On hold', 'Done'], 'status'),
+      date('Due', 'due'),
+      long('Goal'),
+      long('Notes'),
+    ],
+  },
+  note,
+  {
     key: 'person',
     name: 'Person',
     pluralName: 'People',
@@ -269,19 +229,7 @@ const planningPresets: TypePreset[] = [
     listView: 'table',
     fields: [t('Role', 'role'), t('Contact'), long('Notes')],
   },
-  {
-    key: 'place',
-    name: 'Place',
-    pluralName: 'Places',
-    icon: 'MapPin',
-    color: 'teal',
-    layout: 'place',
-    listView: 'table',
-    fields: [t('Address'), ref('Part of', 'partOf'), long('Notes')],
-  },
   idea,
-  note,
-  source,
 ]
 
 /* ---------- Research / notes ---------- */
@@ -289,7 +237,6 @@ const planningPresets: TypePreset[] = [
 const researchPresets: TypePreset[] = [
   note,
   source,
-  idea,
   {
     key: 'topic',
     name: 'Topic',
@@ -300,17 +247,26 @@ const researchPresets: TypePreset[] = [
     listView: 'tree',
     fields: [ref('Part of', 'partOf'), long('Summary'), long('Open questions')],
   },
-  {
-    key: 'person',
-    name: 'Person',
-    pluralName: 'People',
-    icon: 'User',
-    color: 'rose',
-    layout: 'profile',
-    listView: 'gallery',
-    fields: [t('Known for', 'role'), long('Notes')],
-  },
 ]
+
+/** Types removed in the consolidation (v5); kept here so old data can be upgraded. */
+export const RETIRED_PRESETS = {
+  /** Story types merged into Lore, and the Lore kind they become. */
+  intoLore: {
+    culture: 'Culture',
+    belief: 'Religion or belief',
+    species: 'Species',
+    rule: 'Magic or technology',
+    object: 'Artifact',
+  } as Record<string, (typeof LORE_KINDS)[number]>,
+  /** Thin duplicates removed when empty: [space kind, preset key]. */
+  removeIfEmpty: [
+    ['planning', 'place'],
+    ['planning', 'source'],
+    ['research', 'idea'],
+    ['research', 'person'],
+  ] as Array<[SpaceKind, string]>,
+}
 
 export const PRESETS: Record<SpaceKind, TypePreset[]> = {
   story: storyPresets,
