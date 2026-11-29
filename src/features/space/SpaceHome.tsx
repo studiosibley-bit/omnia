@@ -1,51 +1,31 @@
-import { ArrowLeft } from 'lucide-react'
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { Link, useParams } from 'react-router'
+import { useMemo, type CSSProperties } from 'react'
+import { Link } from 'react-router'
 import { useSearchQuery } from '../../app/AppShell'
 import { entityTypesInOrder, liveEntities } from '../../core/doc'
 import { SPACE_KIND_INFO } from '../../core/presets'
-import { useActions, useWorkspace } from '../../state/react'
+import { useWorkspace } from '../../state/react'
 import { plural, timeAgo } from '../../ui/format'
 import { EntityIcon } from '../../ui/icons'
 import styles from './SpaceHome.module.css'
 
-/** Overview of an open space: its entry types and how many entries each has. */
+/** Overview of an open space: its entry types and recently edited entries. */
 export function SpaceHome() {
-  const { spaceId } = useParams()
-  const doc = useWorkspace((s) => s.doc)
-  const { openSpace } = useActions()
-  const [missing, setMissing] = useState(false)
+  const doc = useWorkspace((s) => s.doc)!
   const query = useSearchQuery((s) => s.query.trim().toLowerCase())
 
-  useEffect(() => {
-    if (!spaceId || doc?.space.id === spaceId) return
-    setMissing(false)
-    void openSpace(spaceId).then((found) => setMissing(!found))
-  }, [spaceId, doc?.space.id, openSpace])
-
-  const counts = useMemo(() => {
-    const map = new Map<string, number>()
-    if (doc) for (const e of liveEntities(doc)) map.set(e.typeId, (map.get(e.typeId) ?? 0) + 1)
-    return map
+  const { counts, recent } = useMemo(() => {
+    const counts = new Map<string, number>()
+    const live = liveEntities(doc)
+    for (const e of live) counts.set(e.typeId, (counts.get(e.typeId) ?? 0) + 1)
+    const recent = [...live].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 6)
+    return { counts, recent }
   }, [doc])
-
-  if (missing) {
-    return (
-      <div className={styles.missing}>
-        <h1>This space couldn’t be found</h1>
-        <p>It may have been deleted permanently.</p>
-        <Link to="/" className={styles.back}>
-          <ArrowLeft size={15} aria-hidden="true" /> Back to all spaces
-        </Link>
-      </div>
-    )
-  }
-  if (!doc || doc.space.id !== spaceId) return <div className={styles.loading} aria-busy="true" />
 
   const types = entityTypesInOrder(doc).filter(
     (t) => !query || t.pluralName.toLowerCase().includes(query),
   )
   const info = SPACE_KIND_INFO[doc.space.kind]
+  const base = `/space/${doc.space.id}`
   const total = [...counts.values()].reduce((a, b) => a + b, 0)
 
   return (
@@ -63,35 +43,61 @@ export function SpaceHome() {
         </p>
       </header>
 
-      <section aria-labelledby="types-title">
+      {recent.length > 0 && (
+        <section aria-labelledby="recent-title" className={styles.section}>
+          <h2 id="recent-title" className={styles.sectionLabel}>
+            Recently edited
+          </h2>
+          <ul className={styles.recent}>
+            {recent.map((e) => {
+              const type = doc.entityTypes[e.typeId]
+              return (
+                <li key={e.id}>
+                  <Link
+                    to={`${base}/entry/${e.id}`}
+                    className={styles.recentItem}
+                    style={
+                      { '--cat': `var(--color-cat-${type?.color ?? 'violet'})` } as CSSProperties
+                    }
+                  >
+                    <EntityIcon name={type?.icon ?? 'StickyNote'} size={16} />
+                    <span className={styles.recentTitle}>{e.title || 'Untitled'}</span>
+                    <span className={styles.recentMeta}>{timeAgo(e.updatedAt)}</span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
+
+      <section aria-labelledby="types-title" className={styles.section}>
         <h2 id="types-title" className={styles.sectionLabel}>
           Entry types
         </h2>
         <ul className={styles.types}>
           {types.map((type) => (
-            <li
-              key={type.id}
-              className={styles.type}
-              style={{ '--cat': `var(--color-cat-${type.color})` } as CSSProperties}
-            >
-              <span className={styles.typeIcon}>
-                <EntityIcon name={type.icon} size={18} />
-              </span>
-              <span className={styles.typeName}>{type.pluralName}</span>
-              <span className={styles.typeCount}>{counts.get(type.id) ?? 0}</span>
-              <span className={styles.typeFields}>
-                {type.fieldDefs
-                  .slice(0, 4)
-                  .map((f) => f.label)
-                  .join(' · ')}
-              </span>
+            <li key={type.id}>
+              <Link
+                to={`${base}/type/${type.id}`}
+                className={styles.type}
+                style={{ '--cat': `var(--color-cat-${type.color})` } as CSSProperties}
+              >
+                <span className={styles.typeIcon}>
+                  <EntityIcon name={type.icon} size={18} />
+                </span>
+                <span className={styles.typeName}>{type.pluralName}</span>
+                <span className={styles.typeCount}>{counts.get(type.id) ?? 0}</span>
+                <span className={styles.typeFields}>
+                  {type.fieldDefs
+                    .slice(0, 4)
+                    .map((f) => f.label)
+                    .join(' · ')}
+                </span>
+              </Link>
             </li>
           ))}
         </ul>
-        <p className={styles.note}>
-          Creating and editing entries arrives in the next step of Stage 1. Every type and field
-          here is a starting point — you’ll be able to rename, add and remove them.
-        </p>
       </section>
     </div>
   )

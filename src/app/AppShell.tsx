@@ -12,12 +12,13 @@ import {
   Sun,
   Undo2,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { NavLink, Outlet, useMatch } from 'react-router'
 import { create } from 'zustand'
 import { useActions, useWorkspace } from '../state/react'
 import { Button } from '../ui/Button'
-import { SPACE_KIND_ICONS } from '../ui/icons'
+import { EntityIcon, SPACE_KIND_ICONS } from '../ui/icons'
+import { entityTypesInOrder, liveEntities, type SpaceDoc } from '../core/doc'
 import { toast, Toaster } from '../ui/toast'
 import {
   applyThemePreference,
@@ -57,14 +58,7 @@ export function AppShell() {
                 <ArrowLeft size={15} aria-hidden="true" /> All spaces
               </NavLink>
               <SpaceHeading title={doc.space.title} kind={doc.space.kind} />
-              <ul className={styles.navList}>
-                <li>
-                  <NavLink to={`/space/${doc.space.id}`} end className={styles.navItem}>
-                    <LayoutDashboard size={17} strokeWidth={1.75} aria-hidden="true" />
-                    Overview
-                  </NavLink>
-                </li>
-              </ul>
+              <SpaceNav doc={doc} />
             </>
           ) : (
             <ul className={styles.navList}>
@@ -107,6 +101,74 @@ export function AppShell() {
       </div>
       <Toaster />
     </div>
+  )
+}
+
+function SpaceNav({ doc }: { doc: SpaceDoc }) {
+  const counts = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const e of liveEntities(doc)) map.set(e.typeId, (map.get(e.typeId) ?? 0) + 1)
+    return map
+  }, [doc])
+  const base = `/space/${doc.space.id}`
+  return (
+    <ul className={styles.navList}>
+      <li>
+        <NavLink to={base} end className={styles.navItem}>
+          <LayoutDashboard size={17} strokeWidth={1.75} aria-hidden="true" />
+          Overview
+        </NavLink>
+      </li>
+      <li className={styles.navGroupLabel} aria-hidden="true">
+        Entries
+      </li>
+      {entityTypesInOrder(doc).map((type) => (
+        <li key={type.id}>
+          <TypeNavLink
+            to={`${base}/type/${type.id}`}
+            typeId={type.id}
+            icon={type.icon}
+            color={type.color}
+            label={type.pluralName}
+            count={counts.get(type.id) ?? 0}
+          />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Highlighted on the type's list page and on any entry of that type. */
+function TypeNavLink({
+  to,
+  typeId,
+  icon,
+  color,
+  label,
+  count,
+}: {
+  to: string
+  typeId: string
+  icon: string
+  color: string
+  label: string
+  count: number
+}) {
+  const entryMatch = useMatch('/space/:spaceId/entry/:entryId')
+  const entryType = useWorkspace((s) =>
+    entryMatch ? s.doc?.entities[entryMatch.params.entryId ?? '']?.typeId : undefined,
+  )
+  return (
+    <NavLink
+      to={to}
+      className={styles.navItem}
+      data-active={entryType === typeId || undefined}
+      style={{ '--cat': `var(--color-cat-${color})` } as CSSProperties}
+    >
+      <EntityIcon name={icon} size={17} strokeWidth={1.75} className={styles.typeIcon} />
+      <span className={styles.navLabel}>{label}</span>
+      {count > 0 && <span className={styles.navCount}>{count}</span>}
+    </NavLink>
   )
 }
 

@@ -1,0 +1,50 @@
+import {
+  forwardRef,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  type TextareaHTMLAttributes,
+} from 'react'
+
+interface Props extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'onChange'> {
+  value: string
+  onChange: (value: string) => void
+  /** Enter doesn't add a line; it calls onEnter instead (for titles). */
+  singleLine?: boolean
+  onEnter?: () => void
+}
+
+/** A borderless textarea that grows with its content — the editing surface for entries. */
+export const AutoTextarea = forwardRef<HTMLTextAreaElement, Props>(function AutoTextarea(
+  { value, onChange, singleLine, onEnter, onKeyDown, rows = 1, ...rest },
+  forwarded,
+) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  useImperativeHandle(forwarded, () => ref.current!, [])
+
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+  }, [value])
+
+  return (
+    <textarea
+      ref={ref}
+      rows={rows}
+      value={value}
+      onChange={(e) =>
+        onChange(singleLine ? e.target.value.replace(/[\r\n]+/g, ' ') : e.target.value)
+      }
+      onKeyDown={(e) => {
+        if (singleLine && e.key === 'Enter') {
+          e.preventDefault()
+          onEnter?.()
+        }
+        onKeyDown?.(e)
+      }}
+      {...rest}
+    />
+  )
+})

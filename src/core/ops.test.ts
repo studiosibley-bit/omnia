@@ -249,3 +249,34 @@ describe('undo via inverse patches', () => {
     expect(entitiesOfType(doc, typeId).map((e) => e.title)).toEqual(['Ilse', 'Maren'])
   })
 })
+
+describe('entry titles', () => {
+  it('keeps titles as typed while editing, then tidies them', () => {
+    let { doc, ctx } = testSpace()
+    const typeId = typeByKey(doc, 'character').id
+    const { entity, patches } = ops.createEntity(doc, { typeId, title: 'Maren' }, ctx)
+    doc = applyPatches(doc, patches)
+
+    doc = applyPatches(doc, ops.updateEntity(doc, entity.id, { title: '  Maren  Ash ' }, ctx))
+    expect(doc.entities[entity.id]!.title).toBe('  Maren  Ash ')
+    doc = applyPatches(doc, ops.finishEntityTitle(doc, entity.id, ctx))
+    expect(doc.entities[entity.id]!.title).toBe('Maren Ash')
+    expect(ops.finishEntityTitle(doc, entity.id, ctx)).toEqual([])
+
+    doc = applyPatches(doc, ops.updateEntity(doc, entity.id, { title: '   ' }, ctx))
+    doc = applyPatches(doc, ops.finishEntityTitle(doc, entity.id, ctx))
+    expect(doc.entities[entity.id]!.title).toBe('Untitled character')
+  })
+
+  it('never stores line breaks in a title', () => {
+    let { doc, ctx } = testSpace()
+    const { entity, patches } = ops.createEntity(
+      doc,
+      { typeId: typeByKey(doc, 'note').id, title: 'x' },
+      ctx,
+    )
+    doc = applyPatches(doc, patches)
+    doc = applyPatches(doc, ops.updateEntity(doc, entity.id, { title: 'a\nb' }, ctx))
+    expect(doc.entities[entity.id]!.title).toBe('a b')
+  })
+})

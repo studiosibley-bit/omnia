@@ -36,7 +36,7 @@ export class OpError extends Error {
 /* Helpers                                                             */
 /* ------------------------------------------------------------------ */
 
-function cleanTitle(title: string, fallback: string): string {
+export function cleanTitle(title: string, fallback: string): string {
   const t = title.trim().replace(/\s+/g, ' ')
   return t.length > 0 ? t : fallback
 }
@@ -279,11 +279,21 @@ export function updateEntity(
     (e) => ({
       ...e,
       ...changes,
-      ...(changes.title !== undefined ? { title: cleanTitle(changes.title, e.title) } : {}),
+      // Titles are stored as typed (so spaces aren't eaten mid-word); call
+      // finishEntityTitle when editing ends to tidy and fill in a fallback.
+      ...(changes.title !== undefined ? { title: changes.title.replace(/[\r\n]+/g, ' ') } : {}),
       ...(changes.tags ? { tags: normaliseTags(changes.tags) } : {}),
     }),
     ctx,
   )
+}
+
+/** Tidy an entry's title after editing: trim, collapse spaces, never leave it empty. */
+export function finishEntityTitle(doc: SpaceDoc, id: ID, ctx: OpContext): Patch[] {
+  const e = must(doc.entities[id], 'Entry')
+  const typeName = doc.entityTypes[e.typeId]?.name.toLowerCase() ?? 'entry'
+  const title = cleanTitle(e.title, `Untitled ${typeName}`)
+  return title === e.title ? [] : entityPatch(doc, id, (x) => ({ ...x, title }), ctx)
 }
 
 export function normaliseTags(tags: string[]): string[] {

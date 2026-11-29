@@ -1,0 +1,28 @@
+import type { Field, FictionalDate } from '../../core/model/types'
+
+/** A short human-readable version of a field value, or '' if it's empty. */
+export function displayValue(field: Field): string {
+  const v = field.value
+  switch (field.kind) {
+    case 'checkbox':
+      return v === true ? 'Yes' : ''
+    case 'tags':
+      return Array.isArray(v) ? v.join(', ') : ''
+    case 'date':
+      return v && typeof v === 'object' && !Array.isArray(v) ? (v as FictionalDate).label : ''
+    case 'number':
+      return typeof v === 'number' ? v.toLocaleString() : ''
+    case 'entityRef':
+      return '' // shown via links, not stored on the field
+    default:
+      return typeof v === 'string' ? v.trim() : ''
+  }
+}
+
+export function initials(title: string): string {
+  const words = title.trim().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return '?'
+  const first = words[0]![0] ?? ''
+  const last = words.length > 1 ? (words[words.length - 1]![0] ?? '') : ''
+  return (first + last).toUpperCase()
+}

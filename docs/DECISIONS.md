@@ -158,3 +158,20 @@ there's no web server to handle real paths.
 
 Unlike the visual spec's full sidebar, items appear only when their feature is built. Dead links
 make an app feel broken; the sidebar will fill in as stages land.
+
+### D18 — Entry editing model (2026-11-28)
+
+- **Everything is edited in place.** Title, summary, tags and every field are always-editable
+  surfaces that look like text until hovered or focused — no separate "edit mode".
+- **Each entry owns its fields.** A new entry copies its type's fields; adding, renaming, removing or
+  reordering a field on one entry never affects others (no rigid templates). Editing the _type's_
+  default fields comes with the type editor in 1.9.
+- **Titles are saved exactly as typed** and tidied (trimmed, never empty) when you leave the field,
+  so typing a space between words never gets swallowed.
+- **Dates are free text** ("3rd of Frostmoon, 412 AE"). For timeline ordering we store a sort key —
+  for now the year-like number in the text. Custom calendars (Stage 4) will replace that parser.
+- **Entry-link fields** (e.g. "Part of", "Leader") store their value as Links, so they appear in the
+  Connections card of both entries automatically.
+- **Search is predictable, not fuzzy.** Pickers match names by prefix / word / substring (accent- and
+  case-insensitive). Fuzzy matching surfaced wrong results ("salt" → "Maren Ashvale").
+- **Web links** only open `http`, `https` and `mailto` URLs.

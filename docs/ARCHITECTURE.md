@@ -63,7 +63,8 @@ src/
   features/
     specimen/         Design system + profile mock (dev builds only)
     library/          Spaces: create, rename, trash, restore
-    space/            Space overview
+    space/            Space layout (loads the space) + overview
+    entries/          Entry list per type, entry page, field editors, entry picker
     encyclopedia/     Entity pages, types, fields (Stage 1)
     maps/             Mind-map canvas (Stage 2)
     outliner/         Nested outliner (Stage 2b, proposed)
@@ -105,12 +106,12 @@ Stages 1 + 2 (+ 2b) form the first version worth putting in front of real users.
 | 1.1  | Data model, IDs, presets, operations, undo/redo, backlinks           | ✅     |
 | 1.2  | Storage adapters (memory + IndexedDB), schema versioning, migrations | ✅     |
 | 1.3  | App shell, library: create / rename / trash / restore / purge spaces | ✅     |
-| 1.4  | Entity pages: create entries, edit fields, add/remove/reorder fields | Next   |
-| 1.5  | Rich text with @-mentions that create links                          |        |
+| 1.4  | Entity pages: create entries, edit fields, add/remove/reorder fields | ✅     |
+| 1.5  | Rich text with @-mentions that create links                          | Next   |
 | 1.6  | Links & backlinks panel, link kinds                                  |        |
 | 1.7  | Images                                                               |        |
 | 1.8  | Search + command palette (⌘K) + quick create                         |        |
-| 1.9  | Trash for entries, type editor                                       |        |
+| 1.9  | Trash for entries, type editor, projects inside a space              |        |
 | 1.10 | Export/import, snapshots, backup reminders                           |        |
 | 1.11 | Onboarding sample space, empty states                                |        |
 | 1.12 | Accessibility & polish pass, end-to-end tests                        |        |
