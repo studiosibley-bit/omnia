@@ -1,0 +1,72 @@
+import { docFromRecords } from '../core/doc'
+import { TABLES, type ID, type RecordMap, type TableName } from '../core/model/types'
+import type { Change } from '../core/patch'
+import type { StorageAdapter } from './adapter'
+
+/** In-memory storage for tests and previews. Copies records so callers can't mutate stored data. */
+export function createMemoryAdapter(): StorageAdapter & { failNextWrite: () => void } {
+  const tables = Object.fromEntries(TABLES.map((t) => [t, new Map()])) as {
+    [T in TableName]: Map<ID, RecordMap[T]>
+  }
+  const settings = new Map<string, unknown>()
+  let shouldFail = false
+  const clone = <T>(v: T): T => structuredClone(v)
+
+  const inSpace = <T extends TableName>(table: T, spaceId: ID) =>
+    [...tables[table].values()]
+      .filter((r) => (r as { spaceId?: ID }).spaceId === spaceId)
+      .map(clone)
+
+  return {
+    async listSpaces() {
+      return [...tables.spaces.values()].map(clone)
+    },
+
+    async loadSpace(spaceId) {
+      const space = tables.spaces.get(spaceId)
+      if (!space) return null
+      return docFromRecords(clone(space), {
+        projects: inSpace('projects', spaceId),
+        entityTypes: inSpace('entityTypes', spaceId),
+        entities: inSpace('entities', spaceId),
+        links: inSpace('links', spaceId),
+      })
+    },
+
+    async write(changes: readonly Change[]) {
+      if (shouldFail) {
+        shouldFail = false
+        throw new Error('Simulated write failure')
+      }
+      for (const c of changes) {
+        const table = tables[c.table] as Map<ID, unknown>
+        if (c.op === 'put') table.set(c.record.id, clone(c.record))
+        else table.delete(c.id)
+      }
+    },
+
+    async purgeSpace(spaceId) {
+      tables.spaces.delete(spaceId)
+      for (const t of TABLES) {
+        if (t === 'spaces') continue
+        for (const [id, r] of tables[t]) {
+          if ((r as { spaceId: ID }).spaceId === spaceId) tables[t].delete(id)
+        }
+      }
+    },
+
+    async getSetting<T>(key: string) {
+      return settings.get(key) as T | undefined
+    },
+
+    async setSetting(key, value) {
+      settings.set(key, clone(value))
+    },
+
+    close() {},
+
+    failNextWrite() {
+      shouldFail = true
+    },
+  }
+}

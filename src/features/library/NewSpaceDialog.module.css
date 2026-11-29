@@ -1,0 +1,84 @@
+.kinds {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.kind {
+  --cat: var(--color-accent);
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.kind:hover {
+  border-color: var(--color-border-strong);
+}
+
+.kind[data-selected='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.kind:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.kindIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  color: var(--cat);
+}
+
+.kindText {
+  display: grid;
+  gap: 2px;
+  padding-right: var(--space-5);
+}
+
+.kindLabel {
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
+.kindDesc {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.kindTypes {
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+}
+
+.check {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  color: var(--color-accent);
+}

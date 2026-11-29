@@ -1,0 +1,137 @@
+import Dexie, { type Transaction } from 'dexie'
+import { docFromRecords } from '../core/doc'
+import type { Entity, EntityType, ID, Link, Project, Space, TableName } from '../core/model/types'
+import type { Change } from '../core/patch'
+import type { StorageAdapter } from './adapter'
+
+/**
+ * IndexedDB storage via Dexie.
+ *
+ * SCHEMA VERSIONING
+ * The database version is the latest entry in MIGRATIONS. To change the
+ * schema, NEVER edit an existing entry — append a new one with a higher
+ * version, the new index definitions, and an `upgrade` function that
+ * rewrites old records. Dexie runs every missing upgrade in order when an
+ * older database is opened, so users never lose data on update.
+ */
+
+export interface DbMigration {
+  version: number
+  /** Dexie index syntax: primary key first, then indexed fields. null drops a table. */
+  stores: Record<string, string | null>
+  upgrade?: (tx: Transaction) => void | PromiseLike<unknown>
+}
+
+export const MIGRATIONS: readonly DbMigration[] = [
+  {
+    version: 1,
+    stores: {
+      spaces: 'id',
+      projects: 'id, spaceId',
+      entityTypes: 'id, spaceId',
+      entities: 'id, spaceId, typeId',
+      links: 'id, spaceId, fromId, toId',
+      settings: 'key',
+    },
+  },
+]
+
+export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version
+
+const DATA_TABLES: TableName[] = ['spaces', 'projects', 'entityTypes', 'entities', 'links']
+
+export function openDatabase(
+  name = 'story-studio',
+  migrations: readonly DbMigration[] = MIGRATIONS,
+): Dexie {
+  const db = new Dexie(name)
+  for (const m of migrations) {
+    const v = db.version(m.version).stores(m.stores)
+    if (m.upgrade) v.upgrade(m.upgrade)
+  }
+  return db
+}
+
+export function createIndexedDbAdapter(db: Dexie = openDatabase()): StorageAdapter {
+  const bySpace = <T>(table: string, spaceId: ID) =>
+    db.table<T, string>(table).where('spaceId').equals(spaceId).toArray()
+
+  return {
+    async listSpaces() {
+      return db.table<Space, string>('spaces').toArray()
+    },
+
+    async loadSpace(spaceId) {
+      return db.transaction('r', DATA_TABLES, async () => {
+        const space = await db.table<Space, string>('spaces').get(spaceId)
+        if (!space) return null
+        const [projects, entityTypes, entities, links] = await Promise.all([
+          bySpace<Project>('projects', spaceId),
+          bySpace<EntityType>('entityTypes', spaceId),
+          bySpace<Entity>('entities', spaceId),
+          bySpace<Link>('links', spaceId),
+        ])
+        return docFromRecords(space, { projects, entityTypes, entities, links })
+      })
+    },
+
+    async write(changes) {
+      if (changes.length === 0) return
+      // Group by table so each table gets one bulk put and one bulk delete.
+      const puts = new Map<string, unknown[]>()
+      const deletes = new Map<string, string[]>()
+      for (const c of changes as readonly Change[]) {
+        if (c.op === 'put') {
+          const list = puts.get(c.table) ?? []
+          list.push(c.record)
+          puts.set(c.table, list)
+        } else {
+          const list = deletes.get(c.table) ?? []
+          list.push(c.id)
+          deletes.set(c.table, list)
+        }
+      }
+      await db.transaction('rw', DATA_TABLES, async () => {
+        for (const [table, records] of puts) await db.table(table).bulkPut(records)
+        for (const [table, ids] of deletes) await db.table(table).bulkDelete(ids)
+      })
+    },
+
+    async purgeSpace(spaceId) {
+      await db.transaction('rw', DATA_TABLES, async () => {
+        for (const table of DATA_TABLES) {
+          if (table === 'spaces') continue
+          await db.table(table).where('spaceId').equals(spaceId).delete()
+        }
+        await db.table('spaces').delete(spaceId)
+      })
+    },
+
+    async getSetting<T>(key: string) {
+      const row = await db.table<{ key: string; value: T }, string>('settings').get(key)
+      return row?.value
+    },
+
+    async setSetting(key, value) {
+      await db.table('settings').put({ key, value })
+    },
+
+    close() {
+      db.close()
+    },
+  }
+}
+
+/**
+ * Ask the browser/webview not to evict our data under storage pressure.
+ * Desktop (Tauri) storage isn't evicted anyway; this matters for the web build.
+ */
+export async function requestPersistentStorage(): Promise<'granted' | 'denied' | 'unsupported'> {
+  try {
+    if (!navigator.storage?.persist) return 'unsupported'
+    if (await navigator.storage.persisted()) return 'granted'
+    return (await navigator.storage.persist()) ? 'granted' : 'denied'
+  } catch {
+    return 'unsupported'
+  }
+}

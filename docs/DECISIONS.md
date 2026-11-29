@@ -1,0 +1,160 @@
+# Decisions
+
+A running log of key choices and why. Newest at the bottom. If a decision is reversed, add a new
+entry rather than editing the old one.
+
+---
+
+### D1 — Desktop app first, built as a web app inside (2026-11-28)
+
+**Choice:** Ship as a desktop app using **Tauri**. The UI is a normal React web app, so it also runs
+in a browser for development and a possible demo.
+
+**Why:** Browser storage isn't safe enough for years of writing (Safari can delete a site's data
+after ~7 days unused; other browsers clear it under disk pressure or with "clear browsing data").
+Inside a desktop app, storage lives in the app's own folder and isn't cleared by the OS. Tauri
+downloads are ~10 MB vs ~100 MB for Electron.
+
+**Tradeoff:** Tauri uses the system web engine (WebKit on Mac, WebView2 on Windows), so we must test
+both. Electron remains a fallback.
+
+### D2 — Free app, zero budget (2026-11-28)
+
+**Choice:** The app is free. No paid services, certificates, or licences.
+
+**Consequences:**
+
+- **No paid code signing.** Mac users will see "unidentified developer" on first launch; Windows
+  SmartScreen will warn once. We'll ship a short illustrated install guide (right-click → Open on
+  Mac; "More info → Run anyway" on Windows). Fine for family and early users; revisit if it grows.
+- **Hosting & updates:** GitHub Releases (free). Tauri's updater uses keys we generate ourselves
+  (free) — this is separate from OS code signing.
+- **Windows builds:** built on GitHub Actions (free), since Windows apps can't easily be built on a
+  Mac.
+- **No payments, licence keys, or EULA needed.** A short privacy note is still worthwhile ("nothing
+  leaves your computer; the app checks GitHub for updates").
+
+### D3 — Platforms: Mac and Windows at launch (2026-11-28)
+
+Linux is close to free with Tauri and can be added later.
+
+### D4 — Core stack (2026-11-28)
+
+TypeScript, React, Vite. Dexie (IndexedDB) behind a storage adapter. Zustand for state. React Flow
+for the canvas. TipTap for rich text. Plain CSS + CSS modules + design tokens (no Tailwind).
+Vitest + Testing Library for tests; Playwright for end-to-end flows (added in Stage 1).
+
+Approved small dependencies: Radix UI primitives, cmdk, MiniSearch, ulid, fflate, zod, React Router.
+
+**Why React Flow over a custom canvas or tldraw:** each node is a real React component (rich text,
+images, live entity previews); MIT licence; grouping, custom edges and viewport culling built in.
+tldraw requires a paid licence for distributed products. Custom canvas = months before parity.
+Honest limit: smooth up to a few thousand nodes per map, not "unlimited".
+
+### D5 — Storage: IndexedDB + automatic file backups (2026-11-28)
+
+IndexedDB (via Dexie) inside the app, **plus** automatic rolling backups as `.storyworld` files
+(zip of JSON + images) in a visible folder. A SQLite or folder-of-files adapter is deferred until
+needed; the adapter interface keeps that door open.
+
+### D6 — Each open universe is held in memory (2026-11-28)
+
+Load a universe's entities and links into memory, write every change through to storage. Manuscript
+text and images load lazily. Makes backlinks, search and graphs instant and simple. A very large
+universe (10k entities, 50k links) is only a few MB.
+
+### D7 — All changes go through an operation layer (2026-11-28)
+
+Every mutation (`createEntity`, `updateField`, `addLink`, …) is an operation. This gives undo/redo,
+autosave and a change log that future sync could build on.
+
+### D8 — Data model refinements (approved 2026-11-28)
+
+1. Anything a user might link to is an **Entity** — including scenes, chapters and timeline events.
+   Positional records (map nodes, panels, beat order) are not.
+2. Relationships are stored **once**, as Links. Scene participants and entity-reference fields are
+   Links, never duplicated arrays.
+3. Every project lives in a universe (a standalone project gets a quiet one of its own).
+4. Fictional dates are stored as a sortable number plus a calendar that formats it.
+5. "Versioning" in Stage 1 means whole-universe snapshots (automatic daily + manual named).
+6. IDs are ULIDs; every record has `createdAt`, `updatedAt`, optional `deletedAt`.
+
+### D9 — Fonts bundled locally (2026-11-28)
+
+All candidate fonts are SIL Open Font License, installed from npm (`@fontsource-variable/*`) so the
+app works fully offline. Final pairing to be chosen from the specimen page.
+Candidates — serif: Newsreader, Source Serif 4, Fraunces. Sans: Instrument Sans, Inter. _(Superseded by D12.)_
+
+### D10 — Design tokens are tested (2026-11-28)
+
+A unit test checks that light and dark themes define the same tokens and that key text/background
+pairs meet WCAG contrast (body text ≥ 7:1, secondary ≥ 4.5:1). Changing a colour that breaks
+readability fails the build.
+
+### D11 — Not only for stories (2026-11-28) — _roadmap change proposed, awaiting approval_
+
+The app must also serve general planning (Workflowy-style). Proposed response:
+
+- **Neutral language for containers.** A "Universe" is presented as a **Space**, with starting
+  presets: _Story world_, _Planning_, _Research / notes_. Story-specific UI only appears in story
+  spaces.
+- **Non-story entity presets:** Person, Place, Project, Task, Idea, Note, Source/Reference.
+  Extra field types: checkbox, status, URL.
+- **An Outliner workspace** (infinitely nested bullets, zoom into any bullet, collapse, fast
+  keyboard editing, any bullet can be promoted to an entry). Proposed as **Stage 2b**, right after
+  the mind map, because (a) it's the core experience for non-story use and (b) the Stage 3 story
+  outline can reuse it rather than being built twice.
+
+### D12 — Visual direction follows the user's visual spec (2026-11-28)
+
+Replaces the warm "paper & oxblood" palette from Stage 0 and updates D9.
+
+- **Dark-first.** New installs open in dark; light and System remain available. Dark is a cool
+  charcoal (not pure black); light is a cool off-white.
+- **Violet accent** with a split between `accent` (text/icons) and `accent-fill` (solid buttons) so
+  both pass contrast. Seven **category colours** (violet, blue, teal, green, amber, orange, rose)
+  for tags, canvas-node icons and status dots — all ≥ 4.5:1 on surfaces, enforced by tests.
+- **Typography:** Cormorant Garamond for display (names, titles, canvas hero nodes), Newsreader for
+  long-form reading, Inter for UI. EB Garamond kept as a display alternative on the specimen page.
+  Fraunces, Source Serif 4 and Instrument Sans removed.
+- **App shell:** left icon sidebar, top search bar with ⌘K hint, editorial entity profiles with
+  relationship mini-graph and arc track.
+- **Icons:** Lucide (`lucide-react`, ISC licence) — small, consistent line icons, imported one by
+  one so only used icons ship.
+- **Images:** the spec's look relies on photography. We never ship stock or generated imagery as
+  user content; portraits and covers are user-supplied, with designed empty states until then.
+
+### D13 — "Space" is the container name (2026-11-28)
+
+The spec's "Universe" is called a **Space** everywhere (code and UI), with three kinds: _Story world_,
+_Planning_, _Research & notes_. The kind only picks starting presets; nothing else is locked.
+
+### D14 — Changes are recorded as before/after patches (2026-11-28)
+
+Implements D7. Every operation returns patches (`{ table, id, before, after }`). From those alone we
+get: undo (swap before/after), redo, autosave (write each `after`), and a future sync log. Rapid
+edits to the same thing within 1.5 s merge into one undo step, so undo after typing a name restores
+the whole name, not one letter.
+
+- Undo history resets when you open a different space (it's per-space, per-session).
+- ⌘Z / ⌘⇧Z (Ctrl+Z / Ctrl+Y on Windows) are app-level undo **except** while typing in a text field,
+  where the field's own undo applies.
+- Moving a space to the trash is instant and undoable; "Delete forever" asks first and cannot be
+  undone.
+
+### D15 — Autosave behaviour (2026-11-28)
+
+Changes appear instantly and are written to storage ~0.4 s after the last edit, and immediately when
+the window is hidden or closed. If a write fails, the unsaved changes are kept in memory, the top bar
+shows "Not saved — retrying", and it retries every 3 s. The app refuses to start (with a clear
+message) if storage can't be opened, rather than appearing to work without saving.
+
+### D16 — Hash-based routes (2026-11-28)
+
+URLs look like `#/space/…`. This works identically in a browser and inside the desktop app, where
+there's no web server to handle real paths.
+
+### D17 — Navigation shows only what exists (2026-11-28)
+
+Unlike the visual spec's full sidebar, items appear only when their feature is built. Dead links
+make an app feel broken; the sidebar will fill in as stages land.

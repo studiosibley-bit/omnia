@@ -1,0 +1,223 @@
+/*
+ * Design tokens — the single source of truth for colour, type, space and motion.
+ *
+ * Rules:
+ *  - Components use only these variables, never raw colour values.
+ *  - Every colour token must be defined in BOTH the light and dark blocks.
+ *    (A unit test, tokens.test.ts, enforces this and checks contrast.)
+ *  - Theme is chosen by <html data-theme="light|dark">. With no attribute the
+ *    system preference wins.
+ *
+ * Accent usage:
+ *  - --color-accent        text, icons, links, active nav (readable on surfaces)
+ *  - --color-accent-fill   solid button / selected backgrounds (white text on top)
+ *  - --color-accent-soft   tinted backgrounds for tags and selected rows
+ *  - --color-cat-*         category colours for tags, node accents and status dots
+ */
+
+/* ---------- Theme-independent tokens ---------- */
+:root {
+  /* Typography */
+  --font-display: 'Cormorant Garamond Variable', 'EB Garamond Variable', Georgia, serif;
+  --font-serif: 'Newsreader Variable', Georgia, serif; /* long-form reading */
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* Type scale (rem-based so users' font-size settings are respected) */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-md: 1.0625rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.625rem;
+  --text-2xl: 2.25rem;
+  --text-3xl: 3rem;
+  --text-display: 4rem;
+
+  --leading-tight: 1.12;
+  --leading-snug: 1.35;
+  --leading-body: 1.6;
+  --tracking-caps: 0.08em;
+
+  /* Space (4px base) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+
+  --measure: 66ch; /* comfortable reading line length */
+
+  /* Shape */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 999px;
+
+  /* Layout */
+  --sidebar-width: 15rem;
+  --topbar-height: 3.5rem;
+
+  /* Motion — subtle by default, removed entirely for reduced motion */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+}
+
+/* ---------- Light theme: cool paper, graphite ink, violet accent ---------- */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --color-bg: #f4f4f7;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-surface-sunken: #ececf1;
+  --color-surface-hover: #e9e9ef;
+
+  --color-text: #17171c;
+  --color-text-muted: #52525b;
+  --color-text-faint: #7e7e88;
+  --color-text-on-accent: #ffffff;
+
+  --color-border: #e2e2e8;
+  --color-border-strong: #cfcfd8;
+
+  --color-accent: #5a48d6;
+  --color-accent-hover: #4a39c2;
+  --color-accent-fill: #5a48d6;
+  --color-accent-fill-hover: #4a39c2;
+  --color-accent-soft: #ebe8fc;
+
+  --color-focus: #5a48d6;
+
+  --color-success: #1f7a45;
+  --color-warning: #94590a;
+  --color-danger: #c0322e;
+  --color-info: #1f63b0;
+
+  --color-cat-violet: #5a48d6;
+  --color-cat-blue: #1f63b0;
+  --color-cat-teal: #0f7a72;
+  --color-cat-green: #1f7a45;
+  --color-cat-amber: #8a6400;
+  --color-cat-orange: #b0500f;
+  --color-cat-rose: #b8325e;
+
+  --color-selection: #dcd6fb;
+
+  --shadow-sm: 0 1px 2px rgb(20 20 40 / 0.06);
+  --shadow-md: 0 4px 16px rgb(20 20 40 / 0.08), 0 1px 3px rgb(20 20 40 / 0.06);
+  --shadow-lg: 0 18px 48px rgb(20 20 40 / 0.14), 0 2px 6px rgb(20 20 40 / 0.06);
+  --glow-accent: 0 0 0 1px rgb(90 72 214 / 0.35), 0 0 24px rgb(90 72 214 / 0.18);
+}
+
+/* ---------- Dark theme (primary): cool charcoal, violet accent ---------- */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg: #0c0d10;
+  --color-surface: #141519;
+  --color-surface-raised: #1b1c21;
+  --color-surface-sunken: #0f1013;
+  --color-surface-hover: #202128;
+
+  --color-text: #ededf0;
+  --color-text-muted: #a1a1ab;
+  --color-text-faint: #73737e;
+  --color-text-on-accent: #ffffff;
+
+  --color-border: #24252b;
+  --color-border-strong: #33353d;
+
+  --color-accent: #a497fa;
+  --color-accent-hover: #b8aefb;
+  --color-accent-fill: #6d5ce7;
+  --color-accent-fill-hover: #5e4dd8;
+  --color-accent-soft: #241f42;
+
+  --color-focus: #a497fa;
+
+  --color-success: #5fd08a;
+  --color-warning: #f2b35b;
+  --color-danger: #f47c7c;
+  --color-info: #6cb6f5;
+
+  --color-cat-violet: #a497fa;
+  --color-cat-blue: #6cb6f5;
+  --color-cat-teal: #4fd1c5;
+  --color-cat-green: #5fd08a;
+  --color-cat-amber: #f2c14e;
+  --color-cat-orange: #f59e5b;
+  --color-cat-rose: #f28ba8;
+
+  --color-selection: #3a3260;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-md: 0 4px 16px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.4);
+  --shadow-lg: 0 18px 48px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4);
+  --glow-accent: 0 0 0 1px rgb(164 151 250 / 0.55), 0 0 28px rgb(124 107 240 / 0.35);
+}
+
+/* System preference when the user hasn't picked a theme. Mirrors the block above. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+
+    --color-bg: #0c0d10;
+    --color-surface: #141519;
+    --color-surface-raised: #1b1c21;
+    --color-surface-sunken: #0f1013;
+    --color-surface-hover: #202128;
+
+    --color-text: #ededf0;
+    --color-text-muted: #a1a1ab;
+    --color-text-faint: #73737e;
+    --color-text-on-accent: #ffffff;
+
+    --color-border: #24252b;
+    --color-border-strong: #33353d;
+
+    --color-accent: #a497fa;
+    --color-accent-hover: #b8aefb;
+    --color-accent-fill: #6d5ce7;
+    --color-accent-fill-hover: #5e4dd8;
+    --color-accent-soft: #241f42;
+
+    --color-focus: #a497fa;
+
+    --color-success: #5fd08a;
+    --color-warning: #f2b35b;
+    --color-danger: #f47c7c;
+    --color-info: #6cb6f5;
+
+    --color-cat-violet: #a497fa;
+    --color-cat-blue: #6cb6f5;
+    --color-cat-teal: #4fd1c5;
+    --color-cat-green: #5fd08a;
+    --color-cat-amber: #f2c14e;
+    --color-cat-orange: #f59e5b;
+    --color-cat-rose: #f28ba8;
+
+    --color-selection: #3a3260;
+
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.5);
+    --shadow-md: 0 4px 16px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.4);
+    --shadow-lg: 0 18px 48px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4);
+    --glow-accent: 0 0 0 1px rgb(164 151 250 / 0.55), 0 0 28px rgb(124 107 240 / 0.35);
+  }
+}

@@ -1,0 +1,503 @@
+/**
+ * Operations: the ONLY way data changes (D7).
+ *
+ * Each operation is a pure function that reads the current state and returns
+ * the patches describing the change. It never mutates anything itself. The
+ * workspace store applies the patches, records them for undo and saves them.
+ */
+import { isLive, type SpaceDoc } from './doc'
+import type {
+  Entity,
+  EntityType,
+  Field,
+  FieldDef,
+  FieldKind,
+  FieldValue,
+  ID,
+  Link,
+  Project,
+  ProjectKind,
+  Space,
+  SpaceKind,
+} from './model/types'
+import type { Patch } from './patch'
+import { PRESETS, SPACE_KIND_INFO, type TypePreset } from './presets'
+
+export interface OpContext {
+  now: () => number
+  newId: () => string
+}
+
+export class OpError extends Error {
+  override name = 'OpError'
+}
+
+/* ------------------------------------------------------------------ */
+/* Helpers                                                             */
+/* ------------------------------------------------------------------ */
+
+function cleanTitle(title: string, fallback: string): string {
+  const t = title.trim().replace(/\s+/g, ' ')
+  return t.length > 0 ? t : fallback
+}
+
+function must<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new OpError(`${what} not found`)
+  return value
+}
+
+export function emptyValue(kind: FieldKind): FieldValue {
+  switch (kind) {
+    case 'tags':
+      return []
+    case 'checkbox':
+      return false
+    case 'number':
+    case 'date':
+    case 'entityRef':
+      return null
+    default:
+      return ''
+  }
+}
+
+function presetToType(preset: TypePreset, spaceId: ID, order: number, ctx: OpContext): EntityType {
+  const at = ctx.now()
+  return {
+    id: ctx.newId(),
+    createdAt: at,
+    updatedAt: at,
+    spaceId,
+    presetKey: preset.key,
+    name: preset.name,
+    pluralName: preset.pluralName,
+    icon: preset.icon,
+    color: preset.color,
+    order,
+    fieldDefs: preset.fields.map((f) => ({
+      id: ctx.newId(),
+      label: f.label,
+      kind: f.kind,
+      ...(f.options ? { options: [...f.options] } : {}),
+    })),
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Spaces                                                              */
+/* ------------------------------------------------------------------ */
+
+export function createSpace(
+  input: { title: string; kind: SpaceKind; description?: string },
+  ctx: OpContext,
+): { space: Space; patches: Patch[] } {
+  const at = ctx.now()
+  const space: Space = {
+    id: ctx.newId(),
+    createdAt: at,
+    updatedAt: at,
+    title: cleanTitle(input.title, 'Untitled space'),
+    kind: input.kind,
+    description: input.description?.trim() ?? '',
+    color: SPACE_KIND_INFO[input.kind].color,
+  }
+  const types = PRESETS[input.kind].map((p, i) => presetToType(p, space.id, i, ctx))
+  return {
+    space,
+    patches: [
+      { table: 'spaces', id: space.id, before: null, after: space },
+      ...types.map((t): Patch => ({ table: 'entityTypes', id: t.id, before: null, after: t })),
+    ],
+  }
+}
+
+export function updateSpace(
+  space: Space,
+  changes: Partial<Pick<Space, 'title' | 'description' | 'color'>>,
+  ctx: OpContext,
+): Patch[] {
+  const after: Space = {
+    ...space,
+    ...changes,
+    ...(changes.title !== undefined ? { title: cleanTitle(changes.title, space.title) } : {}),
+    updatedAt: ctx.now(),
+  }
+  return [{ table: 'spaces', id: space.id, before: space, after }]
+}
+
+export function trashSpace(space: Space, ctx: OpContext): Patch[] {
+  if (!isLive(space)) return []
+  const at = ctx.now()
+  return [
+    {
+      table: 'spaces',
+      id: space.id,
+      before: space,
+      after: { ...space, deletedAt: at, updatedAt: at },
+    },
+  ]
+}
+
+export function restoreSpace(space: Space, ctx: OpContext): Patch[] {
+  if (isLive(space)) return []
+  const { deletedAt: _gone, ...rest } = space
+  return [
+    { table: 'spaces', id: space.id, before: space, after: { ...rest, updatedAt: ctx.now() } },
+  ]
+}
+
+/* ------------------------------------------------------------------ */
+/* Projects                                                            */
+/* ------------------------------------------------------------------ */
+
+export function createProject(
+  doc: SpaceDoc,
+  input: { title: string; kind: ProjectKind; description?: string },
+  ctx: OpContext,
+): { project: Project; patches: Patch[] } {
+  const at = ctx.now()
+  const project: Project = {
+    id: ctx.newId(),
+    createdAt: at,
+    updatedAt: at,
+    spaceId: doc.space.id,
+    title: cleanTitle(input.title, 'Untitled project'),
+    kind: input.kind,
+    description: input.description?.trim() ?? '',
+  }
+  return { project, patches: [{ table: 'projects', id: project.id, before: null, after: project }] }
+}
+
+/* ------------------------------------------------------------------ */
+/* Entity types                                                        */
+/* ------------------------------------------------------------------ */
+
+export function createEntityType(
+  doc: SpaceDoc,
+  input: Pick<EntityType, 'name' | 'pluralName' | 'icon' | 'color'> & {
+    fieldDefs?: Omit<FieldDef, 'id'>[]
+  },
+  ctx: OpContext,
+): { type: EntityType; patches: Patch[] } {
+  const at = ctx.now()
+  const order = Math.max(-1, ...Object.values(doc.entityTypes).map((t) => t.order)) + 1
+  const name = cleanTitle(input.name, 'Entry')
+  const type: EntityType = {
+    id: ctx.newId(),
+    createdAt: at,
+    updatedAt: at,
+    spaceId: doc.space.id,
+    name,
+    pluralName: cleanTitle(input.pluralName, `${name}s`),
+    icon: input.icon,
+    color: input.color,
+    order,
+    fieldDefs: (input.fieldDefs ?? []).map((f) => ({ ...f, id: ctx.newId() })),
+  }
+  return { type, patches: [{ table: 'entityTypes', id: type.id, before: null, after: type }] }
+}
+
+export function updateEntityType(
+  doc: SpaceDoc,
+  typeId: ID,
+  changes: Partial<
+    Pick<EntityType, 'name' | 'pluralName' | 'icon' | 'color' | 'fieldDefs' | 'order'>
+  >,
+  ctx: OpContext,
+): Patch[] {
+  const type = must(doc.entityTypes[typeId], 'Type')
+  const after: EntityType = { ...type, ...changes, updatedAt: ctx.now() }
+  return [{ table: 'entityTypes', id: typeId, before: type, after }]
+}
+
+/* ------------------------------------------------------------------ */
+/* Entities                                                            */
+/* ------------------------------------------------------------------ */
+
+function fieldFromDef(def: FieldDef, ctx: OpContext): Field {
+  return {
+    id: ctx.newId(),
+    label: def.label,
+    kind: def.kind,
+    value: emptyValue(def.kind),
+    ...(def.options ? { options: [...def.options] } : {}),
+  }
+}
+
+export function createEntity(
+  doc: SpaceDoc,
+  input: { typeId: ID; title: string; containerId?: ID; summary?: string },
+  ctx: OpContext,
+): { entity: Entity; patches: Patch[] } {
+  const type = must(doc.entityTypes[input.typeId], 'Type')
+  const containerId = input.containerId ?? doc.space.id
+  if (containerId !== doc.space.id) must(doc.projects[containerId], 'Project')
+
+  const at = ctx.now()
+  const entity: Entity = {
+    id: ctx.newId(),
+    createdAt: at,
+    updatedAt: at,
+    spaceId: doc.space.id,
+    containerId,
+    typeId: type.id,
+    title: cleanTitle(input.title, `Untitled ${type.name.toLowerCase()}`),
+    summary: input.summary ?? '',
+    fields: type.fieldDefs.map((d) => fieldFromDef(d, ctx)),
+    tags: [],
+    imageIds: [],
+  }
+  return { entity, patches: [{ table: 'entities', id: entity.id, before: null, after: entity }] }
+}
+
+function entityPatch(
+  doc: SpaceDoc,
+  id: ID,
+  change: (e: Entity) => Entity,
+  ctx: OpContext,
+): Patch[] {
+  const before = must(doc.entities[id], 'Entry')
+  const after = { ...change(before), updatedAt: ctx.now() }
+  return [{ table: 'entities', id, before, after }]
+}
+
+export function updateEntity(
+  doc: SpaceDoc,
+  id: ID,
+  changes: Partial<
+    Pick<Entity, 'title' | 'summary' | 'tags' | 'containerId' | 'imageIds' | 'typeId'>
+  >,
+  ctx: OpContext,
+): Patch[] {
+  if (changes.containerId && changes.containerId !== doc.space.id) {
+    must(doc.projects[changes.containerId], 'Project')
+  }
+  if (changes.typeId) must(doc.entityTypes[changes.typeId], 'Type')
+  return entityPatch(
+    doc,
+    id,
+    (e) => ({
+      ...e,
+      ...changes,
+      ...(changes.title !== undefined ? { title: cleanTitle(changes.title, e.title) } : {}),
+      ...(changes.tags ? { tags: normaliseTags(changes.tags) } : {}),
+    }),
+    ctx,
+  )
+}
+
+export function normaliseTags(tags: string[]): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const raw of tags) {
+    const tag = raw.trim().replace(/\s+/g, ' ')
+    const key = tag.toLowerCase()
+    if (tag && !seen.has(key)) {
+      seen.add(key)
+      out.push(tag)
+    }
+  }
+  return out
+}
+
+export function setFieldValue(
+  doc: SpaceDoc,
+  entityId: ID,
+  fieldId: ID,
+  value: FieldValue,
+  ctx: OpContext,
+): Patch[] {
+  return entityPatch(
+    doc,
+    entityId,
+    (e) => {
+      must(
+        e.fields.find((f) => f.id === fieldId),
+        'Field',
+      )
+      return { ...e, fields: e.fields.map((f) => (f.id === fieldId ? { ...f, value } : f)) }
+    },
+    ctx,
+  )
+}
+
+export function addField(
+  doc: SpaceDoc,
+  entityId: ID,
+  input: { label: string; kind: FieldKind; options?: string[]; index?: number },
+  ctx: OpContext,
+): { field: Field; patches: Patch[] } {
+  const field: Field = {
+    id: ctx.newId(),
+    label: cleanTitle(input.label, 'New field'),
+    kind: input.kind,
+    value: emptyValue(input.kind),
+    ...(input.options ? { options: input.options } : {}),
+  }
+  const patches = entityPatch(
+    doc,
+    entityId,
+    (e) => {
+      const fields = [...e.fields]
+      fields.splice(input.index ?? fields.length, 0, field)
+      return { ...e, fields }
+    },
+    ctx,
+  )
+  return { field, patches }
+}
+
+export function updateField(
+  doc: SpaceDoc,
+  entityId: ID,
+  fieldId: ID,
+  changes: Partial<Pick<Field, 'label' | 'options'>>,
+  ctx: OpContext,
+): Patch[] {
+  return entityPatch(
+    doc,
+    entityId,
+    (e) => {
+      const field = must(
+        e.fields.find((f) => f.id === fieldId),
+        'Field',
+      )
+      const label =
+        changes.label !== undefined ? cleanTitle(changes.label, field.label) : field.label
+      return {
+        ...e,
+        fields: e.fields.map((f) => (f.id === fieldId ? { ...f, ...changes, label } : f)),
+      }
+    },
+    ctx,
+  )
+}
+
+/** Removing a field also removes any links stored as its value. */
+export function removeField(doc: SpaceDoc, entityId: ID, fieldId: ID, ctx: OpContext): Patch[] {
+  const patches = entityPatch(
+    doc,
+    entityId,
+    (e) => {
+      must(
+        e.fields.find((f) => f.id === fieldId),
+        'Field',
+      )
+      return { ...e, fields: e.fields.filter((f) => f.id !== fieldId) }
+    },
+    ctx,
+  )
+  for (const link of Object.values(doc.links)) {
+    if (link.fieldId === fieldId && link.fromId === entityId) {
+      patches.push({ table: 'links', id: link.id, before: link, after: null })
+    }
+  }
+  return patches
+}
+
+export function moveField(
+  doc: SpaceDoc,
+  entityId: ID,
+  fieldId: ID,
+  toIndex: number,
+  ctx: OpContext,
+): Patch[] {
+  return entityPatch(
+    doc,
+    entityId,
+    (e) => {
+      const from = e.fields.findIndex((f) => f.id === fieldId)
+      if (from < 0) throw new OpError('Field not found')
+      const fields = [...e.fields]
+      const [moved] = fields.splice(from, 1)
+      fields.splice(Math.max(0, Math.min(toIndex, fields.length)), 0, moved!)
+      return { ...e, fields }
+    },
+    ctx,
+  )
+}
+
+/** Soft delete: the entry moves to the trash; its links are kept for restore. */
+export function trashEntity(doc: SpaceDoc, id: ID, ctx: OpContext): Patch[] {
+  const e = must(doc.entities[id], 'Entry')
+  if (!isLive(e)) return []
+  return entityPatch(doc, id, (x) => ({ ...x, deletedAt: ctx.now() }), ctx)
+}
+
+export function restoreEntity(doc: SpaceDoc, id: ID, ctx: OpContext): Patch[] {
+  const e = must(doc.entities[id], 'Entry')
+  if (isLive(e)) return []
+  return entityPatch(
+    doc,
+    id,
+    (x) => {
+      const { deletedAt: _gone, ...rest } = x
+      return rest
+    },
+    ctx,
+  )
+}
+
+/** Permanently remove an entry and every link touching it. */
+export function purgeEntity(doc: SpaceDoc, id: ID): Patch[] {
+  const e = must(doc.entities[id], 'Entry')
+  const patches: Patch[] = [{ table: 'entities', id, before: e, after: null }]
+  for (const link of Object.values(doc.links)) {
+    if (link.fromId === id || link.toId === id) {
+      patches.push({ table: 'links', id: link.id, before: link, after: null })
+    }
+  }
+  return patches
+}
+
+/* ------------------------------------------------------------------ */
+/* Links                                                               */
+/* ------------------------------------------------------------------ */
+
+export function addLink(
+  doc: SpaceDoc,
+  input: { fromId: ID; toId: ID; kind: string; directed?: boolean; notes?: string; fieldId?: ID },
+  ctx: OpContext,
+): { link: Link; patches: Patch[] } {
+  if (input.fromId === input.toId) throw new OpError('An entry can’t link to itself')
+  must(doc.entities[input.fromId], 'Entry')
+  must(doc.entities[input.toId], 'Linked entry')
+
+  const at = ctx.now()
+  const link: Link = {
+    id: ctx.newId(),
+    createdAt: at,
+    updatedAt: at,
+    spaceId: doc.space.id,
+    fromId: input.fromId,
+    toId: input.toId,
+    kind: cleanTitle(input.kind, 'related to'),
+    directed: input.directed ?? true,
+    notes: input.notes ?? '',
+    ...(input.fieldId ? { fieldId: input.fieldId } : {}),
+  }
+  return { link, patches: [{ table: 'links', id: link.id, before: null, after: link }] }
+}
+
+export function updateLink(
+  doc: SpaceDoc,
+  id: ID,
+  changes: Partial<Pick<Link, 'kind' | 'directed' | 'notes' | 'fromId' | 'toId'>>,
+  ctx: OpContext,
+): Patch[] {
+  const before = must(doc.links[id], 'Link')
+  const after: Link = {
+    ...before,
+    ...changes,
+    ...(changes.kind !== undefined ? { kind: cleanTitle(changes.kind, before.kind) } : {}),
+    updatedAt: ctx.now(),
+  }
+  if (after.fromId === after.toId) throw new OpError('An entry can’t link to itself')
+  return [{ table: 'links', id, before, after }]
+}
+
+/** Links are removed outright; undo brings them back. */
+export function removeLink(doc: SpaceDoc, id: ID): Patch[] {
+  const before = must(doc.links[id], 'Link')
+  return [{ table: 'links', id, before, after: null }]
+}
