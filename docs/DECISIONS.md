@@ -271,3 +271,18 @@ Source, Topic.
   types (soft-delete), renames Organization → Group, removes thin duplicates only when empty.
 - Next: build the remaining types vertically, each great end-to-end — connecting things
   (@-mentions, easy relationships) first, then Task "Today", Person log, Character, Event timeline.
+
+### D25 — Connecting everywhere: @-mentions and one-step relationships (2026-11-28)
+
+- **@-mentions** work in bullets, long-text fields, Lore answers and summaries. Typing "@" suggests
+  entries (best match pre-selected) or "Create “…” as …". Mentions show as tinted chips with the
+  entry's **current** name (renames update everywhere); ⌘/Ctrl-click opens one.
+- Stored as `@[Label](id)` inside ordinary text. The text box is still a plain `<textarea>`; chips
+  are drawn by a mirror layer behind it, so typing, IME, spell-check and the outliner's keyboard
+  handling are unchanged. (A full rich-text editor was considered and deferred: it would have meant
+  rebuilding the outliner and its tests for little extra benefit right now.)
+- **"Mentioned in"** is derived (never stored) and shown on every entry's Connections panel and on
+  profiles.
+- **Add relationship** on Characters and Groups: who (or create them), then how (chips: friend,
+  sibling, rival, mentor of, member of…). Mutual kinds (friend, sibling, rival…) are undirected so
+  both entries read them the same way.

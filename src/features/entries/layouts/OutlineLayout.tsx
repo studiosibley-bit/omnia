@@ -139,9 +139,9 @@ export function OutlineLayout(props: EntryProps) {
       {!zoomed && sections.length > 0 && (
         <FieldList doc={doc} entity={entity} fields={sections} variant="sections" />
       )}
-      {!zoomed && connections.length > 0 && (
+      {!zoomed && (connections.length > 0 || props.mentions.length > 0) && (
         <div className={styles.outlineFooter}>
-          <ConnectionsCard doc={doc} connections={connections} />
+          <ConnectionsCard doc={doc} connections={connections} mentions={props.mentions} />
         </div>
       )}
     </div>

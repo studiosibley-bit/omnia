@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
-import { connectionsOf } from '../../core/graph'
+import { connectionsOf, mentionedIn } from '../../core/graph'
 import type { Entity } from '../../core/model/types'
 import { useWorkspace } from '../../state/react'
+import { MentionProvider } from '../mentions/MentionContext'
 import { NotFound } from '../space/SpaceLayout'
 import { resolveLayout } from './layoutInfo'
 import { ChecklistLayout } from './layouts/ChecklistLayout'
@@ -51,6 +52,7 @@ function EntryView({ doc, entity }: { doc: SpaceDoc; entity: Entity }) {
   const titleRef = useRef<HTMLTextAreaElement>(null)
   const summaryRef = useRef<HTMLTextAreaElement>(null)
   const connections = useMemo(() => connectionsOf(doc, entity.id), [doc, entity.id])
+  const mentions = useMemo(() => mentionedIn(doc, entity.id), [doc, entity.id])
 
   // A brand-new entry opens with its title selected, ready to type over.
   useEffect(() => {
@@ -63,14 +65,24 @@ function EntryView({ doc, entity }: { doc: SpaceDoc; entity: Entity }) {
 
   const layout = resolveLayout(type?.layout) as keyof typeof LAYOUTS
   const Layout = LAYOUTS[layout] ?? StandardLayout
-  const props: EntryProps = { doc, entity, type, titleRef, summaryRef, connections }
+  const props: EntryProps = {
+    doc,
+    entity,
+    type,
+    titleRef,
+    summaryRef,
+    connections,
+    mentions,
+  }
 
   return (
     <article className={styles.page} style={catStyle(type?.color)} data-layout={layout}>
       <EntryHeader doc={doc} entity={entity} type={type} />
-      <RevealProvider>
-        <Layout {...props} />
-      </RevealProvider>
+      <MentionProvider doc={doc}>
+        <RevealProvider>
+          <Layout {...props} />
+        </RevealProvider>
+      </MentionProvider>
     </article>
   )
 }

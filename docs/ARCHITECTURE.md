@@ -87,38 +87,56 @@ src-tauri/            Desktop wrapper (added when we package)
 | `npm run build`  | Production build                              |
 | `npm run format` | Auto-format all files                         |
 
-## Roadmap
+## Roadmap — bringing it home
 
-| Stage | Scope                                                                                         | Status  |
-| ----- | --------------------------------------------------------------------------------------------- | ------- |
-| 0     | Tooling, tests, tokens, themes, specimen, docs                                                | ✅ Done |
-| 1     | Storage, schema, spaces/projects, entities, fields, links, search, ⌘K, export/import, backups | Next    |
-| 2     | Mind-map canvas                                                                               |         |
-| 2b    | Outliner (proposed — see D11)                                                                 |         |
-| 3     | Story planner                                                                                 |         |
-| 4     | Timelines + relationship maps                                                                 |         |
-| 5     | Storyboards                                                                                   |         |
-| 6     | Writing environment                                                                           |         |
+Principle: **vertical slices.** Each slice ends with something a real person would use, fully
+working, tested and polished, before the next begins. See docs/ENTRY-TYPES.md for each type's job.
 
-Stages 1 + 2 (+ 2b) form the first version worth putting in front of real users.
+### Done
 
-### Stage 1 progress
+Foundation (data, storage, undo, autosave, migrations) · spaces library · entries with fields and
+links · one purpose-built page per type · Workflowy-style outliner · ⌘K palette · dashboard ·
+images · 11-type lineup with Lore.
 
-| Step | What                                                                                                                                             | Status |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
-| 1.1  | Data model, IDs, presets, operations, undo/redo, backlinks                                                                                       | ✅     |
-| 1.2  | Storage adapters (memory + IndexedDB), schema versioning, migrations                                                                             | ✅     |
-| 1.3  | App shell, library: create / rename / trash / restore / purge spaces                                                                             | ✅     |
-| 1.4  | Entity pages: create entries, edit fields, add/remove/reorder fields                                                                             | ✅     |
-| 1.5  | Each type gets its own page & list: Character sheet, Project/Task checklist, nested Places; fixed lists (gallery, checklist, board, tree…)       | ✅     |
-| 1.6  | Outliner (Workflowy-style) → Notes everywhere, Ideas (+ "Turn into a project"), Rules & Systems                                                  | ✅     |
-| 1.6b | Smoothness pass: ⌘K palette, inline add everywhere, calmer entry pages                                                                           | ✅     |
-| 1.6c | Visual redesign: Inter, spacing system, panels, space dashboard, image uploads                                                                   | ✅     |
-| 1.7  | Rich text + @-mentions; Culture & Religion guided prompts; Species stat block; Person conversation log; Source quotes; Topic hub; "open in maps" | Next   |
-| 1.8  | Links panel (any link with a kind; prevents "part of" loops) → Organization roster, Object ownership history                                     |        |
-| 1.9  | Images (portraits, covers) → Location maps with pins                                                                                             |        |
-| 1.10 | Search + command palette (⌘K) + quick create                                                                                                     |        |
-| 1.11 | Trash for entries, type editor ("works like…"), projects inside a space                                                                          |        |
-| 1.12 | Export/import, snapshots, backup reminders                                                                                                       |        |
-| 1.13 | Onboarding sample space, empty states                                                                                                            |        |
-| 1.14 | Accessibility & polish pass, end-to-end tests                                                                                                    |        |
+### Stage 1 — finish the encyclopedia (in order)
+
+| #    | Slice                                                                                                                                          |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| A ✅ | **Connecting everywhere:** @-mentions in bullets and long text; "Mentioned in" on every entry; one-step relationships on Characters and Groups |
+| B    | **Task "Today":** Today / Upcoming / Overdue, natural due dates ("tomorrow", "fri")                                                            |
+| C    | **Person conversation log**                                                                                                                    |
+| D    | **Group roster;** Character "appears in"                                                                                                       |
+| E    | **Source quotes · Topic hub**                                                                                                                  |
+| F    | **Safety net:** trash for entries, export/import (`.storyworld`), automatic backups and reminders                                              |
+| G    | **Projects inside a space** (two stories sharing one cast) and a simple type editor ("works like…")                                            |
+| H    | **First run:** a sample space, empty states, keyboard help                                                                                     |
+
+### Stage 2 — mind-map canvas
+
+Infinite canvas (React Flow): nodes, edges, groups, collapse, shapes/colours, images; link a node to
+an entry; **promote a node to an entry**; multiple maps; duplicate a map.
+
+### Stage 3 — story planner
+
+Premise / logline / synopsis; structure templates (3-act, 5-act, Hero's Journey, Seven-point,
+Kishōtenketsu, 15-beat, custom); acts → beats → chapters → scenes; character arcs; subplots;
+clues & reveals; branch an outline to try alternatives.
+
+### Stage 4 — timelines & relationship maps
+
+Story and world timelines with custom calendars; events placed and dragged in time; a whole-space
+relationship web.
+
+### Stage 5 — storyboards
+
+Per-scene shot boards: frames, shot type, camera, movement, mood, notes; contact-sheet view.
+
+### Stage 6 — writing room
+
+Manuscript per scene with focus mode, drafts and revisions, word counts and goals, export to
+Markdown and DOCX.
+
+### Ship it
+
+Tauri desktop app for Mac and Windows; installers built on GitHub Actions; self-signed auto-updates
+via GitHub Releases; a short illustrated install guide (unsigned builds, D2); privacy note.

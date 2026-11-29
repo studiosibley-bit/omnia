@@ -48,7 +48,7 @@ Cut (removed only if empty): Idea, Person.
 
 ## Build order (vertical slices — each type great before the next)
 
-1. **Connecting, everywhere:** @-mentions in any text or bullet; "mentioned in" shown automatically;
+1. ✅ **Connecting, everywhere:** @-mentions in any text or bullet; "mentioned in" shown automatically;
    one-step relationships on Characters and Groups.
 2. **Task — Today:** Today / Upcoming / Overdue, natural due dates ("tomorrow", "fri").
 3. **Person — conversation log.**

@@ -1,5 +1,7 @@
 import { isLive, type SpaceDoc } from './doc'
-import type { Entity, ID, Link } from './model/types'
+import { mentionedIds } from './mentions'
+import type { Entity, ID, Link, OutlineNode } from './model/types'
+import { isOutline } from './outline'
 
 /**
  * Derived relationship index. Backlinks are never stored — they're computed
@@ -69,4 +71,51 @@ export function linkKinds(doc: SpaceDoc): string[] {
     if (isLive(link) && !link.fieldId) counts.set(link.kind, (counts.get(link.kind) ?? 0) + 1)
   }
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k)
+}
+
+/* ------------------------------------------------------------------ */
+/* Mentions                                                            */
+/* ------------------------------------------------------------------ */
+
+const mentionCache = new WeakMap<SpaceDoc['entities'], ReadonlyMap<ID, readonly Entity[]>>()
+
+/**
+ * Who mentions whom: for each entry, the live entries whose text (summary,
+ * text fields, bullets) contains an @-mention of it. Derived, never stored.
+ */
+export function mentionIndex(doc: SpaceDoc): ReadonlyMap<ID, readonly Entity[]> {
+  const hit = mentionCache.get(doc.entities)
+  if (hit) return hit
+  const index = new Map<ID, Entity[]>()
+  for (const e of Object.values(doc.entities)) {
+    if (!isLive(e)) continue
+    const ids = new Set<ID>()
+    const scan = (text: string) => {
+      for (const id of mentionedIds(text)) if (id !== e.id) ids.add(id)
+    }
+    scan(e.summary)
+    for (const f of e.fields) {
+      if (typeof f.value === 'string') scan(f.value)
+      else if (isOutline(f.value)) {
+        const walk = (nodes: readonly OutlineNode[]) =>
+          nodes.forEach((n) => {
+            scan(n.text)
+            walk(n.children)
+          })
+        walk(f.value.nodes)
+      }
+    }
+    for (const id of ids) {
+      const list = index.get(id)
+      if (list) list.push(e)
+      else index.set(id, [e])
+    }
+  }
+  mentionCache.set(doc.entities, index)
+  return index
+}
+
+/** Live entries that mention this one, most recently edited first. */
+export function mentionedIn(doc: SpaceDoc, entityId: ID): Entity[] {
+  return [...(mentionIndex(doc).get(entityId) ?? [])].sort((a, b) => b.updatedAt - a.updatedAt)
 }

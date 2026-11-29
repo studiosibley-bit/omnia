@@ -241,7 +241,7 @@ export function LoreLayout(props: EntryProps) {
         )}
       </div>
       <aside className={styles.aside}>
-        <ConnectionsCard doc={doc} connections={connections} />
+        <ConnectionsCard doc={doc} connections={connections} mentions={props.mentions} />
         <AboutCard doc={doc} entity={entity} type={type} />
       </aside>
     </div>

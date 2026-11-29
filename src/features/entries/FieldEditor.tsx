@@ -11,6 +11,7 @@ import { toast } from '../../ui/toast'
 import { useActions } from '../../state/react'
 import { AutoTextarea } from '../../ui/AutoTextarea'
 import { EntityIcon } from '../../ui/icons'
+import { MentionTextarea } from '../mentions/MentionTextarea'
 import { OutlineField } from '../outline/OutlineField'
 import { EntityPicker } from './EntityPicker'
 import { TagInput } from './TagInput'
@@ -36,7 +37,7 @@ export function FieldEditor({ doc, entity, field, labelId }: Props) {
   switch (field.kind) {
     case 'text':
       return (
-        <AutoTextarea
+        <MentionTextarea
           {...common}
           singleLine
           value={asString(field.value)}
@@ -47,7 +48,7 @@ export function FieldEditor({ doc, entity, field, labelId }: Props) {
 
     case 'longText':
       return (
-        <AutoTextarea
+        <MentionTextarea
           {...common}
           className={`${styles.input} ${styles.long}`}
           value={asString(field.value)}

@@ -5,10 +5,13 @@ import { ImageSlot, StoredImage, TintedCover } from '../../../ui/ImageSlot'
 import { fieldByKey } from '../../../core/fields'
 import type { Connection } from '../../../core/graph'
 import type { SpaceDoc } from '../../../core/doc'
+import type { Entity } from '../../../core/model/types'
+import { AddRelationship } from '../AddRelationship'
 import { initials } from '../display'
 import {
   AboutCard,
   Card,
+  MentionList,
   catStyle,
   entryPath,
   EntryLink,
@@ -102,10 +105,16 @@ export function ProfileLayout(props: EntryProps) {
       <aside className={styles.profileRight}>
         <RelationshipMap
           doc={doc}
+          entity={entity}
           connections={connections}
           center={entity.title}
           centerImage={entity.imageIds[0]}
         />
+        {props.mentions.length > 0 && (
+          <Card title="Mentioned in">
+            <MentionList doc={doc} entries={props.mentions} heading={false} />
+          </Card>
+        )}
         <AboutCard doc={doc} entity={entity} type={type} />
       </aside>
     </div>
@@ -117,25 +126,28 @@ const MAP_MAX = 6
 /** Up to six connections drawn around the entry; the rest listed below. */
 function RelationshipMap({
   doc,
+  entity,
   connections,
   center,
   centerImage,
 }: {
   doc: SpaceDoc
+  entity: Entity
   connections: Connection[]
   center: string
   centerImage?: string
 }) {
+  const add = <AddRelationship doc={doc} entity={entity} />
   const navigate = useNavigate()
   const shown = connections.slice(0, MAP_MAX)
   const rest = connections.slice(MAP_MAX)
 
   if (connections.length === 0) {
     return (
-      <Card title="Relationships">
+      <Card title="Relationships" action={add}>
         <p className={styles.muted}>
-          No relationships yet. Link this entry from a field like “Leader” or “Owner”, and links
-          from other entries appear here too.
+          No relationships yet. Use “Add” to connect someone — a sister, a rival, the guild they
+          belong to.
         </p>
       </Card>
     )
@@ -147,7 +159,7 @@ function RelationshipMap({
   })
 
   return (
-    <Card title="Relationships">
+    <Card title="Relationships" action={add}>
       <div className={styles.map}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {points.map((p, i) => (

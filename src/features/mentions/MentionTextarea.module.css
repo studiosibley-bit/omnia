@@ -1,0 +1,99 @@
+.wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.wrap > textarea {
+  width: 100%;
+  display: block;
+}
+
+/*
+ * With mentions present, the textarea's own text is invisible and the mirror
+ * behind it draws the same text with chips. Both share the caller's class, so
+ * font, padding and wrapping match exactly.
+ */
+.mirror {
+  /* Same box as the textarea, including any negative margin from the caller's class. */
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  overflow: hidden;
+  border-color: transparent !important;
+}
+
+.overlay {
+  position: relative;
+  color: transparent !important;
+  caret-color: var(--color-text);
+  background: transparent !important;
+}
+
+.overlay::selection {
+  color: transparent;
+  background: color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+.mention {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  color: var(--color-accent);
+  /* No padding: it would shift text and break alignment with the textarea. */
+}
+
+.mention[data-missing] {
+  background: transparent;
+  color: var(--color-text-faint);
+  text-decoration: line-through;
+}
+
+/* ---------- Popup ---------- */
+.popup {
+  position: fixed;
+  z-index: 90;
+  width: 18rem;
+  max-height: 16rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-lg);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.option[aria-selected='true'] {
+  background: var(--color-accent-soft);
+}
+
+.optionTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.optionMeta {
+  flex: none;
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+}

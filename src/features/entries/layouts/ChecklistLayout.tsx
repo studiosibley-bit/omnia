@@ -65,7 +65,7 @@ export function ChecklistLayout(props: EntryProps) {
         />
       </div>
       <aside className={styles.aside}>
-        <ConnectionsCard doc={doc} connections={others} />
+        <ConnectionsCard doc={doc} connections={others} mentions={props.mentions} />
         <AboutCard doc={doc} entity={entity} type={type} />
       </aside>
     </div>

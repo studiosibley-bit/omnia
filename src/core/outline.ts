@@ -5,6 +5,7 @@
  * so each edit becomes an ordinary undoable patch on its entry. Ids are passed
  * in (never generated here) to keep these functions deterministic and testable.
  */
+import { plainText } from './mentions'
 import type { ID, Outline, OutlineNode } from './model/types'
 
 export const emptyOutline = (): Outline => ({ nodes: [] })
@@ -358,7 +359,7 @@ export function preview(outline: Outline, maxChars = 160): string {
   const walk = (list: readonly OutlineNode[]) => {
     for (const n of list) {
       if (length > maxChars) return
-      const t = n.text.trim()
+      const t = plainText(n.text).trim()
       if (t) {
         parts.push(t)
         length += t.length + 3

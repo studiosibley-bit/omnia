@@ -117,7 +117,12 @@ export function PlaceLayout(props: EntryProps) {
               </div>
             )}
           </Card>
-          <ConnectionsCard doc={doc} connections={others} title="Who & what is here" />
+          <ConnectionsCard
+            doc={doc}
+            connections={others}
+            mentions={props.mentions}
+            title="Who & what is here"
+          />
           <AboutCard doc={doc} entity={entity} type={type} />
         </aside>
       </div>

@@ -40,6 +40,7 @@ import { toast } from '../../ui/toast'
 import { FieldDialog, type FieldDraft } from './FieldDialog'
 import { FieldEditor } from './FieldEditor'
 import { TagInput } from './TagInput'
+import { MentionTextarea } from '../mentions/MentionTextarea'
 import styles from './parts.module.css'
 
 export interface EntryProps {
@@ -49,6 +50,8 @@ export interface EntryProps {
   titleRef: RefObject<HTMLTextAreaElement | null>
   summaryRef: RefObject<HTMLTextAreaElement | null>
   connections: Connection[]
+  /** Entries whose text @-mentions this one. */
+  mentions: Entity[]
 }
 
 export const typeName = (type: EntityType | undefined) => type?.name ?? 'Entry'
@@ -177,7 +180,7 @@ export function SummaryEditor({
 }: Pick<EntryProps, 'entity' | 'summaryRef'> & { placeholder?: string; className?: string }) {
   const edit = useEntityEdit(entity)
   return (
-    <AutoTextarea
+    <MentionTextarea
       ref={summaryRef}
       className={`${styles.summary} ${className ?? ''}`}
       value={entity.summary}
@@ -461,28 +464,58 @@ export function Card({
 export function ConnectionsCard({
   doc,
   connections,
+  mentions = [],
   title = 'Connections',
 }: {
   doc: SpaceDoc
   connections: Connection[]
+  mentions?: Entity[]
   title?: string
 }) {
   const out = connections.filter((c) => c.direction === 'out')
   const incoming = connections.filter((c) => c.direction === 'in')
+  const linked = new Set(connections.map((c) => c.other.id))
+  const mentionOnly = mentions.filter((m) => !linked.has(m.id))
   return (
     <Card title={title}>
-      {connections.length === 0 ? (
+      {connections.length === 0 && mentionOnly.length === 0 ? (
         <p className={styles.cardEmpty}>
-          Nothing connected yet. Fields like “Part of” or “Leader” link entries together, and the
-          link shows up on both entries automatically.
+          Nothing connected yet. Type @ in any note or description to mention another entry — the
+          link shows up on both pages automatically.
         </p>
       ) : (
         <>
           <ConnectionList doc={doc} title="Links to" items={out} />
           <ConnectionList doc={doc} title="Linked from" items={incoming} />
+          <MentionList doc={doc} entries={mentionOnly} />
         </>
       )}
     </Card>
+  )
+}
+
+/** "Mentioned in": entries whose text @-mentions this one. */
+export function MentionList({
+  doc,
+  entries,
+  heading = true,
+}: {
+  doc: SpaceDoc
+  entries: Entity[]
+  heading?: boolean
+}) {
+  if (entries.length === 0) return null
+  return (
+    <div className={styles.connGroup}>
+      {heading && <h3 className={styles.connHeading}>Mentioned in</h3>}
+      <ul className={styles.connList}>
+        {entries.map((e) => (
+          <li key={e.id}>
+            <EntryLink doc={doc} entity={e} />
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

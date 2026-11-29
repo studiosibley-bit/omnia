@@ -23,7 +23,7 @@ export function StandardLayout(props: EntryProps) {
         <FieldList doc={doc} entity={entity} fields={entity.fields} showAdd />
       </div>
       <aside className={styles.aside}>
-        <ConnectionsCard doc={doc} connections={connections} />
+        <ConnectionsCard doc={doc} connections={connections} mentions={props.mentions} />
         <AboutCard doc={doc} entity={entity} type={type} />
       </aside>
     </div>

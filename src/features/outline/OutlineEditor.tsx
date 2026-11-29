@@ -27,7 +27,9 @@ import {
 } from 'react'
 import type { ID, Outline, OutlineNode } from '../../core/model/types'
 import * as o from '../../core/outline'
-import { AutoTextarea } from '../../ui/AutoTextarea'
+import { shownOffset, storedOffset } from '../../core/mentions'
+import { useMentions } from '../mentions/MentionContext'
+import { MentionTextarea } from '../mentions/MentionTextarea'
 import styles from './OutlineEditor.module.css'
 
 export interface OutlineEditorProps {
@@ -66,10 +68,24 @@ export const OutlineEditor = forwardRef<OutlineEditorHandle, OutlineEditorProps>
     const rows = useMemo(() => o.visibleRows(value, zoomId), [value, zoomId])
 
     // Handlers read the latest props through a ref, so rows can stay memoised.
-    const latest = useRef({ props, rows })
-    latest.current = { props, rows }
+    const { titleOf } = useMentions()
+    const latest = useRef({ props, rows, titleOf })
+    latest.current = { props, rows, titleOf }
+
+    /**
+     * Edits work in *stored* text positions (mentions are long tokens there);
+     * text boxes show the short "@Name" form. Convert a stored caret position
+     * into where it lands in the text box.
+     */
+    const caretFor = useCallback((f: Focus, el: HTMLTextAreaElement) => {
+      if (f.at === 'end') return el.value.length
+      const { props: p, titleOf: t } = latest.current
+      const text = o.findNode(p.value, f.id)?.text ?? ''
+      return Math.min(shownOffset(text, f.at, t), el.value.length)
+    }, [])
 
     const inputs = useRef(new Map<ID, HTMLTextAreaElement>())
+    const ghostKey = useRef<ID>(props.newId())
     const pendingFocus = useRef<Focus | null>(null)
 
     const register = useCallback((id: ID, el: HTMLTextAreaElement | null) => {
@@ -85,7 +101,7 @@ export const OutlineEditor = forwardRef<OutlineEditorHandle, OutlineEditorProps>
       if (!el) return
       pendingFocus.current = null
       el.focus()
-      const at = f.at === 'end' ? el.value.length : Math.min(f.at, el.value.length)
+      const at = caretFor(f, el)
       el.setSelectionRange(at, at)
     })
 
@@ -110,7 +126,10 @@ export const OutlineEditor = forwardRef<OutlineEditorHandle, OutlineEditorProps>
       (id: ID, text: string) => {
         const { props: p } = latest.current
         if (id === GHOST) {
-          const fresh = o.node(p.newId(), text)
+          // Reuse the id the placeholder row was keyed with, so React keeps the
+          // same text box (and any half-typed @mention) as it becomes a real bullet.
+          const fresh = o.node(ghostKey.current, text)
+          ghostKey.current = p.newId()
           const next = p.zoomId ? o.insertFirstChild(p.value, p.zoomId, fresh) : { nodes: [fresh] }
           change(next, 'Type', { id: fresh.id, at: 'end' }, `outline-text:${fresh.id}`)
           return
@@ -137,8 +156,9 @@ export const OutlineEditor = forwardRef<OutlineEditorHandle, OutlineEditorProps>
         const mod = e.metaKey || e.ctrlKey
         const index = rs.findIndex((r) => r.node.id === id)
         const row = rs[index]
-        const start = el.selectionStart
-        const end = el.selectionEnd
+        const storedText = row?.node.text ?? ''
+        const start = storedOffset(storedText, el.selectionStart, latest.current.titleOf)
+        const end = storedOffset(storedText, el.selectionEnd, latest.current.titleOf)
         const focusSame: Focus = { id, at: start }
 
         // Undo / redo work on the whole outline, not just this text box.
@@ -221,7 +241,8 @@ export const OutlineEditor = forwardRef<OutlineEditorHandle, OutlineEditorProps>
           }
 
           case 'Delete': {
-            if (start !== el.value.length || end !== start) return
+            if (el.selectionStart !== el.value.length || el.selectionEnd !== el.selectionStart)
+              return
             const next = rs[index + 1]
             if (!next || next.depth !== row.depth) return
             const r = o.mergeUp(p.value, next.node.id, id)
@@ -253,7 +274,7 @@ export const OutlineEditor = forwardRef<OutlineEditorHandle, OutlineEditorProps>
             if (target) {
               e.preventDefault()
               pendingFocus.current = { id: target.node.id, at: up ? 'end' : 0 }
-              focusNow(inputs.current, pendingFocus)
+              focusNow(inputs.current, pendingFocus, caretFor)
             } else if (up && p.onExitTop) {
               e.preventDefault()
               p.onExitTop()
@@ -307,6 +328,7 @@ export const OutlineEditor = forwardRef<OutlineEditorHandle, OutlineEditorProps>
         <ul className={styles.list} aria-label={props.label}>
           {rows.length === 0 ? (
             <Row
+              key={ghostKey.current}
               id={GHOST}
               node={GHOST_NODE}
               depth={0}
@@ -343,7 +365,7 @@ export const OutlineEditor = forwardRef<OutlineEditorHandle, OutlineEditorProps>
             e.preventDefault()
             const last = rows[rows.length - 1]?.node.id ?? GHOST
             pendingFocus.current = { id: last, at: 'end' }
-            focusNow(inputs.current, pendingFocus)
+            focusNow(inputs.current, pendingFocus, caretFor)
           }}
         />
       </div>
@@ -417,7 +439,7 @@ const Row = memo(function Row({
           <span className={styles.dot} aria-hidden="true" />
         )}
       </span>
-      <AutoTextarea
+      <MentionTextarea
         ref={(el) => register(id, el)}
         className={styles.text}
         value={node.text}
@@ -434,14 +456,18 @@ const Row = memo(function Row({
 
 /* ---------- Helpers ---------- */
 
-function focusNow(inputs: Map<ID, HTMLTextAreaElement>, pending: { current: Focus | null }) {
+function focusNow(
+  inputs: Map<ID, HTMLTextAreaElement>,
+  pending: { current: Focus | null },
+  caretFor: (f: Focus, el: HTMLTextAreaElement) => number,
+) {
   const f = pending.current
   if (!f) return
   const el = inputs.get(f.id)
   if (!el) return
   pending.current = null
   el.focus()
-  const at = f.at === 'end' ? el.value.length : Math.min(f.at, el.value.length)
+  const at = caretFor(f, el)
   el.setSelectionRange(at, at)
 }
 
