@@ -372,3 +372,49 @@ Source, Topic.
   MIT licence permits this; if the app ever becomes commercial, revisit their Pro terms).
 - Deliberately left out for now (fewer options): card shapes, line styles, frames/groups, pictures
   on plain cards.
+
+### D34 — Story planner: one plan, outline and board (2026-11-29)
+
+- **Lives on each story's page.** A story starts with **Plan this story**: choose a structure once —
+  Three acts, Hero's Journey, Save the Cat (15 beats), Kishōtenketsu or Blank. It lays out acts and
+  beats with a one-line hint each (our own plain-language wording); everything is ordinary,
+  editable lines.
+- **One plan, two ways to work it (the user's choice, "as long as both work together"):**
+  - **Outline** — the Notes outliner itself, so typing feels identical (Enter, Tab, ⌘↑…). Every
+    line has a kind — act, beat, chapter, scene, note — shown in the margin (click to change).
+    Kinds fix themselves as you type and indent: a new line takes its neighbour's kind, a line
+    under a beat becomes a scene, a line under a scene becomes a note.
+  - **Board** — a column per act, scene cards under their beat or chapter; drag to move, "+ Scene"
+    to add. It's the same outline underneath, so the two can never disagree.
+  - Selecting a scene in either (the caret is enough in the outline) opens its **details** beside
+    it: progress (Idea / Drafted / Done), summary, point of view, place, who's in it, threads,
+    clues, and turning points for followed characters.
+- **Scenes live inside the plan, not as entries** (the user's choice), but connect to the graph:
+  point of view, place, cast and @-mentions make a character's or place's page list **Scenes**
+  they're in (linking straight to the scene).
+- **Arcs**: follow a character — where they start, where they end, and turning points tied to
+  scenes, shown in story order. **Threads** (subplots): tag scenes, see each thread's scenes in
+  order, coloured on cards and lines. **Clues**: plant in one scene, pay off in another; each clue
+  shows whether it's not planted, open, paid off, or paid off before it's planted.
+- **Versions (try alternatives):** "Try a variation…" copies the whole plan — scenes, threads,
+  clues, arcs — and switches to it; the original stays exactly as it was. Switch, rename or delete
+  versions from the same menu.
+- **Data:** one `plans` record per version (database v9): the outline as a tree inside it, plus
+  threads, clues and arcs. A story's `planId` says which version is in use. Plans travel in
+  `.storyworld` files with their entry links renewed. The sample world now has a started plan.
+- Small addition to the shared outliner: an optional per-line decoration (marker, extras after the
+  text) and a "line got the caret" callback; Notes are unaffected.
+
+### D35 — "@" can create any kind of entry (2026-11-29)
+
+- Typing "@" and a new name offers **every type in the space** (planning: Person, Task, Project,
+  Note, Idea), not just the three most used. A person (or character) is offered first — "@" is
+  mostly for people — then the rest by how much they're used.
+- Only the name is filled in; details can be added later. A short message says where it went
+  ("Added “Ana” to People") with **Open**, for anyone who wants to add details straight away.
+
+### D36 — Rename a space where you are (2026-11-29)
+
+- The space's name on its **Overview** is edited in place: click it, type, Enter or click away to
+  save, Escape to cancel. An empty name is never saved.
+- The space's **⋯ menu** in the sidebar has **Rename…** too (the same dialog as the library card).

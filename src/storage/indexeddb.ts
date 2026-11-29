@@ -10,6 +10,7 @@ import type {
   MapNode,
   MindMap,
   SnapshotRecord,
+  StoryPlan,
   Project,
   Space,
   TableName,
@@ -133,6 +134,11 @@ export const MIGRATIONS: readonly DbMigration[] = [
       mapEdges: 'id, spaceId, mapId',
     },
   },
+  {
+    // Story planner (Stage 3): one record per plan version of a story.
+    version: 9,
+    stores: { plans: 'id, spaceId, projectId' },
+  },
 ]
 
 async function runConsolidation(tx: Transaction) {
@@ -166,6 +172,7 @@ const DATA_TABLES: TableName[] = [
   'maps',
   'mapNodes',
   'mapEdges',
+  'plans',
 ]
 
 export function openDatabase(
@@ -193,7 +200,7 @@ export function createIndexedDbAdapter(db: Dexie = openDatabase()): StorageAdapt
       return db.transaction('r', DATA_TABLES, async () => {
         const space = await db.table<Space, string>('spaces').get(spaceId)
         if (!space) return null
-        const [projects, entityTypes, entities, links, maps, mapNodes, mapEdges] =
+        const [projects, entityTypes, entities, links, maps, mapNodes, mapEdges, plans] =
           await Promise.all([
             bySpace<Project>('projects', spaceId),
             bySpace<EntityType>('entityTypes', spaceId),
@@ -202,6 +209,7 @@ export function createIndexedDbAdapter(db: Dexie = openDatabase()): StorageAdapt
             bySpace<MindMap>('maps', spaceId),
             bySpace<MapNode>('mapNodes', spaceId),
             bySpace<MapEdge>('mapEdges', spaceId),
+            bySpace<StoryPlan>('plans', spaceId),
           ])
         return docFromRecords(space, {
           projects,
@@ -211,6 +219,7 @@ export function createIndexedDbAdapter(db: Dexie = openDatabase()): StorageAdapt
           maps,
           mapNodes,
           mapEdges,
+          plans,
         })
       })
     },

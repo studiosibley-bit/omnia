@@ -6,8 +6,9 @@
 import { applyPatches, emptyDoc, type SpaceDoc } from './doc'
 import { addNode, createMap } from './maps'
 import { fromText } from './outline'
+import { startPlan, updatePlan } from './plans'
 import { mentionToken } from './mentions'
-import type { Entity, FieldKey, FieldValue, ID, Space } from './model/types'
+import type { Entity, FieldKey, FieldValue, ID, PlanNode, Space } from './model/types'
 import * as ops from './ops'
 import type { OpContext } from './ops'
 import type { Patch } from './patch'
@@ -173,6 +174,93 @@ export function buildSampleWorld(ctx: OpContext): { space: Space; patches: Patch
       { id: ctx.newId(), text: `Hint that ${m(cassian)} knows why the bell stopped`, children: [] },
     ],
   })
+
+  /* ---------- A plan for the story ---------- */
+  const started = startPlan(doc, story.project.id, 'three-act', ctx)
+  apply(started.patches)
+  {
+    const plan = doc.plans[started.plan.id]!
+    const scene = (text: string, extra: Partial<PlanNode> = {}): PlanNode => ({
+      id: ctx.newId(),
+      kind: 'scene',
+      text,
+      children: [],
+      ...extra,
+    })
+    const bellThread = ctx.newId()
+    const dawn = scene(`${m(maren)} trims the wick at dawn`, {
+      povId: maren.id,
+      placeId: light.id,
+      status: 'drafted',
+      summary: 'Routine, solitude, the hum of the lamp. Establish the cost of keeping it.',
+    })
+    const quiet = scene('The bell goes quiet', {
+      povId: maren.id,
+      threads: [bellThread],
+      summary: 'For the first time in forty years, the bell buoy stops ringing.',
+    })
+    const arrives = scene(`${m(ilse)} arrives on the supply boat`, {
+      povId: maren.id,
+      placeId: saltmere.id,
+      cast: [ilse.id],
+    })
+    const storm = scene(`Three days of wind; ${m(vell)}’s boat near the rock`, {
+      threads: [bellThread],
+      cast: [vell.id],
+    })
+    const truth = scene(`${m(cassian)} tells her what the lamps really cost`, {
+      threads: [bellThread],
+      cast: [cassian.id],
+    })
+    const [act1, act2, act3] = plan.outline.nodes
+    const fill = (node: PlanNode | undefined, beat: number, scenes: PlanNode[]): PlanNode =>
+      ({
+        ...node!,
+        children: node!.children.map((b, i) => (i === beat ? { ...b, children: scenes } : b)),
+      }) as PlanNode
+    apply(
+      updatePlan(
+        doc,
+        plan.id,
+        {
+          premise:
+            'What if keeping a light burning cost you your memories, one kindness at a time?',
+          outline: {
+            nodes: [
+              fill(fill(act1, 0, [dawn]), 1, [quiet, arrives]),
+              fill(act2, 1, [storm]),
+              fill(act3, 0, [truth]),
+            ],
+          },
+          threads: [{ id: bellThread, name: 'Why the bell stopped', color: 'rose' }],
+          clues: [
+            {
+              id: ctx.newId(),
+              text: 'The buoy’s chain was cut, not worn',
+              plantedIn: quiet.id,
+              revealedIn: truth.id,
+            },
+            {
+              id: ctx.newId(),
+              text: 'Vell knows the old keepers’ names',
+              plantedIn: storm.id,
+              revealedIn: null,
+            },
+          ],
+          arcs: [
+            {
+              id: ctx.newId(),
+              entityId: maren.id,
+              start: 'Keeps everyone out; the light is all she trusts',
+              end: '',
+              moments: [{ id: ctx.newId(), sceneId: arrives.id, text: 'Lets Ilse stay the night' }],
+            },
+          ],
+        },
+        ctx,
+      ),
+    )
+  }
 
   /* ---------- A map of the story ---------- */
   const made = createMap(doc, { title: 'Story map', style: 'branches' }, ctx)

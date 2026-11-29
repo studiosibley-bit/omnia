@@ -1,0 +1,110 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { describe, expect, it } from 'vitest'
+import { routes } from '../../app/App'
+import { createProject, createSpace } from '../../core/ops'
+import { currentPlan, plansOf, scenesInOrder } from '../../core/plans'
+import { WorkspaceProvider } from '../../state/react'
+import { createWorkspaceStore } from '../../state/workspace'
+import { createMemoryAdapter } from '../../storage/memory'
+
+async function setup() {
+  const store = createWorkspaceStore({ adapter: createMemoryAdapter(), saveDelay: 10_000 })
+  await store.getState().init()
+  const s = () => store.getState()
+  const { space } = s().perform('New space', (ctx) =>
+    createSpace({ title: 'World', kind: 'story' }, ctx),
+  )!
+  await s().openSpace(space.id)
+  const { project } = s().perform('New story', (ctx, d) =>
+    createProject(d!, { title: 'Book one', kind: 'novel' }, ctx),
+  )!
+  render(
+    <WorkspaceProvider store={store}>
+      <RouterProvider
+        router={createMemoryRouter(routes, {
+          initialEntries: [`/space/${space.id}/story/${project.id}`],
+        })}
+      />
+    </WorkspaceProvider>,
+  )
+  const plan = () => currentPlan(s().doc!, project.id)
+  return { s, project, plan, user: userEvent.setup() }
+}
+
+describe('Story planner', () => {
+  it('starts from a chosen structure and shows it as an outline', async () => {
+    const { plan, user } = await setup()
+    await user.click(await screen.findByRole('radio', { name: 'Save the Cat (15 beats)' }))
+    await user.click(screen.getByRole('button', { name: /Start planning/ }))
+    expect(plan()?.structure).toBe('save-the-cat')
+    expect(await screen.findByRole('tab', { name: 'Outline', selected: true })).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Catalyst')).toBeInTheDocument()
+  })
+
+  it('scenes typed in the outline show on the board; the caret opens their details', async () => {
+    const { plan, user } = await setup()
+    await user.click(await screen.findByRole('button', { name: /Start planning/ }))
+    // Under "Inciting incident": Enter, Tab → a scene.
+    const beat = screen.getByDisplayValue('Inciting incident')
+    await user.click(beat)
+    await user.keyboard('{End}{Enter}{Tab}The bell goes quiet')
+    await waitFor(() =>
+      expect(scenesInOrder(plan()!.outline).map((r) => r.scene.text)).toEqual([
+        'The bell goes quiet',
+      ]),
+    )
+    expect(
+      await screen.findByRole('complementary', { name: /Scene 1 details/ }),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Board' }))
+    const act1 = screen.getByRole('region', { name: 'Act 1 — Setup' })
+    expect(within(act1).getByRole('button', { name: /The bell goes quiet/ })).toBeInTheDocument()
+  })
+
+  it('adds scenes from the board and moves them by dragging', async () => {
+    const { plan, user } = await setup()
+    await user.click(await screen.findByRole('button', { name: /Start planning/ }))
+    await user.click(screen.getByRole('tab', { name: 'Board' }))
+    const act1 = screen.getByRole('region', { name: 'Act 1 — Setup' })
+    await user.click(within(act1).getAllByRole('button', { name: 'Scene' })[0]!)
+    await user.keyboard('Wick at dawn{Enter}Ilse arrives{Enter}{Escape}')
+    await waitFor(() =>
+      expect(scenesInOrder(plan()!.outline).map((r) => r.scene.text)).toEqual([
+        'Wick at dawn',
+        'Ilse arrives',
+      ]),
+    )
+    // Drag "Ilse arrives" into Act 3.
+    const card = within(act1).getByRole('button', { name: /Ilse arrives/ })
+    const act3 = screen.getByRole('region', { name: 'Act 3 — Resolution' })
+    const drop = within(act3).getAllByRole('button', { name: 'Scene' })[0]!.closest('li')!
+    const dataTransfer = { setData: () => {}, effectAllowed: '' }
+    fireEvent.dragStart(card, { dataTransfer })
+    fireEvent.dragOver(drop, { dataTransfer })
+    fireEvent.drop(drop, { dataTransfer })
+    await waitFor(() => {
+      const refs = scenesInOrder(plan()!.outline)
+      expect(refs.map((r) => [r.scene.text, r.act?.text])).toEqual([
+        ['Wick at dawn', 'Act 1 — Setup'],
+        ['Ilse arrives', 'Act 3 — Resolution'],
+      ])
+    })
+  })
+
+  it('tries a variation without touching the original', async () => {
+    const { s, project, plan, user } = await setup()
+    await user.click(await screen.findByRole('button', { name: /Start planning/ }))
+    const original = plan()!
+    await user.click(screen.getByRole('button', { name: /Version/ }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Try a variation…' }))
+    const name = await screen.findByRole('textbox', { name: 'Name' })
+    await user.clear(name)
+    await user.type(name, 'Darker ending{Enter}')
+    await waitFor(() => expect(plansOf(s().doc!, project.id)).toHaveLength(2))
+    expect(plan()!.title).toBe('Darker ending')
+    expect(s().doc!.plans[original.id]).toEqual(original)
+  })
+})

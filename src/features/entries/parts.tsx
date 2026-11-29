@@ -17,6 +17,8 @@ import { Link, useNavigate } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
 import { fieldRefs, type Connection } from '../../core/graph'
 import { mapsWithEntity } from '../../core/maps'
+import { plainText } from '../../core/mentions'
+import { scenesWithEntity } from '../../core/plans'
 import { isOutline } from '../../core/outline'
 import { displayValue } from './display'
 import type { Entity, EntityType, Field } from '../../core/model/types'
@@ -600,6 +602,38 @@ export function AboutCard({ doc, entity, type }: Pick<EntryProps, 'doc' | 'entit
       </p>
       <OnMaps doc={doc} entity={entity} />
     </div>
+  )
+}
+
+/** The scenes (in each story's plan) this entry takes part in. */
+export function ScenesCard({ doc, entity }: Pick<EntryProps, 'doc' | 'entity'>) {
+  const found = scenesWithEntity(doc, entity.id)
+  if (found.length === 0) return null
+  const byStory = new Map<string, typeof found>()
+  for (const f of found) byStory.set(f.project.id, [...(byStory.get(f.project.id) ?? []), f])
+  return (
+    <Card title={`Scenes · ${found.length}`}>
+      {[...byStory.values()].map((list) => (
+        <div key={list[0]!.project.id} className={styles.connGroup}>
+          {byStory.size > 1 && (
+            <h3 className={styles.connHeading}>{list[0]!.project.title || 'Untitled story'}</h3>
+          )}
+          <ul className={styles.connList}>
+            {list.map(({ project, ref }) => (
+              <li key={ref.scene.id}>
+                <Link
+                  className={styles.sceneLink}
+                  to={`/space/${doc.space.id}/story/${project.id}?scene=${ref.scene.id}`}
+                >
+                  <span className={styles.sceneNumber}>{ref.number}</span>
+                  {plainText(ref.scene.text).trim() || 'Untitled scene'}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </Card>
   )
 }
 

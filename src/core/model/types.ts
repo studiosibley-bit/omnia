@@ -64,6 +64,8 @@ export interface Project extends Meta {
   title: string
   kind: ProjectKind
   description: string
+  /** The plan version currently in use (Stage 3); other versions are alternatives. */
+  planId?: ID | null
 }
 
 /* ------------------------------------------------------------------ */
@@ -293,6 +295,74 @@ export interface MapEdge extends Meta {
 }
 
 /* ------------------------------------------------------------------ */
+/* Story planner (Stage 3, D34)                                        */
+/* ------------------------------------------------------------------ */
+
+/** What a line of the plan is. Acts > beats/chapters > scenes > notes. */
+export type PlanKind = 'act' | 'beat' | 'chapter' | 'scene' | 'note'
+export type SceneStatus = 'idea' | 'drafted' | 'done'
+
+/** One line of the plan outline. Scene details live on scene lines. */
+export interface PlanNode extends OutlineNode {
+  children: PlanNode[]
+  kind?: PlanKind
+  /** Guidance from the structure template ("Something knocks the hero's world off course"). */
+  hint?: string
+  summary?: string
+  povId?: ID | null
+  placeId?: ID | null
+  /** Entries in the scene (as well as anyone @-mentioned). */
+  cast?: ID[]
+  /** Thread ids (subplots) this scene belongs to. */
+  threads?: ID[]
+  status?: SceneStatus
+}
+
+export interface PlanThread {
+  id: ID
+  name: string
+  color: CatColor
+}
+
+/** Something planted in one scene and paid off in another. */
+export interface PlanClue {
+  id: ID
+  text: string
+  plantedIn: ID | null
+  revealedIn: ID | null
+}
+
+/** How one character changes over the story. */
+export interface PlanArc {
+  id: ID
+  entityId: ID
+  start: string
+  end: string
+  /** Turning points, tied to scenes. */
+  moments: Array<{ id: ID; sceneId: ID; text: string }>
+}
+
+export type StructureKey =
+  'three-act' | 'heros-journey' | 'save-the-cat' | 'kishotenketsu' | 'blank'
+
+/**
+ * A plan for one story. A story can have several (alternatives to try out);
+ * its `planId` says which one is in use.
+ */
+export interface StoryPlan extends Meta {
+  spaceId: ID
+  projectId: ID
+  title: string
+  structure: StructureKey
+  premise: string
+  synopsis: string
+  outline: { nodes: PlanNode[] }
+  threads: PlanThread[]
+  clues: PlanClue[]
+  arcs: PlanArc[]
+}
+
+/* ------------------------------------------------------------------ */
 /* Tables                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -305,6 +375,7 @@ export interface RecordMap {
   maps: MindMap
   mapNodes: MapNode
   mapEdges: MapEdge
+  plans: StoryPlan
 }
 
 export type TableName = keyof RecordMap
@@ -318,4 +389,5 @@ export const TABLES: readonly TableName[] = [
   'maps',
   'mapNodes',
   'mapEdges',
+  'plans',
 ] as const

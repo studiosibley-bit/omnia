@@ -1,0 +1,324 @@
+/**
+ * The plan as a corkboard: a column per act, scene cards under their beat or
+ * chapter. Drag a card to move the scene; it moves in the outline too (they're
+ * the same plan). Click a card for its details.
+ */
+import { MapPin, Plus, StickyNote } from 'lucide-react'
+import { useMemo, useState, type CSSProperties, type DragEvent } from 'react'
+import type { SpaceDoc } from '../../core/doc'
+import { newId } from '../../core/ids'
+import { plainText } from '../../core/mentions'
+import type { ID, PlanNode, StoryPlan } from '../../core/model/types'
+import { appendScene, moveNodeTo, scenesInOrder } from '../../core/plans'
+import { initials } from '../entries/display'
+import type { PlanEdit } from './usePlanEdit'
+import styles from './Planner.module.css'
+
+interface Card {
+  scene: PlanNode
+  parentId: ID | null
+  index: number
+}
+
+interface Section {
+  key: string
+  group: PlanNode | null
+  parentId: ID | null
+  cards: Card[]
+  /** Where a scene dropped at the end of this section goes. */
+  endIndex: number
+}
+
+interface Column {
+  key: string
+  node: PlanNode | null
+  title: string
+  hint?: string
+  sections: Section[]
+}
+
+function buildColumns(plan: StoryPlan): Column[] {
+  const columns: Column[] = []
+  const top = plan.outline.nodes
+  const loose: Card[] = []
+  top.forEach((n, i) => {
+    if (n.kind === 'scene') loose.push({ scene: n, parentId: null, index: i })
+  })
+  const groupSection = (g: PlanNode): Section => ({
+    key: g.id,
+    group: g,
+    parentId: g.id,
+    cards: g.children
+      .map((c, i) => ({ scene: c, parentId: g.id, index: i }))
+      .filter((c) => c.scene.kind === 'scene'),
+    endIndex: g.children.length,
+  })
+  for (const n of top) {
+    if (n.kind === 'act') {
+      const sections: Section[] = []
+      let direct: Card[] = []
+      const flush = (endIndex: number) => {
+        if (direct.length) {
+          sections.push({
+            key: `${n.id}:${endIndex}`,
+            group: null,
+            parentId: n.id,
+            cards: direct,
+            endIndex,
+          })
+          direct = []
+        }
+      }
+      n.children.forEach((c, i) => {
+        if (c.kind === 'scene') direct.push({ scene: c, parentId: n.id, index: i })
+        else if (c.kind === 'beat' || c.kind === 'chapter') {
+          flush(i)
+          sections.push(groupSection(c))
+        }
+      })
+      flush(n.children.length)
+      // An act without beats or chapters still needs a place for its scenes.
+      if (sections.length === 0) {
+        sections.push({
+          key: `${n.id}:end`,
+          group: null,
+          parentId: n.id,
+          cards: [],
+          endIndex: n.children.length,
+        })
+      }
+      columns.push({ key: n.id, node: n, title: n.text || 'Untitled act', hint: n.hint, sections })
+    } else if (n.kind === 'beat' || n.kind === 'chapter') {
+      columns.push({
+        key: n.id,
+        node: n,
+        title: n.text || 'Untitled',
+        hint: n.hint,
+        sections: [groupSection(n)],
+      })
+    }
+  }
+  if (loose.length || columns.length === 0) {
+    columns.unshift({
+      key: 'loose',
+      node: null,
+      title: columns.length ? 'Not in an act yet' : 'Scenes',
+      sections: [{ key: 'loose', group: null, parentId: null, cards: loose, endIndex: top.length }],
+    })
+  }
+  return columns
+}
+
+export function PlanBoard({
+  doc,
+  plan,
+  edit,
+  selectedId,
+  onSelect,
+}: {
+  doc: SpaceDoc
+  plan: StoryPlan
+  edit: PlanEdit
+  selectedId: ID | null
+  onSelect: (id: ID | null) => void
+}) {
+  const columns = useMemo(() => buildColumns(plan), [plan])
+  const numbers = useMemo(
+    () => new Map(scenesInOrder(plan.outline).map((r) => [r.scene.id, r.number])),
+    [plan.outline],
+  )
+  const threads = useMemo(() => new Map(plan.threads.map((t) => [t.id, t])), [plan.threads])
+  const [dragging, setDragging] = useState<Card | null>(null)
+  const [drop, setDrop] = useState<{ parentId: ID | null; index: number } | null>(null)
+
+  function finishDrop(e: DragEvent) {
+    e.preventDefault()
+    const from = dragging
+    const to = drop
+    setDragging(null)
+    setDrop(null)
+    if (!from || !to) return
+    // Taking the card out first shifts later positions in the same list.
+    const index = from.parentId === to.parentId && from.index < to.index ? to.index - 1 : to.index
+    if (from.parentId === to.parentId && index === from.index) return
+    edit('Move scene', (p) => ({
+      outline: moveNodeTo(p.outline, from.scene.id, to.parentId, index),
+    }))
+  }
+
+  const isDropAt = (parentId: ID | null, index: number) =>
+    drop !== null && drop.parentId === parentId && drop.index === index
+
+  return (
+    <div className={styles.board} onDragEnd={() => (setDragging(null), setDrop(null))}>
+      {columns.map((col) => (
+        <section key={col.key} className={styles.column} aria-label={col.title}>
+          <header className={styles.columnHead}>
+            <h3>{col.title}</h3>
+            {col.hint && <p>{col.hint}</p>}
+          </header>
+          {col.sections.map((sec) => (
+            <div key={sec.key} className={styles.section}>
+              {sec.group && (
+                <h4 className={styles.sectionHead} title={sec.group.hint}>
+                  <span>
+                    {sec.group.text || (sec.group.kind === 'chapter' ? 'Chapter' : 'Beat')}
+                  </span>
+                  {sec.group.hint && <span className={styles.sectionHint}>{sec.group.hint}</span>}
+                </h4>
+              )}
+              <ul className={styles.cards}>
+                {sec.cards.map((c) => {
+                  const s = c.scene
+                  const pov = s.povId ? doc.entities[s.povId] : undefined
+                  const place = s.placeId ? doc.entities[s.placeId] : undefined
+                  const sceneThreads = (s.threads ?? []).map((t) => threads.get(t)).filter(Boolean)
+                  const notes = s.children.length
+                  return (
+                    <li
+                      key={s.id}
+                      className={styles.cardSlot}
+                      data-drop-before={isDropAt(c.parentId, c.index) || undefined}
+                      onDragOver={(e) => {
+                        if (!dragging) return
+                        e.preventDefault()
+                        const r = e.currentTarget.getBoundingClientRect()
+                        const before = e.clientY < r.top + r.height / 2
+                        const index = before ? c.index : c.index + 1
+                        if (!isDropAt(c.parentId, index)) setDrop({ parentId: c.parentId, index })
+                      }}
+                      onDrop={finishDrop}
+                    >
+                      <button
+                        type="button"
+                        draggable
+                        className={styles.card}
+                        data-selected={selectedId === s.id || undefined}
+                        data-status={s.status ?? 'idea'}
+                        data-dragging={dragging?.scene.id === s.id || undefined}
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData('text/plain', s.id)
+                          e.dataTransfer.effectAllowed = 'move'
+                          setDragging(c)
+                        }}
+                        onClick={() => onSelect(s.id)}
+                      >
+                        {sceneThreads.length > 0 && (
+                          <span className={styles.cardThreads} aria-hidden="true">
+                            {sceneThreads.map((t) => (
+                              <span
+                                key={t!.id}
+                                style={
+                                  { '--thread': `var(--color-cat-${t!.color})` } as CSSProperties
+                                }
+                              />
+                            ))}
+                          </span>
+                        )}
+                        <span className={styles.cardTop}>
+                          <span className={styles.cardNo}>{numbers.get(s.id)}</span>
+                          <span className={styles.cardTitle}>
+                            {plainText(s.text).trim() || 'Untitled scene'}
+                          </span>
+                        </span>
+                        {s.summary && (
+                          <span className={styles.cardSummary}>{plainText(s.summary)}</span>
+                        )}
+                        {(pov || place || notes > 0) && (
+                          <span className={styles.cardMeta}>
+                            {pov && (
+                              <span className={styles.pov} title={`Point of view: ${pov.title}`}>
+                                {initials(pov.title)}
+                              </span>
+                            )}
+                            {place && (
+                              <span className={styles.place}>
+                                <MapPin size={11} aria-hidden="true" />
+                                {place.title}
+                              </span>
+                            )}
+                            {notes > 0 && (
+                              <span className={styles.place}>
+                                <StickyNote size={11} aria-hidden="true" />
+                                {notes}
+                              </span>
+                            )}
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  )
+                })}
+                <li
+                  className={styles.dropEnd}
+                  data-drop-before={isDropAt(sec.parentId, sec.endIndex) || undefined}
+                  onDragOver={(e) => {
+                    if (!dragging) return
+                    e.preventDefault()
+                    if (!isDropAt(sec.parentId, sec.endIndex)) {
+                      setDrop({ parentId: sec.parentId, index: sec.endIndex })
+                    }
+                  }}
+                  onDrop={finishDrop}
+                >
+                  <AddScene
+                    onAdd={(title) => {
+                      const id = newId()
+                      edit('Add scene', (p) => ({
+                        outline: appendScene(p.outline, sec.parentId, {
+                          id,
+                          text: title,
+                          kind: 'scene',
+                          children: [],
+                        }),
+                      }))
+                      return id
+                    }}
+                  />
+                </li>
+              </ul>
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
+  )
+}
+
+/** "+ Scene": type a title, Enter adds it and stays open for the next. */
+function AddScene({ onAdd }: { onAdd: (title: string) => ID }) {
+  const [open, setOpen] = useState(false)
+  const [title, setTitle] = useState('')
+  if (!open) {
+    return (
+      <button type="button" className={styles.addScene} onClick={() => setOpen(true)}>
+        <Plus size={13} aria-hidden="true" /> Scene
+      </button>
+    )
+  }
+  return (
+    <input
+      className={styles.addInput}
+      autoFocus
+      value={title}
+      placeholder="What happens? (Enter to add)"
+      aria-label="New scene"
+      onChange={(e) => setTitle(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && title.trim()) {
+          e.preventDefault()
+          onAdd(title.trim())
+          setTitle('')
+        } else if (e.key === 'Escape') {
+          setOpen(false)
+          setTitle('')
+        }
+      }}
+      onBlur={() => {
+        if (title.trim()) onAdd(title.trim())
+        setOpen(false)
+        setTitle('')
+      }}
+    />
+  )
+}

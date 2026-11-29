@@ -24,6 +24,7 @@ import {
   SummaryEditor,
   TagsEditor,
   TitleEditor,
+  ScenesCard,
   type EntryProps,
 } from '../parts'
 import styles from './layouts.module.css'
@@ -144,6 +145,7 @@ export function ProfileLayout(props: EntryProps) {
           centerImage={entity.imageIds[0]}
         />
         {isCharacter && <InEvents doc={doc} entity={entity} />}
+        <ScenesCard doc={doc} entity={entity} />
         {props.mentions.length > 0 && (
           <Card title="Mentioned in">
             <MentionList doc={doc} entries={props.mentions} heading={false} />

@@ -12,6 +12,7 @@ import {
   Download,
   Ellipsis,
   GitFork,
+  Pencil,
   History,
   Shapes,
   Trash2,
@@ -40,6 +41,7 @@ import { NewMapDialog } from '../features/maps/NewMapDialog'
 import type { Space } from '../core/model/types'
 import { SnapshotsDialog } from '../features/space/SnapshotsDialog'
 import { TypeEditorDialog } from '../features/space/TypeEditorDialog'
+import { RenameSpaceDialog } from '../features/space/RenameSpaceDialog'
 import {
   applyThemePreference,
   loadThemePreference,
@@ -295,6 +297,7 @@ function SpaceHeading({ space }: { space: Space }) {
   const { exportSpaceFile } = useActions()
   const [snapshots, setSnapshots] = useState(false)
   const [types, setTypes] = useState(false)
+  const [renaming, setRenaming] = useState(false)
 
   async function exportNow() {
     const bytes = await exportSpaceFile(space.id)
@@ -314,6 +317,12 @@ function SpaceHeading({ space }: { space: Space }) {
         }
         items={[
           {
+            label: 'Rename…',
+            icon: Pencil,
+            opensDialog: true,
+            onSelect: () => setRenaming(true),
+          },
+          {
             label: 'Entry types…',
             icon: Shapes,
             opensDialog: true,
@@ -331,6 +340,7 @@ function SpaceHeading({ space }: { space: Space }) {
       />
       <SnapshotsDialog space={space} open={snapshots} onOpenChange={setSnapshots} />
       <TypeEditorDialog open={types} onOpenChange={setTypes} />
+      <RenameSpaceDialog space={renaming ? space : null} onClose={() => setRenaming(false)} />
     </div>
   )
 }

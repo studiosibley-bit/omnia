@@ -13,22 +13,22 @@ import {
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { Space, SpaceKind } from '../../core/model/types'
-import { restoreSpace, trashSpace, updateSpace } from '../../core/ops'
+import { restoreSpace, trashSpace } from '../../core/ops'
 import { SPACE_KIND_INFO } from '../../core/presets'
 import { useActions, useWorkspaceShallow, useWorkspaceStore } from '../../state/react'
 import { liveSpaces, trashedSpaces } from '../../state/workspace'
 import { Button } from '../../ui/Button'
-import { ConfirmDialog, Dialog } from '../../ui/Dialog'
+import { ConfirmDialog } from '../../ui/Dialog'
 import { plural, timeAgo } from '../../ui/format'
 import { SPACE_KIND_ICONS } from '../../ui/icons'
 import { StoredImage, TintedCover } from '../../ui/ImageSlot'
 import { Menu } from '../../ui/Menu'
-import { TextField } from '../../ui/TextField'
 import { toast } from '../../ui/toast'
 import { pickFile, saveFile, today } from '../../ui/download'
 import { backupDue, ImportError, safeName } from '../../core/exchange'
 import { buildSampleWorld } from '../../core/sample'
 import { NewSpaceDialog } from './NewSpaceDialog'
+import { RenameSpaceDialog } from '../space/RenameSpaceDialog'
 import styles from './LibraryPage.module.css'
 
 export function LibraryPage() {
@@ -171,7 +171,7 @@ export function LibraryPage() {
         initialKind={creating ?? 'story'}
         onOpenChange={(o) => !o && setCreating(null)}
       />
-      <RenameDialog space={renaming} onClose={() => setRenaming(null)} />
+      <RenameSpaceDialog space={renaming} onClose={() => setRenaming(null)} />
       <PurgeDialog space={purging} onClose={() => setPurging(null)} />
     </div>
   )
@@ -340,45 +340,6 @@ function Trash({ spaces, onPurge }: { spaces: Space[]; onPurge: (s: Space) => vo
 }
 
 /* ---------- Dialogs ---------- */
-
-function RenameDialog({ space, onClose }: { space: Space | null; onClose: () => void }) {
-  const [title, setTitle] = useState('')
-  const { perform } = useActions()
-  useEffect(() => {
-    if (space) setTitle(space.title)
-  }, [space])
-
-  return (
-    <Dialog
-      open={space !== null}
-      onOpenChange={(o) => !o && onClose()}
-      title="Rename space"
-      onSubmit={() => {
-        if (space) perform('Rename space', (ctx) => updateSpace(space, { title }, ctx))
-        onClose()
-      }}
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button variant="primary" type="submit">
-            Rename
-          </Button>
-        </>
-      }
-    >
-      <TextField
-        label="Name"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        autoFocus
-        onFocus={(e) => e.currentTarget.select()}
-        maxLength={120}
-      />
-    </Dialog>
-  )
-}
 
 function PurgeDialog({ space, onClose }: { space: Space | null; onClose: () => void }) {
   const { purgeSpace } = useActions()

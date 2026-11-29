@@ -24,6 +24,8 @@ import type {
   MapNode,
   MindMap,
   OutlineNode,
+  PlanNode,
+  StoryPlan,
   Project,
   Space,
 } from './model/types'
@@ -46,6 +48,8 @@ interface SpaceFile {
   maps?: MindMap[]
   mapNodes?: MapNode[]
   mapEdges?: MapEdge[]
+  /** Added with the story planner. */
+  plans?: StoryPlan[]
   images: Array<Omit<ImageRecord, 'data'>>
 }
 
@@ -71,6 +75,7 @@ export function exportSpace(doc: SpaceDoc, images: ImageRecord[], now = Date.now
     maps: Object.values(doc.maps),
     mapNodes: Object.values(doc.mapNodes),
     mapEdges: Object.values(doc.mapEdges),
+    plans: Object.values(doc.plans),
     images: images.map(({ data: _data, ...meta }) => meta),
   }
   const files: Record<string, Uint8Array> = {
@@ -143,6 +148,15 @@ const spaceFile = z.object({
       z.looseObject({ id: z.string(), mapId: z.string(), fromId: z.string(), toId: z.string() }),
     )
     .optional(),
+  plans: z
+    .array(
+      z.looseObject({
+        id: z.string(),
+        projectId: z.string(),
+        outline: z.looseObject({ nodes: z.array(z.unknown()) }),
+      }),
+    )
+    .optional(),
   images: z.array(z.looseObject({ id: z.string(), mime: z.string() })),
 })
 const manifest = z.looseObject({ format: z.string(), version: z.number() })
@@ -156,6 +170,7 @@ export interface ImportedSpace {
   maps: MindMap[]
   mapNodes: MapNode[]
   mapEdges: MapEdge[]
+  plans: StoryPlan[]
   images: ImageRecord[]
 }
 
@@ -223,6 +238,7 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
     ...(data.maps ?? []),
     ...(data.mapNodes ?? []),
     ...(data.mapEdges ?? []),
+    ...(data.plans ?? []),
     ...data.images,
   ]) {
     fresh(r.id)
@@ -233,6 +249,17 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
     s.replace(MENTION, (_m, a: string, id: string, b: string) => a + ref(id) + b)
   const outline = (nodes: OutlineNode[]): OutlineNode[] =>
     nodes.map((n) => ({ ...n, text: text(n.text), children: outline(n.children ?? []) }))
+  // Plan lines point at entries (point of view, place, cast); scene ids stay as they are.
+  const planNodes = (nodes: PlanNode[]): PlanNode[] =>
+    nodes.map((n) => ({
+      ...n,
+      text: text(n.text ?? ''),
+      ...(n.summary ? { summary: text(n.summary) } : {}),
+      ...(n.povId ? { povId: ref(n.povId) } : {}),
+      ...(n.placeId ? { placeId: ref(n.placeId) } : {}),
+      ...(n.cast ? { cast: n.cast.map(ref) } : {}),
+      children: planNodes(n.children ?? []),
+    }))
   const value = (v: FieldValue): FieldValue => {
     if (typeof v === 'string') return text(v)
     if (v && typeof v === 'object' && 'nodes' in v) return { nodes: outline(v.nodes) }
@@ -247,7 +274,12 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
   }
   return {
     space,
-    projects: data.projects.map((p) => ({ ...p, id: ref(p.id), spaceId })),
+    projects: data.projects.map((p) => ({
+      ...p,
+      id: ref(p.id),
+      spaceId,
+      ...(p.planId ? { planId: ref(p.planId) } : {}),
+    })),
     entityTypes: data.entityTypes.map((t) => ({ ...t, id: ref(t.id), spaceId })),
     entities: data.entities.map((e) => ({
       ...e,
@@ -283,6 +315,18 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
       mapId: ref(e.mapId),
       fromId: ref(e.fromId),
       toId: ref(e.toId),
+    })),
+    plans: (data.plans ?? []).map((p) => ({
+      ...p,
+      id: ref(p.id),
+      spaceId,
+      projectId: ref(p.projectId),
+      premise: text(p.premise ?? ''),
+      synopsis: text(p.synopsis ?? ''),
+      outline: { nodes: planNodes(p.outline?.nodes ?? []) },
+      threads: p.threads ?? [],
+      clues: p.clues ?? [],
+      arcs: (p.arcs ?? []).map((a) => ({ ...a, entityId: ref(a.entityId) })),
     })),
     images: data.images
       .filter((img) => files[`images/${img.id}`])

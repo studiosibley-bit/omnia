@@ -1,5 +1,5 @@
 import { ArrowRight, Plus, Search } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { entityTypesInOrder, liveEntities, type SpaceDoc } from '../../core/doc'
 import { plainText } from '../../core/mentions'
@@ -68,7 +68,9 @@ export function SpaceHome() {
       />
       <div className={styles.heroText}>
         <p className={styles.kind}>{info.label}</p>
-        <h1 className={styles.title}>{doc.space.title}</h1>
+        <h1 className={styles.title}>
+          <SpaceTitle doc={doc} />
+        </h1>
         <p className={styles.sub}>
           {plural(live.length, 'entry', 'entries')} · last edited {timeAgo(lastEdit)}
         </p>
@@ -344,5 +346,49 @@ function NotesPanel({ doc, live, base }: { doc: SpaceDoc; live: Entity[]; base: 
         </ul>
       )}
     </Panel>
+  )
+}
+
+/** The space's name, renamed in place: click, type, Enter (Escape puts it back). */
+function SpaceTitle({ doc }: { doc: SpaceDoc }) {
+  const { perform } = useActions()
+  const [draft, setDraft] = useState<string | null>(null)
+  const cancelled = useRef(false)
+  const value = draft ?? doc.space.title
+
+  function save() {
+    const title = (draft ?? '').replace(/\s+/g, ' ').trim()
+    setDraft(null)
+    if (cancelled.current) {
+      cancelled.current = false
+      return
+    }
+    if (title && title !== doc.space.title) {
+      perform('Rename space', (ctx, d) => updateSpace(d!.space, { title }, ctx))
+    }
+  }
+
+  return (
+    <input
+      className={styles.titleInput}
+      value={value}
+      aria-label="Space name"
+      title="Click to rename"
+      spellCheck={false}
+      size={Math.max(4, value.length)}
+      onFocus={(e) => {
+        setDraft(doc.space.title)
+        e.currentTarget.select()
+      }}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur()
+        if (e.key === 'Escape') {
+          cancelled.current = true
+          e.currentTarget.blur()
+        }
+      }}
+    />
   )
 }

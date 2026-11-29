@@ -4,6 +4,7 @@ import { ancestors, referrersByKey } from './fields'
 import { connectionsOf, mentionedIn } from './graph'
 import { sequentialIds } from './ids'
 import { liveMaps, nodesOf, relationshipsOnMap } from './maps'
+import { clueStatus, currentPlan, scenesInOrder, scenesWithEntity } from './plans'
 import { buildSampleWorld } from './sample'
 
 describe('sample world', () => {
@@ -35,6 +36,11 @@ describe('sample world', () => {
     const cards = nodesOf(doc, map!.id)
     expect(cards.filter((n) => n.entityId)).toHaveLength(3)
     expect(relationshipsOnMap(doc, cards).map((r) => r.link.kind)).toContain('rival')
+    // The story has a plan to explore: scenes, a thread, clues and an arc.
+    const plan = currentPlan(doc, Object.values(doc.projects)[0]!.id)!
+    expect(scenesInOrder(plan.outline)).toHaveLength(5)
+    expect(clueStatus(plan).map((c) => c.state)).toEqual(['paid off', 'open'])
+    expect(scenesWithEntity(doc, byTitle('Maren Ashvale').id).length).toBeGreaterThanOrEqual(3)
     // Every link points at something real.
     for (const l of Object.values(doc.links)) {
       expect(doc.entities[l.fromId]).toBeDefined()

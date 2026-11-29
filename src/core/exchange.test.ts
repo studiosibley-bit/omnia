@@ -13,6 +13,7 @@ import { sequentialIds } from './ids'
 import { mentionedIds, mentionToken } from './mentions'
 import type { ImageRecord, Outline } from './model/types'
 import * as maps from './maps'
+import { startPlan, updatePlan } from './plans'
 import * as ops from './ops'
 import { testSpace, typeByKey } from './testing'
 
@@ -126,6 +127,49 @@ describe('.storyworld export / import', () => {
       ),
     })
     expect(importFile(old, sequentialIds('o'))[0]!.maps).toEqual([])
+  })
+
+  it('carries story plans, with their links to entries renewed', () => {
+    let { doc, maren } = world()
+    const { ctx } = testSpace()
+    const story = ops.createProject(doc, { title: 'Book', kind: 'novel' }, ctx)
+    doc = applyPatches(doc, story.patches)
+    const started = startPlan(doc, story.project.id, 'blank', ctx)
+    doc = applyPatches(doc, started.patches)
+    doc = applyPatches(
+      doc,
+      updatePlan(
+        doc,
+        started.plan.id,
+        {
+          outline: {
+            nodes: [
+              {
+                id: 'sc',
+                kind: 'scene',
+                text: `${mentionToken(maren.id, 'Maren')} at dawn`,
+                povId: maren.id,
+                cast: [maren.id],
+                children: [],
+              },
+            ],
+          },
+          arcs: [{ id: 'a', entityId: maren.id, start: '', end: '', moments: [] }],
+        },
+        ctx,
+      ),
+    )
+    const [copy] = importFile(exportSpace(doc, []), sequentialIds('new'))
+    const newMaren = copy!.entities.find((e) => e.title === 'Maren')!
+    const newStory = copy!.projects.find((p) => p.title === 'Book')!
+    const plan = copy!.plans[0]!
+    expect(newStory.planId).toBe(plan.id)
+    expect(plan.projectId).toBe(newStory.id)
+    const scene = plan.outline.nodes[0]!
+    expect(scene.povId).toBe(newMaren.id)
+    expect(scene.cast).toEqual([newMaren.id])
+    expect(mentionedIds(scene.text)).toEqual([newMaren.id])
+    expect(plan.arcs[0]!.entityId).toBe(newMaren.id)
   })
 
   it('reads a full backup holding several spaces', () => {

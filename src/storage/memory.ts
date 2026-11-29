@@ -42,6 +42,7 @@ export function createMemoryAdapter(): StorageAdapter & { failNextWrite: () => v
         maps: inSpace('maps', spaceId),
         mapNodes: inSpace('mapNodes', spaceId),
         mapEdges: inSpace('mapEdges', spaceId),
+        plans: inSpace('plans', spaceId),
       })
     },
 

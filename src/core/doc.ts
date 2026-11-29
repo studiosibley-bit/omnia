@@ -8,6 +8,7 @@ import type {
   MindMap,
   Project,
   Space,
+  StoryPlan,
 } from './model/types'
 import type { Patch } from './patch'
 
@@ -25,6 +26,7 @@ export interface SpaceDoc {
   maps: Readonly<Record<ID, MindMap>>
   mapNodes: Readonly<Record<ID, MapNode>>
   mapEdges: Readonly<Record<ID, MapEdge>>
+  plans: Readonly<Record<ID, StoryPlan>>
 }
 
 export function emptyDoc(space: Space): SpaceDoc {
@@ -37,6 +39,7 @@ export function emptyDoc(space: Space): SpaceDoc {
     maps: {},
     mapNodes: {},
     mapEdges: {},
+    plans: {},
   }
 }
 
@@ -50,6 +53,7 @@ export function docFromRecords(
     maps?: MindMap[]
     mapNodes?: MapNode[]
     mapEdges?: MapEdge[]
+    plans?: StoryPlan[]
   },
 ): SpaceDoc {
   const byId = <T extends { id: ID }>(rows: T[]) =>
@@ -63,6 +67,7 @@ export function docFromRecords(
     maps: byId(records.maps ?? []),
     mapNodes: byId(records.mapNodes ?? []),
     mapEdges: byId(records.mapEdges ?? []),
+    plans: byId(records.plans ?? []),
   }
 }
 

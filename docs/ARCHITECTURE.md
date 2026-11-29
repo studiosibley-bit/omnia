@@ -122,11 +122,17 @@ travel in `.storyworld` files. Built on React Flow (loaded only when a map opens
 Not yet: pictures on plain cards, frames/groups on whiteboards, drag-to-reorder siblings with the
 mouse (the keyboard does it), and fitting very large maps for printing.
 
-### Stage 3 — story planner
+### Stage 3 — story planner ✅ (2026-11-29, D34)
 
-Premise / logline / synopsis; structure templates (3-act, 5-act, Hero's Journey, Seven-point,
-Kishōtenketsu, 15-beat, custom); acts → beats → chapters → scenes; character arcs; subplots;
-clues & reveals; branch an outline to try alternatives.
+On each story's page: pick a structure (Three acts, Hero's Journey, Save the Cat, Kishōtenketsu,
+Blank), then plan in an **Outline** you type (acts → beats/chapters → scenes → notes) or on a
+**Board** of scene cards — the same plan, so edits in one show in the other. A scene's details
+(progress, summary, point of view, place, cast, threads, clues, turning points) open beside either.
+**Arcs**, **Threads** and **Clues** tabs; premise and synopsis under **Overview**; **versions** to
+try alternatives. Characters and places list the scenes they're in.
+
+Not yet: Seven-point and five-act structures, custom saved structures, word-count targets, and
+printing/exporting the outline.
 
 ### Stage 4 — timelines & relationship maps
 

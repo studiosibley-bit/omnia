@@ -16,6 +16,9 @@ import { toast } from '../../ui/toast'
 import { EntryLink } from '../entries/parts'
 import { MentionProvider } from '../mentions/MentionContext'
 import { MentionTextarea } from '../mentions/MentionTextarea'
+import { Planner } from '../planner/Planner'
+import { StartPlanning } from '../planner/StartPlanning'
+import { currentPlan } from '../../core/plans'
 import { NotFound } from './SpaceLayout'
 import styles from './StoryPage.module.css'
 
@@ -33,7 +36,7 @@ export const STORY_KINDS: Array<[ProjectKind, string]> = [
 /**
  * One story (book, film, series…) inside a shared world. Characters and places
  * in the shared world can appear in every story; entries made for one story
- * belong to it. The story planner (Stage 3) will live here.
+ * belong to it. The story planner (Stage 3) lives here.
  */
 export function StoryPage() {
   const { projectId = '' } = useParams()
@@ -60,6 +63,49 @@ export function StoryPage() {
   const groups = entityTypesInOrder(doc)
     .map((t) => ({ type: t, entries: own.filter((e) => e.typeId === t.id) }))
     .filter((g) => g.entries.length > 0)
+
+  const plan = currentPlan(doc, story.id)
+  const panels = (
+    <div className={styles.grid}>
+      <Panel title={`In this story · ${own.length}`}>
+        {groups.length === 0 ? (
+          <p className={styles.muted}>
+            Nothing belongs only to this story yet. On any entry, set “Belongs to” to{' '}
+            {story.title || 'this story'}.
+          </p>
+        ) : (
+          <div className={styles.groups}>
+            {groups.map(({ type, entries }) => (
+              <div key={type.id}>
+                <h3 className={styles.groupTitle}>
+                  <EntityIcon
+                    name={type.icon}
+                    size={14}
+                    style={{ color: `var(--color-cat-${type.color})` }}
+                  />
+                  {type.pluralName}
+                </h3>
+                <ul className={styles.list}>
+                  {entries.map((e) => (
+                    <li key={e.id}>
+                      <EntryLink doc={doc} entity={e} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+      </Panel>
+      <Panel title="Shared world">
+        <p className={styles.shared}>
+          <Globe size={16} aria-hidden="true" />
+          {plural(shared, 'entry', 'entries')} in {doc.space.title} can appear in this story and
+          every other one — the same characters, places and lore, kept in one place.
+        </p>
+      </Panel>
+    </div>
+  )
 
   const edit = (changes: Parameters<typeof updateProject>[2], key: string) =>
     perform('Edit story', (ctx, d) => updateProject(d!, story.id, changes, ctx), {
@@ -122,45 +168,14 @@ export function StoryPage() {
           />
         </div>
 
-        <div className={styles.grid}>
-          <Panel title={`In this story · ${own.length}`}>
-            {groups.length === 0 ? (
-              <p className={styles.muted}>
-                Nothing belongs only to this story yet. On any entry, set “Belongs to” to{' '}
-                {story.title || 'this story'}.
-              </p>
-            ) : (
-              <div className={styles.groups}>
-                {groups.map(({ type, entries }) => (
-                  <div key={type.id}>
-                    <h3 className={styles.groupTitle}>
-                      <EntityIcon
-                        name={type.icon}
-                        size={14}
-                        style={{ color: `var(--color-cat-${type.color})` }}
-                      />
-                      {type.pluralName}
-                    </h3>
-                    <ul className={styles.list}>
-                      {entries.map((e) => (
-                        <li key={e.id}>
-                          <EntryLink doc={doc} entity={e} />
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Panel>
-          <Panel title="Shared world">
-            <p className={styles.shared}>
-              <Globe size={16} aria-hidden="true" />
-              {plural(shared, 'entry', 'entries')} in {doc.space.title} can appear in this story and
-              every other one — the same characters, places and lore, kept in one place.
-            </p>
-          </Panel>
-        </div>
+        {plan ? (
+          <Planner doc={doc} story={story} plan={plan} overview={panels} />
+        ) : (
+          <>
+            <StartPlanning projectId={story.id} />
+            {panels}
+          </>
+        )}
       </div>
 
       <ConfirmDialog

@@ -1,0 +1,237 @@
+import { describe, expect, it } from 'vitest'
+import { applyPatches, type SpaceDoc } from './doc'
+import { mentionToken } from './mentions'
+import type { PlanNode, StoryPlan } from './model/types'
+import { createEntity, createProject } from './ops'
+import type { Patch } from './patch'
+import * as plans from './plans'
+import { STRUCTURES } from './structures'
+import { testSpace, typeByKey } from './testing'
+
+function setup(structure: Parameters<typeof plans.startPlan>[2] = 'three-act') {
+  const t = testSpace('story')
+  let doc = t.doc
+  const apply = <R extends { patches: Patch[] } | Patch[]>(r: R): R => {
+    doc = applyPatches(doc, Array.isArray(r) ? r : r.patches)
+    return r
+  }
+  const story = apply(createProject(doc, { title: 'Book', kind: 'novel' }, t.ctx)).project
+  const started = apply(plans.startPlan(doc, story.id, structure, t.ctx))
+  const plan = () => doc.plans[started.plan.id]!
+  const edit = (changes: plans.PlanChanges) =>
+    apply(plans.updatePlan(doc, started.plan.id, changes, t.ctx))
+  const entry = (title: string, key = 'character') =>
+    apply(createEntity(doc, { typeId: typeByKey(doc, key).id, title }, t.ctx)).entity
+  return { ...t, doc: () => doc as SpaceDoc, apply, story, plan, edit, entry }
+}
+
+const line = (id: string, text: string, extra: Partial<PlanNode> = {}): PlanNode => ({
+  id,
+  text,
+  children: [],
+  ...extra,
+})
+
+describe('starting a plan', () => {
+  it('lays out the chosen structure as acts and beats with hints, and uses it', () => {
+    const s = setup('save-the-cat')
+    const acts = s.plan().outline.nodes
+    expect(acts.map((a) => a.kind)).toEqual(['act', 'act', 'act'])
+    const beats = acts.flatMap((a) => a.children)
+    expect(beats).toHaveLength(15)
+    expect(beats.every((b) => b.kind === 'beat' && b.hint)).toBe(true)
+    expect(s.doc().projects[s.story.id]!.planId).toBe(s.plan().id)
+    expect(plans.currentPlan(s.doc(), s.story.id)?.id).toBe(s.plan().id)
+  })
+
+  it('every structure is well-formed; blank starts empty', () => {
+    for (const st of STRUCTURES) {
+      const s = setup(st.key)
+      expect(s.plan().outline.nodes).toHaveLength(st.acts.length)
+      expect(plans.normalizeOutline(s.plan().outline)).toBe(s.plan().outline)
+    }
+  })
+})
+
+describe('kinds stay sensible as you type and move lines', () => {
+  it('a new line takes its neighbour’s kind; lines nested under scenes become notes', () => {
+    const o = plans.normalizeOutline({
+      nodes: [
+        line('a', 'Act 1', {
+          kind: 'act',
+          children: [
+            line('s1', 'Wick at dawn', { kind: 'scene', children: [line('n1', 'smell of oil')] }),
+            line('s2', 'new line'), // typed after a scene
+          ],
+        }),
+        line('x', 'typed at the top'), // after an act
+      ],
+    })
+    const [act, top] = o.nodes
+    expect(act!.children.map((c) => c.kind)).toEqual(['scene', 'scene'])
+    expect(act!.children[0]!.children[0]!.kind).toBe('note')
+    expect(top!.kind).toBe('act')
+  })
+
+  it('a line indented somewhere its kind can’t go takes the nearest kind that fits', () => {
+    const o = plans.normalizeOutline({
+      nodes: [
+        line('a', 'Act 1', { kind: 'act', children: [line('a2', 'Act 2', { kind: 'act' })] }),
+        line('b', 'Beat', { kind: 'beat', children: [line('c', 'Chapter', { kind: 'chapter' })] }),
+      ],
+    })
+    expect(o.nodes[0]!.children[0]!.kind).toBe('beat')
+    expect(o.nodes[1]!.children[0]!.kind).toBe('scene')
+  })
+
+  it('moves a scene between beats (the corkboard), never inside itself', () => {
+    const s = setup()
+    const [act1, act2] = s.plan().outline.nodes
+    const scene = line('sc', 'The bell goes quiet', { kind: 'scene' })
+    let o = plans.appendScene(s.plan().outline, act1!.children[0]!.id, scene)
+    expect(plans.findPlanNode(o.nodes[0]!.children[0]!.children, 'sc')).toBeDefined()
+    o = plans.moveNodeTo(o, 'sc', act2!.children[1]!.id, 0)
+    expect(o.nodes[1]!.children[1]!.children.map((c) => c.id)).toEqual(['sc'])
+    expect(o.nodes[0]!.children[0]!.children).toHaveLength(0)
+    expect(plans.moveNodeTo(o, act2!.id, act2!.children[0]!.id, 0)).toBe(o)
+  })
+
+  it('numbers scenes in reading order with their act and beat', () => {
+    const s = setup()
+    const beat = s.plan().outline.nodes[0]!.children[1]!
+    let o = plans.appendScene(s.plan().outline, beat.id, line('s1', 'One'))
+    o = plans.appendScene(o, s.plan().outline.nodes[2]!.id, line('s2', 'Two'))
+    const refs = plans.scenesInOrder(o)
+    expect(refs.map((r) => [r.number, r.scene.text, r.act?.text, r.group?.text ?? null])).toEqual([
+      [1, 'One', 'Act 1 — Setup', 'Inciting incident'],
+      [2, 'Two', 'Act 3 — Resolution', null],
+    ])
+  })
+})
+
+describe('threads, clues and arcs', () => {
+  it('threads tag scenes; removing one untags them', () => {
+    const s = setup()
+    const { thread, threads } = plans.addThread(s.plan(), 'The romance', () => 't1')
+    const beat = s.plan().outline.nodes[0]!.children[0]!
+    const outline = plans.appendScene(
+      s.plan().outline,
+      beat.id,
+      line('sc', 'First meeting', { threads: [thread.id] }),
+    )
+    s.edit({ threads, outline })
+    expect(plans.scenesInThread(s.plan(), 't1').map((r) => r.scene.text)).toEqual(['First meeting'])
+    s.edit(plans.removeThread(s.plan(), 't1'))
+    expect(s.plan().threads).toHaveLength(0)
+    expect(plans.findPlanNode(s.plan().outline.nodes, 'sc')!.threads).toEqual([])
+  })
+
+  it('clues know whether they are planted, paid off, or out of order', () => {
+    const s = setup('blank')
+    s.edit({
+      outline: {
+        nodes: [line('a', 'Early', { kind: 'scene' }), line('b', 'Late', { kind: 'scene' })],
+      },
+      clues: [
+        { id: 'c1', text: 'The cracked lens', plantedIn: 'a', revealedIn: 'b' },
+        { id: 'c2', text: 'Salt on the stairs', plantedIn: 'a', revealedIn: null },
+        { id: 'c3', text: 'The letter', plantedIn: 'b', revealedIn: 'a' },
+        { id: 'c4', text: 'Unused idea', plantedIn: null, revealedIn: null },
+      ],
+    })
+    expect(plans.clueStatus(s.plan()).map((c) => c.state)).toEqual([
+      'paid off',
+      'open',
+      'out of order',
+      'not planted',
+    ])
+  })
+
+  it('arc moments follow story order and drop out with their scene', () => {
+    const s = setup('blank')
+    const maren = s.entry('Maren')
+    const arc = plans.newArc(maren.id, () => 'arc')
+    arc.moments = [
+      { id: 'm2', sceneId: 'b', text: 'Lets Ilse in' },
+      { id: 'm1', sceneId: 'a', text: 'Refuses help' },
+      { id: 'm3', sceneId: 'gone', text: 'Cut scene' },
+    ]
+    s.edit({
+      outline: {
+        nodes: [line('a', 'One', { kind: 'scene' }), line('b', 'Two', { kind: 'scene' })],
+      },
+      arcs: [arc],
+    })
+    expect(plans.arcMoments(s.plan(), s.plan().arcs[0]!).map((m) => m.moment.text)).toEqual([
+      'Refuses help',
+      'Lets Ilse in',
+    ])
+  })
+})
+
+describe('versions (try alternatives)', () => {
+  it('a copy is fully independent, keeps threads/clues/arcs pointing at its own scenes, and becomes current', () => {
+    const s = setup('blank')
+    const maren = s.entry('Maren')
+    s.edit({
+      outline: { nodes: [line('a', 'One', { kind: 'scene', threads: ['t'] })] },
+      threads: [{ id: 't', name: 'Romance', color: 'rose' }],
+      clues: [{ id: 'c', text: 'Lens', plantedIn: 'a', revealedIn: null }],
+      arcs: [
+        {
+          id: 'r',
+          entityId: maren.id,
+          start: 'Alone',
+          end: '',
+          moments: [{ id: 'm', sceneId: 'a', text: 'x' }],
+        },
+      ],
+    })
+    const original = s.plan()
+    const copy = s.apply(plans.duplicatePlan(s.doc(), original.id, 'Darker ending', s.ctx)).plan
+    expect(plans.currentPlan(s.doc(), s.story.id)?.id).toBe(copy.id)
+    const scene = copy.outline.nodes[0]!
+    expect(scene.id).not.toBe('a')
+    expect(scene.threads).toEqual([copy.threads[0]!.id])
+    expect(copy.clues[0]!.plantedIn).toBe(scene.id)
+    expect(copy.arcs[0]!.moments[0]!.sceneId).toBe(scene.id)
+    expect(copy.arcs[0]!.entityId).toBe(maren.id)
+    // The original is untouched.
+    expect(s.doc().plans[original.id]).toEqual(original)
+
+    s.apply(plans.switchPlan(s.doc(), original.id, s.ctx))
+    expect(plans.currentPlan(s.doc(), s.story.id)?.id).toBe(original.id)
+    s.apply(plans.trashPlan(s.doc(), original.id, s.ctx))
+    expect(plans.currentPlan(s.doc(), s.story.id)?.id).toBe(copy.id)
+    expect(plans.plansOf(s.doc(), s.story.id)).toHaveLength(1)
+  })
+})
+
+describe('entries in scenes', () => {
+  it('finds the scenes an entry is in: point of view, place, cast or mentioned', () => {
+    const s = setup('blank')
+    const maren = s.entry('Maren')
+    const ilse = s.entry('Ilse')
+    const light = s.entry('The Gullet Light', 'location')
+    s.edit({
+      outline: {
+        nodes: [
+          line('a', 'Dawn', { kind: 'scene', povId: maren.id, placeId: light.id }),
+          line('b', `${mentionToken(ilse.id, 'Ilse')} arrives`, { kind: 'scene' }),
+          line('c', 'Storm', {
+            kind: 'scene',
+            cast: [maren.id],
+            children: [line('n', `ask ${mentionToken(ilse.id, 'Ilse')}`)],
+          }),
+        ],
+      },
+    })
+    const titles = (id: string) => plans.scenesWithEntity(s.doc(), id).map((x) => x.ref.scene.text)
+    expect(titles(maren.id)).toEqual(['Dawn', 'Storm'])
+    expect(titles(ilse.id)).toEqual(['@[Ilse](' + ilse.id + ') arrives', 'Storm'])
+    expect(titles(light.id)).toEqual(['Dawn'])
+  })
+})
+
+// Keeps the helper type honest.
+void (null as unknown as StoryPlan)

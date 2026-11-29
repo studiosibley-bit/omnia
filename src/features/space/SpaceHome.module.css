@@ -73,6 +73,30 @@
   letter-spacing: -0.02em;
 }
 
+.titleInput {
+  max-width: 100%;
+  margin-left: calc(var(--space-2) * -1);
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-overflow: ellipsis;
+  outline: none;
+  cursor: text;
+}
+
+.titleInput:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.titleInput:focus {
+  border-color: rgb(255 255 255 / 0.35);
+  background: rgb(0 0 0 / 0.25);
+}
+
 .sub {
   margin-top: var(--space-1);
   font-size: var(--text-base);

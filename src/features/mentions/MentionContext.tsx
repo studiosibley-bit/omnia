@@ -4,6 +4,7 @@ import { entityTypesInOrder, liveEntities, type SpaceDoc } from '../../core/doc'
 import type { ID } from '../../core/model/types'
 import { createEntity } from '../../core/ops'
 import { useActions } from '../../state/react'
+import { toast } from '../../ui/toast'
 import { matchScore } from '../entries/match'
 
 export interface MentionItem {
@@ -19,7 +20,7 @@ export interface MentionApi {
   titleOf: (id: ID) => string | undefined
   isLive: (id: ID) => boolean
   search: (query: string) => MentionItem[]
-  /** Types offered for "Create “…” as …", most used first. */
+  /** Types offered for "Create “…” as …": every type in the space, most used first. */
   createTypes: () => Array<{ id: ID; name: string }>
   create: (title: string, typeId: ID) => ID | null
   open: (id: ID) => void
@@ -33,6 +34,8 @@ const fallback: MentionApi = {
   create: () => null,
   open: () => {},
 }
+
+const PEOPLE = new Set(['person', 'character'])
 
 const Ctx = createContext<MentionApi>(fallback)
 export const useMentions = () => useContext(Ctx)
@@ -69,12 +72,27 @@ export function MentionProvider({ doc, children }: { doc: SpaceDoc; children: Re
       },
       createTypes: () =>
         [...entityTypesInOrder(doc)]
-          .sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0) || a.order - b.order)
-          .slice(0, 3)
+          .sort(
+            (a, b) =>
+              // "@" is mostly for people, so a new name defaults to a person; then most used.
+              Number(PEOPLE.has(b.presetKey ?? '')) - Number(PEOPLE.has(a.presetKey ?? '')) ||
+              (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0) ||
+              a.order - b.order,
+          )
           .map((t) => ({ id: t.id, name: t.name })),
-      create: (title, typeId) =>
-        perform(`New ${title}`, (ctx, d) => createEntity(d!, { typeId, title }, ctx))?.entity.id ??
-        null,
+      create: (title, typeId) => {
+        const made = perform(`New ${title}`, (ctx, d) => createEntity(d!, { typeId, title }, ctx))
+        if (!made) return null
+        // Just the name for now; the details can wait. Say where it went, in case.
+        const type = doc.entityTypes[typeId]
+        toast(`Added “${made.entity.title}” to ${type?.pluralName ?? 'entries'}`, {
+          action: {
+            label: 'Open',
+            run: () => navigate(`/space/${doc.space.id}/entry/${made.entity.id}`),
+          },
+        })
+        return made.entity.id
+      },
       open: (id) => navigate(`/space/${doc.space.id}/entry/${id}`),
     }
   }, [doc, perform, navigate])

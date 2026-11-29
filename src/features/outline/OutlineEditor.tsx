@@ -24,6 +24,7 @@ import {
   useRef,
   type ClipboardEvent,
   type KeyboardEvent,
+  type ReactNode,
 } from 'react'
 import type { ID, Outline, OutlineNode } from '../../core/model/types'
 import * as o from '../../core/outline'
@@ -49,6 +50,19 @@ export interface OutlineEditorProps {
   placeholder?: string
   /** Arrow-up from the first bullet (e.g. to return to the title). */
   onExitTop?: () => void
+  /** Per-line extras (the story planner): a marker instead of the dot, things after the text. */
+  decorate?: (node: OutlineNode, depth: number) => RowDecoration | null
+  /** A line got the caret. */
+  onFocusRow?: (id: ID) => void
+}
+
+export interface RowDecoration {
+  /** Set as data-kind on the line, for styling. */
+  kind?: string
+  marker?: ReactNode
+  after?: ReactNode
+  placeholder?: string
+  label?: string
 }
 
 export interface OutlineEditorHandle {
@@ -353,6 +367,8 @@ export const OutlineEditor = forwardRef<OutlineEditorHandle, OutlineEditorProps>
                 onPaste={onPaste}
                 onToggle={onToggle}
                 onZoom={props.onZoom}
+                decorate={props.decorate}
+                onFocusRow={props.onFocusRow}
               />
             ))
           )}
@@ -387,6 +403,8 @@ interface RowProps {
   onPaste: (e: ClipboardEvent<HTMLTextAreaElement>, id: ID) => void
   onToggle: (id: ID) => void
   onZoom?: (id: ID) => void
+  decorate?: OutlineEditorProps['decorate']
+  onFocusRow?: OutlineEditorProps['onFocusRow']
 }
 
 /** One bullet. Memoised: typing in one bullet doesn't re-render the others. */
@@ -402,14 +420,18 @@ const Row = memo(function Row({
   onPaste,
   onToggle,
   onZoom,
+  decorate,
+  onFocusRow,
 }: RowProps) {
   const hasChildren = node.children.length > 0
   const label = node.text.trim().slice(0, 40) || 'empty bullet'
+  const deco = id === GHOST ? null : (decorate?.(node, depth) ?? null)
   return (
     <li
       className={styles.row}
       style={{ '--depth': depth } as React.CSSProperties}
       data-depth={depth}
+      data-kind={deco?.kind}
       data-done={node.done || undefined}
       data-collapsed={(hasChildren && node.collapsed) || undefined}
     >
@@ -425,7 +447,9 @@ const Row = memo(function Row({
             {node.collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
           </button>
         )}
-        {number ? (
+        {deco?.marker ? (
+          deco.marker
+        ) : number ? (
           <span className={styles.number}>{number}</span>
         ) : onZoom && id !== GHOST ? (
           <button
@@ -443,13 +467,15 @@ const Row = memo(function Row({
         ref={(el) => register(id, el)}
         className={styles.text}
         value={node.text}
-        aria-label={`Bullet, level ${depth + 1}`}
-        placeholder={placeholder}
+        aria-label={deco?.label ?? `Bullet, level ${depth + 1}`}
+        placeholder={deco?.placeholder ?? placeholder}
         spellCheck
         onChange={(text) => onText(id, text)}
         onKeyDown={(e) => onKey(e, id)}
         onPaste={(e) => onPaste(e, id)}
+        onFocus={onFocusRow ? () => onFocusRow(id) : undefined}
       />
+      {deco?.after}
     </li>
   )
 })

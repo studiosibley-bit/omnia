@@ -184,7 +184,7 @@ export function createProject(
 export function updateProject(
   doc: SpaceDoc,
   id: ID,
-  changes: Partial<Pick<Project, 'title' | 'kind' | 'description'>>,
+  changes: Partial<Pick<Project, 'title' | 'kind' | 'description' | 'planId'>>,
   ctx: OpContext,
 ): Patch[] {
   const before = must(doc.projects[id], 'Story')

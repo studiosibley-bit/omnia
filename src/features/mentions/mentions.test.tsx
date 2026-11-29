@@ -13,12 +13,12 @@ import { WorkspaceProvider } from '../../state/react'
 import { createWorkspaceStore } from '../../state/workspace'
 import { createMemoryAdapter } from '../../storage/memory'
 
-async function setup() {
+async function setup(kind: 'story' | 'planning' = 'story') {
   const store = createWorkspaceStore({ adapter: createMemoryAdapter(), saveDelay: 10_000 })
   await store.getState().init()
   const { space } = store
     .getState()
-    .perform('New space', (ctx) => createSpace({ title: 'Tidelands', kind: 'story' }, ctx))!
+    .perform('New space', (ctx) => createSpace({ title: 'Tidelands', kind }, ctx))!
   await store.getState().openSpace(space.id)
   const s = () => store.getState()
   const make = (key: string, title: string) =>
@@ -93,6 +93,29 @@ describe('@-mentions', () => {
     )
     const vell = Object.values(s().doc!.entities).find((e) => e.title === 'Captain Vell')!
     expect(mentionedIds(firstBullet(s, note.id))).toEqual([vell.id])
+  })
+
+  it('offers every kind of entry to create — in planning: a person, task, project, note or idea', async () => {
+    const { s, make, open, user } = await setup('planning')
+    const note = make('note', 'Monday')
+    open(note.id)
+    await user.click(await screen.findByPlaceholderText('Start typing…'))
+    await user.keyboard('Call @Ana')
+    const offers = (await screen.findAllByRole('option', { name: /Create “Ana” as/ })).map(
+      (o) => o.textContent,
+    )
+    for (const type of ['Person', 'Task', 'Project', 'Note', 'Idea']) {
+      expect(offers.some((o) => o?.includes(`as ${type}`))).toBe(true)
+    }
+    // A new name defaults to a person (the highlighted choice), whatever is used most.
+    expect(offers[0]).toContain('as Person')
+    await user.click(screen.getByRole('option', { name: /Create “Ana” as Person/ }))
+    const ana = Object.values(s().doc!.entities).find((e) => e.title === 'Ana')!
+    expect(s().doc!.entityTypes[ana.typeId]!.presetKey).toBe('person')
+    expect(mentionedIds(firstBullet(s, note.id))).toEqual([ana.id])
+    // Just the name for now — and a way to add details whenever.
+    expect(await screen.findByText('Added “Ana” to People')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open' })).toBeInTheDocument()
   })
 
   it('shows “Mentioned in” on the mentioned entry', async () => {

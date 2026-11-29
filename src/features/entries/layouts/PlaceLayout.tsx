@@ -15,6 +15,7 @@ import {
   SummaryEditor,
   TagsEditor,
   TitleEditor,
+  ScenesCard,
   type EntryProps,
 } from '../parts'
 import styles from './layouts.module.css'
@@ -117,6 +118,7 @@ export function PlaceLayout(props: EntryProps) {
               </div>
             )}
           </Card>
+          <ScenesCard doc={doc} entity={entity} />
           <ConnectionsCard
             doc={doc}
             connections={others}
