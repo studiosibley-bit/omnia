@@ -67,11 +67,34 @@ export const FIELD_KINDS = [
 export type FieldKind = (typeof FIELD_KINDS)[number]
 
 /** A field definition on an entity type — the template new entries start from. */
+/**
+ * A field's role, independent of its label. Layouts use keys to find e.g. the
+ * "done" checkbox or the "part of" link even after the user renames the field.
+ */
+export const FIELD_KEYS = [
+  'role',
+  'status',
+  'stage',
+  'done',
+  'due',
+  'date',
+  'priority',
+  'project',
+  'partOf',
+  'where',
+  'leader',
+  'owner',
+  'author',
+  'link',
+] as const
+export type FieldKey = (typeof FIELD_KEYS)[number]
+
 export interface FieldDef {
   id: ID
   label: string
   kind: FieldKind
   options?: string[] // for select
+  key?: FieldKey
 }
 
 /** A field on a specific entity. Users can add, remove, rename and reorder freely. */
@@ -81,6 +104,7 @@ export interface Field {
   kind: FieldKind
   value: FieldValue
   options?: string[]
+  key?: FieldKey
 }
 
 export interface FictionalDate {
@@ -92,6 +116,36 @@ export interface FictionalDate {
 
 export type FieldValue = string | number | boolean | string[] | FictionalDate | null
 
+/** How a single entry of a type is presented (docs/ENTRY-TYPES.md). */
+export const PAGE_LAYOUTS = [
+  'standard',
+  'profile',
+  'article',
+  'outline',
+  'place',
+  'moment',
+  'checklist',
+  'reference',
+] as const
+export type PageLayout = (typeof PAGE_LAYOUTS)[number]
+
+/** How many entries of a type are shown together. */
+export const LIST_VIEWS = [
+  'gallery',
+  'table',
+  'checklist',
+  'board',
+  'documents',
+  'tree',
+  'timeline',
+] as const
+export type ListView = (typeof LIST_VIEWS)[number]
+
+export interface ListOptions {
+  /** Board columns come from this select field (by key, else by label). */
+  groupBy?: FieldKey | string
+}
+
 export interface EntityType extends Meta {
   spaceId: ID
   /** Stable key for built-in presets (e.g. "character"); absent for user-made types. */
@@ -102,6 +156,9 @@ export interface EntityType extends Meta {
   color: CatColor
   fieldDefs: FieldDef[]
   order: number
+  layout: PageLayout
+  listView: ListView
+  listOptions?: ListOptions
 }
 
 export interface Entity extends Meta {

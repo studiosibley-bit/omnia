@@ -2,6 +2,7 @@ import Dexie, { type Transaction } from 'dexie'
 import { docFromRecords } from '../core/doc'
 import type { Entity, EntityType, ID, Link, Project, Space, TableName } from '../core/model/types'
 import type { Change } from '../core/patch'
+import { upgradeEntityV2, upgradeTypeV2 } from '../core/migrations'
 import type { StorageAdapter } from './adapter'
 
 /**
@@ -32,6 +33,31 @@ export const MIGRATIONS: readonly DbMigration[] = [
       entities: 'id, spaceId, typeId',
       links: 'id, spaceId, fromId, toId',
       settings: 'key',
+    },
+  },
+  {
+    // Entry types gain page layouts, list views and field keys (docs/ENTRY-TYPES.md).
+    version: 2,
+    stores: {},
+    upgrade: async (tx) => {
+      const spaces = new Map<string, Space>(
+        (await tx.table<Space, string>('spaces').toArray()).map((s) => [s.id, s]),
+      )
+      const types = new Map<string, EntityType>()
+      await tx
+        .table<EntityType, string>('entityTypes')
+        .toCollection()
+        .modify((type, ref) => {
+          const upgraded = upgradeTypeV2(type, spaces.get(type.spaceId))
+          types.set(upgraded.id, upgraded)
+          ref.value = upgraded
+        })
+      await tx
+        .table<Entity, string>('entities')
+        .toCollection()
+        .modify((entity, ref) => {
+          ref.value = upgradeEntityV2(entity, types.get(entity.typeId))
+        })
     },
   },
 ]

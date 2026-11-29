@@ -1,14 +1,25 @@
-import type { CatColor, FieldKind, SpaceKind } from './model/types'
+import type {
+  CatColor,
+  FieldKey,
+  FieldKind,
+  ListOptions,
+  ListView,
+  PageLayout,
+  SpaceKind,
+} from './model/types'
 
 /**
- * Starting entity types for each kind of space. These are only starting
- * points: users can rename, recolour, add or remove fields, or delete them.
+ * Starting entity types for each kind of space. Each type has one job and one
+ * purpose-built tool (`layout`) and list (`listView`) — fixed, not user
+ * options (docs/ENTRY-TYPES.md). Users can still rename types and add, remove
+ * or rename fields.
  */
 
 export interface PresetField {
   label: string
   kind: FieldKind
   options?: string[]
+  key?: FieldKey
 }
 
 export interface TypePreset {
@@ -17,17 +28,29 @@ export interface TypePreset {
   pluralName: string
   icon: string // Lucide icon name
   color: CatColor
+  layout: PageLayout
+  listView: ListView
+  listOptions?: ListOptions
   fields: PresetField[]
 }
 
-const t = (label: string): PresetField => ({ label, kind: 'text' })
+const t = (label: string, key?: FieldKey): PresetField => ({
+  label,
+  kind: 'text',
+  ...(key && { key }),
+})
 const long = (label: string): PresetField => ({ label, kind: 'longText' })
-const ref = (label: string): PresetField => ({ label, kind: 'entityRef' })
-const date = (label: string): PresetField => ({ label, kind: 'date' })
-const select = (label: string, options: string[]): PresetField => ({
+const ref = (label: string, key?: FieldKey): PresetField => ({
+  label,
+  kind: 'entityRef',
+  ...(key && { key }),
+})
+const date = (label: string, key: FieldKey = 'date'): PresetField => ({ label, kind: 'date', key })
+const select = (label: string, options: string[], key?: FieldKey): PresetField => ({
   label,
   kind: 'select',
   options,
+  ...(key && { key }),
 })
 
 /* ---------- Building blocks shared across space kinds ---------- */
@@ -38,6 +61,8 @@ const note: TypePreset = {
   pluralName: 'Notes',
   icon: 'StickyNote',
   color: 'amber',
+  layout: 'outline',
+  listView: 'documents',
   fields: [long('Body')],
 }
 
@@ -47,7 +72,14 @@ const source: TypePreset = {
   pluralName: 'Sources',
   icon: 'BookMarked',
   color: 'blue',
-  fields: [t('Author'), { label: 'Link', kind: 'url' }, date('Date'), long('Key points')],
+  layout: 'reference',
+  listView: 'table',
+  fields: [
+    t('Author', 'author'),
+    { label: 'Link', kind: 'url', key: 'link' },
+    date('Date'),
+    long('Key points'),
+  ],
 }
 
 const idea: TypePreset = {
@@ -56,7 +88,10 @@ const idea: TypePreset = {
   pluralName: 'Ideas',
   icon: 'Lightbulb',
   color: 'violet',
-  fields: [long('Details'), select('Stage', ['Spark', 'Exploring', 'Ready', 'Parked'])],
+  layout: 'outline',
+  listView: 'board',
+  listOptions: { groupBy: 'stage' },
+  fields: [select('Stage', ['Spark', 'Exploring', 'Ready', 'Parked'], 'stage'), long('Details')],
 }
 
 /* ---------- Story worlds ---------- */
@@ -68,16 +103,18 @@ const storyPresets: TypePreset[] = [
     pluralName: 'Characters',
     icon: 'User',
     color: 'violet',
+    layout: 'profile',
+    listView: 'gallery',
     fields: [
-      select('Role', ['Protagonist', 'Antagonist', 'Supporting', 'Minor']),
+      select('Role', ['Protagonist', 'Antagonist', 'Supporting', 'Minor'], 'role'),
       t('Age'),
       t('Occupation'),
+      select('Status', ['Alive', 'Dead', 'Unknown'], 'status'),
       long('Appearance'),
       long('Personality'),
       long('History'),
       long('Motivations'),
       long('Fears'),
-      select('Status', ['Alive', 'Dead', 'Unknown']),
     ],
   },
   {
@@ -86,7 +123,15 @@ const storyPresets: TypePreset[] = [
     pluralName: 'Locations',
     icon: 'MapPin',
     color: 'green',
-    fields: [t('Kind'), ref('Part of'), long('Description'), long('Atmosphere'), long('History')],
+    layout: 'place',
+    listView: 'tree',
+    fields: [
+      t('Kind'),
+      ref('Part of', 'partOf'),
+      long('Description'),
+      long('Atmosphere'),
+      long('History'),
+    ],
   },
   {
     key: 'organization',
@@ -94,7 +139,15 @@ const storyPresets: TypePreset[] = [
     pluralName: 'Organizations',
     icon: 'Landmark',
     color: 'blue',
-    fields: [t('Kind'), ref('Leader'), ref('Headquarters'), long('Purpose'), long('History')],
+    layout: 'profile',
+    listView: 'gallery',
+    fields: [
+      t('Kind', 'role'),
+      ref('Leader', 'leader'),
+      ref('Headquarters', 'where'),
+      long('Purpose'),
+      long('History'),
+    ],
   },
   {
     key: 'culture',
@@ -102,6 +155,8 @@ const storyPresets: TypePreset[] = [
     pluralName: 'Cultures',
     icon: 'Users',
     color: 'teal',
+    layout: 'article',
+    listView: 'gallery',
     fields: [long('Values'), long('Customs'), long('Language'), long('Art & dress')],
   },
   {
@@ -110,6 +165,8 @@ const storyPresets: TypePreset[] = [
     pluralName: 'Religions & Beliefs',
     icon: 'Sparkles',
     color: 'amber',
+    layout: 'article',
+    listView: 'gallery',
     fields: [long('Core beliefs'), long('Practices'), long('Followers'), long('History')],
   },
   {
@@ -118,7 +175,9 @@ const storyPresets: TypePreset[] = [
     pluralName: 'Species',
     icon: 'PawPrint',
     color: 'orange',
-    fields: [long('Appearance'), t('Lifespan'), long('Abilities'), long('Habitat')],
+    layout: 'article',
+    listView: 'table',
+    fields: [t('Lifespan'), long('Appearance'), long('Abilities'), long('Habitat')],
   },
   {
     key: 'event',
@@ -126,7 +185,9 @@ const storyPresets: TypePreset[] = [
     pluralName: 'Events',
     icon: 'CalendarClock',
     color: 'rose',
-    fields: [date('When'), ref('Where'), long('What happened'), long('Consequences')],
+    layout: 'moment',
+    listView: 'timeline',
+    fields: [date('When'), ref('Where', 'where'), long('What happened'), long('Consequences')],
   },
   {
     key: 'object',
@@ -134,7 +195,14 @@ const storyPresets: TypePreset[] = [
     pluralName: 'Objects',
     icon: 'Gem',
     color: 'amber',
-    fields: [ref('Owner'), long('Description'), long('Powers or purpose'), long('History')],
+    layout: 'profile',
+    listView: 'gallery',
+    fields: [
+      ref('Owner', 'owner'),
+      long('Description'),
+      long('Powers or purpose'),
+      long('History'),
+    ],
   },
   {
     key: 'rule',
@@ -142,6 +210,8 @@ const storyPresets: TypePreset[] = [
     pluralName: 'Rules & Systems',
     icon: 'Atom',
     color: 'teal',
+    layout: 'outline',
+    listView: 'tree',
     fields: [
       long('How it works'),
       long('Costs & limits'),
@@ -161,9 +231,12 @@ const planningPresets: TypePreset[] = [
     pluralName: 'Projects',
     icon: 'FolderKanban',
     color: 'violet',
+    layout: 'checklist',
+    listView: 'board',
+    listOptions: { groupBy: 'status' },
     fields: [
-      select('Status', ['Not started', 'In progress', 'On hold', 'Done']),
-      date('Due'),
+      select('Status', ['Not started', 'In progress', 'On hold', 'Done'], 'status'),
+      date('Due', 'due'),
       long('Goal'),
       long('Notes'),
     ],
@@ -174,11 +247,13 @@ const planningPresets: TypePreset[] = [
     pluralName: 'Tasks',
     icon: 'CircleCheck',
     color: 'green',
+    layout: 'checklist',
+    listView: 'checklist',
     fields: [
-      { label: 'Done', kind: 'checkbox' },
-      date('Due'),
-      select('Priority', ['Low', 'Medium', 'High']),
-      ref('Project'),
+      { label: 'Done', kind: 'checkbox', key: 'done' },
+      date('Due', 'due'),
+      select('Priority', ['Low', 'Medium', 'High'], 'priority'),
+      ref('Project', 'project'),
       long('Details'),
     ],
   },
@@ -188,7 +263,9 @@ const planningPresets: TypePreset[] = [
     pluralName: 'People',
     icon: 'User',
     color: 'blue',
-    fields: [t('Role'), t('Contact'), long('Notes')],
+    layout: 'profile',
+    listView: 'table',
+    fields: [t('Role', 'role'), t('Contact'), long('Notes')],
   },
   {
     key: 'place',
@@ -196,7 +273,9 @@ const planningPresets: TypePreset[] = [
     pluralName: 'Places',
     icon: 'MapPin',
     color: 'teal',
-    fields: [t('Address'), long('Notes')],
+    layout: 'place',
+    listView: 'table',
+    fields: [t('Address'), ref('Part of', 'partOf'), long('Notes')],
   },
   idea,
   note,
@@ -215,7 +294,9 @@ const researchPresets: TypePreset[] = [
     pluralName: 'Topics',
     icon: 'Hash',
     color: 'teal',
-    fields: [long('Summary'), long('Open questions')],
+    layout: 'article',
+    listView: 'tree',
+    fields: [ref('Part of', 'partOf'), long('Summary'), long('Open questions')],
   },
   {
     key: 'person',
@@ -223,7 +304,9 @@ const researchPresets: TypePreset[] = [
     pluralName: 'People',
     icon: 'User',
     color: 'rose',
-    fields: [t('Known for'), long('Notes')],
+    layout: 'profile',
+    listView: 'gallery',
+    fields: [t('Known for', 'role'), long('Notes')],
   },
 ]
 
@@ -231,6 +314,16 @@ export const PRESETS: Record<SpaceKind, TypePreset[]> = {
   story: storyPresets,
   planning: planningPresets,
   research: researchPresets,
+}
+
+/** Find a preset by key in any space kind (used by migrations). */
+export function findPreset(kind: SpaceKind | undefined, key: string): TypePreset | undefined {
+  const lists = kind ? [PRESETS[kind], ...Object.values(PRESETS)] : Object.values(PRESETS)
+  for (const list of lists) {
+    const hit = list.find((p) => p.key === key)
+    if (hit) return hit
+  }
+  return undefined
 }
 
 export const SPACE_KIND_INFO: Record<

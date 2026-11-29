@@ -5,12 +5,13 @@
  * the patches describing the change. It never mutates anything itself. The
  * workspace store applies the patches, records them for undo and saves them.
  */
-import { isLive, type SpaceDoc } from './doc'
+import { applyPatches, isLive, type SpaceDoc } from './doc'
 import type {
   Entity,
   EntityType,
   Field,
   FieldDef,
+  FieldKey,
   FieldKind,
   FieldValue,
   ID,
@@ -74,11 +75,15 @@ function presetToType(preset: TypePreset, spaceId: ID, order: number, ctx: OpCon
     icon: preset.icon,
     color: preset.color,
     order,
+    layout: preset.layout,
+    listView: preset.listView,
+    ...(preset.listOptions ? { listOptions: { ...preset.listOptions } } : {}),
     fieldDefs: preset.fields.map((f) => ({
       id: ctx.newId(),
       label: f.label,
       kind: f.kind,
       ...(f.options ? { options: [...f.options] } : {}),
+      ...(f.key ? { key: f.key } : {}),
     })),
   }
 }
@@ -174,9 +179,10 @@ export function createProject(
 
 export function createEntityType(
   doc: SpaceDoc,
-  input: Pick<EntityType, 'name' | 'pluralName' | 'icon' | 'color'> & {
-    fieldDefs?: Omit<FieldDef, 'id'>[]
-  },
+  input: Pick<EntityType, 'name' | 'pluralName' | 'icon' | 'color'> &
+    Partial<Pick<EntityType, 'layout' | 'listView'>> & {
+      fieldDefs?: Omit<FieldDef, 'id'>[]
+    },
   ctx: OpContext,
 ): { type: EntityType; patches: Patch[] } {
   const at = ctx.now()
@@ -192,6 +198,8 @@ export function createEntityType(
     icon: input.icon,
     color: input.color,
     order,
+    layout: input.layout ?? 'standard',
+    listView: input.listView ?? 'gallery',
     fieldDefs: (input.fieldDefs ?? []).map((f) => ({ ...f, id: ctx.newId() })),
   }
   return { type, patches: [{ table: 'entityTypes', id: type.id, before: null, after: type }] }
@@ -201,7 +209,18 @@ export function updateEntityType(
   doc: SpaceDoc,
   typeId: ID,
   changes: Partial<
-    Pick<EntityType, 'name' | 'pluralName' | 'icon' | 'color' | 'fieldDefs' | 'order'>
+    Pick<
+      EntityType,
+      | 'name'
+      | 'pluralName'
+      | 'icon'
+      | 'color'
+      | 'fieldDefs'
+      | 'order'
+      | 'layout'
+      | 'listView'
+      | 'listOptions'
+    >
   >,
   ctx: OpContext,
 ): Patch[] {
@@ -221,6 +240,7 @@ function fieldFromDef(def: FieldDef, ctx: OpContext): Field {
     kind: def.kind,
     value: emptyValue(def.kind),
     ...(def.options ? { options: [...def.options] } : {}),
+    ...(def.key ? { key: def.key } : {}),
   }
 }
 
@@ -248,6 +268,27 @@ export function createEntity(
     imageIds: [],
   }
   return { entity, patches: [{ table: 'entities', id: entity.id, before: null, after: entity }] }
+}
+
+/**
+ * Create an entry already linked to another through one of its keyed fields —
+ * e.g. a Task whose "Project" is this project, or a Location "Part of" this one.
+ */
+export function createLinkedEntity(
+  doc: SpaceDoc,
+  input: { typeId: ID; title: string; key: FieldKey; toId: ID },
+  ctx: OpContext,
+): { entity: Entity; patches: Patch[] } {
+  const created = createEntity(doc, { typeId: input.typeId, title: input.title }, ctx)
+  const field = created.entity.fields.find((f) => f.key === input.key)
+  if (!field) return created
+  const after = applyPatches(doc, created.patches)
+  const link = addLink(
+    after,
+    { fromId: created.entity.id, toId: input.toId, kind: field.label, fieldId: field.id },
+    ctx,
+  )
+  return { entity: created.entity, patches: [...created.patches, ...link.patches] }
 }
 
 function entityPatch(
@@ -327,6 +368,42 @@ export function setFieldValue(
       )
       return { ...e, fields: e.fields.map((f) => (f.id === fieldId ? { ...f, value } : f)) }
     },
+    ctx,
+  )
+}
+
+/**
+ * Set the field with a given key (e.g. "done", "status"), adding it first if
+ * this entry doesn't have one. Lets layouts offer e.g. a tick-box on any task,
+ * even one whose "Done" field was removed.
+ */
+export function setFieldByKey(
+  doc: SpaceDoc,
+  entityId: ID,
+  def: { key: FieldKey; label: string; kind: FieldKind; options?: string[] },
+  value: FieldValue,
+  ctx: OpContext,
+): Patch[] {
+  const entity = must(doc.entities[entityId], 'Entry')
+  const existing = entity.fields.find((f) => f.key === def.key)
+  if (existing) return setFieldValue(doc, entityId, existing.id, value, ctx)
+  return entityPatch(
+    doc,
+    entityId,
+    (e) => ({
+      ...e,
+      fields: [
+        ...e.fields,
+        {
+          id: ctx.newId(),
+          label: def.label,
+          kind: def.kind,
+          key: def.key,
+          value,
+          ...(def.options ? { options: def.options } : {}),
+        },
+      ],
+    }),
     ctx,
   )
 }

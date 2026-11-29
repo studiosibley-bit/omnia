@@ -41,3 +41,38 @@ describe('database migrations', () => {
     upgraded.close()
   })
 })
+
+describe('v1 → v2 upgrade on a real (fake) IndexedDB', () => {
+  it('adds layouts and field keys to data saved by the previous version', async () => {
+    const name = 'v2-upgrade-test'
+    const v1 = openDatabase(name, MIGRATIONS.slice(0, 1))
+    await v1
+      .table('spaces')
+      .put({ id: 's1', kind: 'story', title: 'Old', createdAt: 0, updatedAt: 0 })
+    await v1.table('entityTypes').put({
+      id: 't1',
+      spaceId: 's1',
+      presetKey: 'location',
+      name: 'Location',
+      pluralName: 'Locations',
+      fieldDefs: [{ id: 'd1', label: 'Part of', kind: 'entityRef' }],
+    })
+    await v1.table('entities').put({
+      id: 'e1',
+      spaceId: 's1',
+      typeId: 't1',
+      title: 'Saltmere',
+      fields: [{ id: 'f1', label: 'Part of', kind: 'entityRef', value: null }],
+    })
+    v1.close()
+
+    const db = openDatabase(name)
+    const type = await db.table('entityTypes').get('t1')
+    const entity = await db.table('entities').get('e1')
+    expect(type).toMatchObject({ layout: 'place', listView: 'tree' })
+    expect(type.fieldDefs[0].key).toBe('partOf')
+    expect(entity.fields[0].key).toBe('partOf')
+    expect(entity.title).toBe('Saltmere')
+    db.close()
+  })
+})

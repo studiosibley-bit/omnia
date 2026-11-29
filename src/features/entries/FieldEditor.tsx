@@ -74,7 +74,9 @@ export function FieldEditor({ doc, entity, field, labelId }: Props) {
         <DraftInput
           {...common}
           value={date?.label ?? ''}
-          placeholder="Any date — e.g. 3rd of Frostmoon, 412 AE"
+          placeholder={
+            doc.space.kind === 'story' ? 'Any date, e.g. Spring 412 AE' : 'e.g. 14 March 2027'
+          }
           onCommit={(text) => set(text.trim() ? parseFictionalDate(text) : null)}
         />
       )

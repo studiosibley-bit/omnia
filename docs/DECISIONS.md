@@ -175,3 +175,31 @@ make an app feel broken; the sidebar will fill in as stages land.
 - **Search is predictable, not fuzzy.** Pickers match names by prefix / word / substring (accent- and
   case-insensitive). Fuzzy matching surfaced wrong results ("salt" → "Maren Ashvale").
 - **Web links** only open `http`, `https` and `mailto` URLs.
+
+### D19 — Layouts and list views (2026-11-28)
+
+_Partly superseded by D20 — users no longer switch layouts or views._ Each entry type has a
+**page layout** and a **list view**,
+chosen by its preset and changeable per type (⋯ → Page layout…, and the view switcher on each
+list). Both are undoable and never change content.
+
+- Built now: Standard, **Profile**, **Checklist**, **Place** layouts; Gallery, Table, Checklist,
+  Board, Documents, Tree and a simple Timeline view. Outline, Article, Reference and Moment layouts
+  show as Standard until they're built (the picker says when).
+- **Field keys** give fields a role (`done`, `partOf`, `project`, `status`…) independent of their
+  label, so renaming "Part of" to "Located in" doesn't break the place hierarchy.
+- Hierarchies, project progress and "who's here" are **derived from links**, never stored twice.
+  Loops (A part of B part of A) are tolerated and displayed sensibly.
+- Board: unsorted entries form the first column (an inbox); cards move by drag-and-drop or, for
+  keyboard users, via a "Move to…" menu.
+- **Database v2** migration upgrades existing data in place (verified on real saved data).
+
+### D20 — One job per type; no layout or view options (2026-11-28)
+
+Supersedes the switching part of D19. Feedback: "sometimes a million options isn't the most
+useful thing." Each type now has **one purpose-built tool and one list**, fixed by its preset
+(docs/ENTRY-TYPES.md). The layout picker and view switcher were removed before release.
+
+- Notes in every kind of space — including Planning — are a Workflowy-style outliner (1.6).
+- Type-specific tools still to build are scheduled in the roadmap, most-used first.
+- Open: custom types will choose what they "work like" (proposed; decide at step 1.11).

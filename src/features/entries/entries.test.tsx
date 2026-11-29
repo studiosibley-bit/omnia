@@ -104,7 +104,9 @@ describe('entries', () => {
     )
 
     renderAt(store, `/space/${space.id}/entry/${light.id}`)
-    const card = (await screen.findByRole('heading', { name: 'Connections' })).closest('section')!
+    const card = (await screen.findByRole('heading', { name: 'Who & what is here' })).closest(
+      'section',
+    )!
     expect(within(card).getByText('Linked from')).toBeInTheDocument()
     expect(within(card).getByRole('link', { name: /Maren/ })).toBeInTheDocument()
     expect(within(card).getByText('lives at')).toBeInTheDocument()

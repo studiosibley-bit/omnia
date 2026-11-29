@@ -1,10 +1,3 @@
-.page {
-  --cat: var(--color-accent);
-  max-width: 76rem;
-  margin: 0 auto;
-  padding-bottom: var(--space-8);
-}
-
 /* ---------- Breadcrumb ---------- */
 .breadcrumb {
   display: flex;
@@ -44,22 +37,11 @@
   max-width: 24rem;
 }
 
-.crumbSpacer {
+.spacer {
   flex: 1;
 }
 
-/* ---------- Layout ---------- */
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 20rem;
-  gap: var(--space-7);
-  align-items: start;
-}
-
-.main {
-  min-width: 0;
-}
-
+/* ---------- Eyebrow, title, summary ---------- */
 .eyebrow {
   display: inline-flex;
   align-items: center;
@@ -97,6 +79,11 @@
   border-color: var(--color-border-strong);
 }
 
+.title::placeholder,
+.summary::placeholder {
+  color: var(--color-text-faint);
+}
+
 .title {
   margin-top: var(--space-2);
   font-family: var(--font-display);
@@ -104,11 +91,6 @@
   font-weight: 500;
   line-height: var(--leading-tight);
   letter-spacing: -0.01em;
-}
-
-.title::placeholder,
-.summary::placeholder {
-  color: var(--color-text-faint);
 }
 
 .summary {
@@ -124,25 +106,11 @@
   margin-top: var(--space-4);
 }
 
-/* ---------- Fields ---------- */
-.fields {
-  margin-top: var(--space-6);
-  border-top: 1px solid var(--color-border);
-}
-
-.fieldRow {
-  display: grid;
-  grid-template-columns: 10rem minmax(0, 1fr);
-  gap: var(--space-4);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
+/* ---------- Field menus ---------- */
 .fieldLabel {
   display: flex;
   align-items: flex-start;
   gap: var(--space-1);
-  padding-top: 0.4rem;
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--color-text-muted);
@@ -155,7 +123,6 @@
   place-items: center;
   width: 1.4rem;
   height: 1.4rem;
-  margin-top: -0.1rem;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -165,7 +132,9 @@
   transition: opacity var(--duration-fast) var(--ease-out);
 }
 
-.fieldRow:hover .fieldMenu,
+.row:hover .fieldMenu,
+.fact:hover .fieldMenu,
+.section:hover .fieldMenu,
 .fieldMenu:focus-visible,
 .fieldMenu[data-state='open'] {
   opacity: 1;
@@ -180,18 +149,73 @@
   min-width: 0;
 }
 
+/* Rows: the standard form */
+.rows {
+  margin-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.row .fieldLabel {
+  padding-top: 0.4rem;
+}
+
+/* Facts: a compact sheet */
+.facts {
+  margin-top: var(--space-5);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: var(--space-1) var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.fact {
+  display: grid;
+  padding: var(--space-2) 0;
+}
+
+.fact .fieldLabel {
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-text-faint);
+}
+
+/* Sections: long-form reading */
+.sections {
+  margin-top: var(--space-6);
+  display: grid;
+  gap: var(--space-5);
+}
+
+.section {
+  scroll-margin-top: calc(var(--topbar-height) + var(--space-4));
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
 .addField {
   padding-top: var(--space-3);
 }
 
-/* ---------- Aside ---------- */
-.aside {
-  position: sticky;
-  top: calc(var(--topbar-height) + var(--space-5));
-  display: grid;
-  gap: var(--space-4);
-}
-
+/* ---------- Cards ---------- */
 .card {
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-lg);
@@ -199,11 +223,18 @@
   border: 1px solid var(--color-border);
 }
 
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
 .cardTitle {
   font-family: var(--font-sans);
   font-size: var(--text-md);
   font-weight: 600;
-  margin-bottom: var(--space-3);
 }
 
 .cardEmpty {
@@ -242,7 +273,7 @@
   color: var(--color-text-faint);
 }
 
-.connLink {
+.entryLink {
   --cat: var(--color-accent);
   display: inline-flex;
   align-items: center;
@@ -255,11 +286,12 @@
   text-decoration: none;
 }
 
-.connLink svg {
+.entryLink svg {
+  flex: none;
   color: var(--cat);
 }
 
-.connLink:hover {
+.entryLink:hover {
   color: var(--color-accent);
 }
 
@@ -289,19 +321,8 @@
   text-decoration: none;
 }
 
-/* ---------- Narrow windows ---------- */
-@media (max-width: 64rem) {
-  .layout {
-    grid-template-columns: 1fr;
-  }
-
-  .aside {
-    position: static;
-  }
-}
-
 @media (max-width: 40rem) {
-  .fieldRow {
+  .row {
     grid-template-columns: 1fr;
     gap: var(--space-1);
   }

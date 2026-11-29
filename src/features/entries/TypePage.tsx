@@ -1,18 +1,42 @@
 import { Plus } from 'lucide-react'
-import { useMemo, type CSSProperties } from 'react'
-import { Link, useParams } from 'react-router'
+import { useMemo } from 'react'
+import { useParams } from 'react-router'
 import { useSearchQuery } from '../../app/AppShell'
 import { entitiesOfType } from '../../core/doc'
+import type { ListView } from '../../core/model/types'
 import { useWorkspace } from '../../state/react'
 import { Button } from '../../ui/Button'
-import { plural, timeAgo } from '../../ui/format'
+import { plural } from '../../ui/format'
 import { EntityIcon } from '../../ui/icons'
 import { NotFound } from '../space/SpaceLayout'
-import { displayValue, initials } from './display'
+import { catStyle } from './parts'
 import { useCreateEntry } from './useCreateEntry'
+import {
+  BoardView,
+  ChecklistView,
+  DocumentsView,
+  GalleryView,
+  TableView,
+  TimelineView,
+  TreeView,
+  type ViewProps,
+} from './views/views'
 import styles from './TypePage.module.css'
 
-/** All entries of one type, e.g. every Character in the space. */
+const VIEWS: Record<ListView, (p: ViewProps) => React.ReactNode> = {
+  gallery: GalleryView,
+  table: TableView,
+  checklist: ChecklistView,
+  board: BoardView,
+  documents: DocumentsView,
+  tree: TreeView,
+  timeline: TimelineView,
+}
+
+/**
+ * All entries of one type, shown the one way that suits that type best:
+ * tasks as a checklist, ideas as a board, places as a tree… (docs/ENTRY-TYPES.md).
+ */
 export function TypePage() {
   const { typeId = '' } = useParams()
   const doc = useWorkspace((s) => s.doc)!
@@ -41,13 +65,14 @@ export function TypePage() {
     )
   }
 
+  const view = type.listView ?? 'gallery'
+  const View = VIEWS[view]
   const create = () => createEntry(doc.space.id, type.id, type.name)
+  // Views with their own inline "add" don't need the empty-state invitation.
+  const inlineAdd = view === 'checklist' || view === 'board'
 
   return (
-    <div
-      className={styles.page}
-      style={{ '--cat': `var(--color-cat-${type.color})` } as CSSProperties}
-    >
+    <div className={styles.page} style={catStyle(type.color)}>
       <header className={styles.header}>
         <span className={styles.badge}>
           <EntityIcon name={type.icon} size={22} />
@@ -58,12 +83,14 @@ export function TypePage() {
             {plural(entries.length, type.name.toLowerCase(), type.pluralName.toLowerCase())}
           </p>
         </div>
-        <Button variant="primary" onClick={create}>
-          <Plus size={16} aria-hidden="true" /> New {type.name.toLowerCase()}
-        </Button>
+        <div className={styles.actions}>
+          <Button variant="primary" onClick={create}>
+            <Plus size={16} aria-hidden="true" /> New {type.name.toLowerCase()}
+          </Button>
+        </div>
       </header>
 
-      {entries.length === 0 ? (
+      {entries.length === 0 && !inlineAdd ? (
         <div className={styles.empty}>
           <span className={styles.emptyIcon}>
             <EntityIcon name={type.icon} size={28} strokeWidth={1.5} />
@@ -81,40 +108,10 @@ export function TypePage() {
             <Plus size={16} aria-hidden="true" /> Create the first one
           </Button>
         </div>
-      ) : visible.length === 0 ? (
+      ) : visible.length === 0 && entries.length > 0 ? (
         <p className={styles.noMatch}>Nothing matches “{query}”.</p>
       ) : (
-        <ul className={styles.grid}>
-          {visible.map((e) => {
-            const details = e.fields
-              .map((f) => [f.label, displayValue(f)] as const)
-              .filter(([, v]) => v && v.length <= 40)
-              .slice(0, 2)
-            return (
-              <li key={e.id}>
-                <Link to={`/space/${doc.space.id}/entry/${e.id}`} className={styles.card}>
-                  <span className={styles.monogram} aria-hidden="true">
-                    {initials(e.title)}
-                  </span>
-                  <span className={styles.cardBody}>
-                    <span className={styles.cardTitle}>{e.title || 'Untitled'}</span>
-                    {e.summary && <span className={styles.summary}>{e.summary}</span>}
-                    {details.length > 0 && (
-                      <span className={styles.details}>
-                        {details.map(([label, value]) => (
-                          <span key={label}>
-                            <span className={styles.detailLabel}>{label}</span> {value}
-                          </span>
-                        ))}
-                      </span>
-                    )}
-                    <span className={styles.edited}>Edited {timeAgo(e.updatedAt)}</span>
-                  </span>
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
+        <View doc={doc} type={type} entries={visible} />
       )}
     </div>
   )
