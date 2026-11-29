@@ -32,7 +32,7 @@
 
 .long {
   font-family: var(--font-sans);
-  font-size: var(--text-md);
+  font-size: var(--text-base); /* same size as every other value (D40) */
   line-height: var(--leading-body);
 }
 

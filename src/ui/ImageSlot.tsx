@@ -67,6 +67,7 @@ export function ImageSlot({
   className,
   style,
   compact = false,
+  children,
 }: {
   spaceId: ID
   imageId: ID | null | undefined
@@ -80,6 +81,8 @@ export function ImageSlot({
   style?: CSSProperties
   /** Smaller controls for small slots. */
   compact?: boolean
+  /** Content shown over the picture (e.g. a title banner with the picture behind it). */
+  children?: ReactNode
 }) {
   const { saveImage } = useActions()
   const input = useRef<HTMLInputElement>(null)
@@ -108,6 +111,7 @@ export function ImageSlot({
       style={style}
       data-over={over || undefined}
       data-busy={busy || undefined}
+      data-has-image={imageId ? true : undefined}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) {
           e.preventDefault()
@@ -122,6 +126,7 @@ export function ImageSlot({
       }}
     >
       <StoredImage id={imageId} alt={label} fallback={placeholder} className={styles.image} />
+      {children && <div className={styles.content}>{children}</div>}
       <div className={styles.controls} data-compact={compact || undefined}>
         <button
           type="button"

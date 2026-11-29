@@ -334,11 +334,18 @@
   color: var(--color-text-faint);
 }
 
+/* Long task names wrap; the + stays by the first line. */
 .addTask {
+  align-items: flex-start;
   border-bottom: 0 !important;
 }
 
-.addTask input,
+.addTask > svg {
+  flex: none;
+  margin-top: 6px;
+}
+
+.addTask textarea,
 .addWithin input {
   flex: 1;
   min-width: 0;
@@ -348,24 +355,17 @@
   font-size: var(--text-sm);
 }
 
-.addTask input:focus,
+.addTask textarea:focus,
 .addWithin input:focus {
   outline: none;
 }
 
-.addTask input::placeholder,
+.addTask textarea::placeholder,
 .addWithin input::placeholder {
   color: var(--color-text-faint);
 }
 
 /* ---------- Place ---------- */
-.placeCover {
-  height: 12rem;
-  margin-bottom: var(--gap);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
-}
-
 .placeHero {
   margin-bottom: var(--gap);
   padding: var(--space-5);
@@ -383,6 +383,25 @@
       transparent 60%
     ),
     var(--color-surface);
+}
+
+/* A picture sits faded behind the banner, darker towards the text. */
+.placeHero img {
+  opacity: 0.55;
+}
+
+.placeHero[data-has-image]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    var(--color-surface) 15%,
+    color-mix(in srgb, var(--color-surface) 55%, transparent) 60%,
+    color-mix(in srgb, var(--color-surface) 20%, transparent)
+  );
 }
 
 .placeChain {
@@ -835,25 +854,30 @@
 
 .ownQuestion {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-3);
   min-height: var(--control-h);
-  padding: 0 var(--space-2);
+  padding: 7px var(--space-2);
   color: var(--color-text-faint);
 }
 
-.ownQuestion input {
+.ownQuestion > svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.ownQuestion textarea {
   flex: 1;
   border: 0;
   background: transparent;
   font-size: var(--text-base);
 }
 
-.ownQuestion input:focus {
+.ownQuestion textarea:focus {
   outline: none;
 }
 
-.ownQuestion input::placeholder {
+.ownQuestion textarea::placeholder {
   color: var(--color-text-faint);
 }
 
@@ -897,4 +921,92 @@
   .placeHero {
     padding: var(--space-4);
   }
+}
+
+/* ---------- A person's people ---------- */
+.peopleGroup + .peopleGroup {
+  margin-top: var(--space-3);
+}
+
+.peopleHeading {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-text-muted);
+}
+
+.peopleList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.personRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+}
+
+.personAvatar {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.personAvatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.personName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.personRole {
+  margin-left: auto;
+  flex: none;
+  color: var(--color-text-faint);
+  font-size: var(--text-xs);
+}
+
+.personRemove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-faint);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.personRow:hover .personRemove,
+.personRemove:focus-visible {
+  opacity: 1;
+}
+
+.personRemove:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
 }

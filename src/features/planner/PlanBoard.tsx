@@ -13,6 +13,7 @@ import { appendScene, moveNodeTo, scenesInOrder } from '../../core/plans'
 import { initials } from '../entries/display'
 import type { PlanEdit } from './usePlanEdit'
 import styles from './Planner.module.css'
+import { LineInput } from '../../ui/LineInput'
 
 interface Card {
   scene: PlanNode
@@ -297,19 +298,20 @@ function AddScene({ onAdd }: { onAdd: (title: string) => ID }) {
     )
   }
   return (
-    <input
+    <LineInput
       className={styles.addInput}
       autoFocus
       value={title}
       placeholder="What happens? (Enter to add)"
       aria-label="New scene"
-      onChange={(e) => setTitle(e.target.value)}
+      onChange={setTitle}
+      onEnter={() => {
+        if (!title.trim()) return
+        onAdd(title.trim())
+        setTitle('')
+      }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' && title.trim()) {
-          e.preventDefault()
-          onAdd(title.trim())
-          setTitle('')
-        } else if (e.key === 'Escape') {
+        if (e.key === 'Escape') {
           setOpen(false)
           setTitle('')
         }

@@ -12,14 +12,12 @@ import { safeUrl } from './FieldEditor'
 
 /* End-to-end-ish tests: the real screens, routes and store, with in-memory storage. */
 
-async function setup() {
+async function setup(kind: 'story' | 'planning' = 'story') {
   const adapter = createMemoryAdapter()
   const store = createWorkspaceStore({ adapter, saveDelay: 10_000 })
   await store.getState().init()
   const s = store.getState()
-  const { space } = s.perform('New space', (ctx) =>
-    createSpace({ title: 'Tidelands', kind: 'story' }, ctx),
-  )!
+  const { space } = s.perform('New space', (ctx) => createSpace({ title: 'Tidelands', kind }, ctx))!
   await s.openSpace(space.id)
   return { store, adapter, space, s: () => store.getState() }
 }
@@ -74,7 +72,7 @@ describe('entries', () => {
     expect(before).toBeLessThanOrEqual(5)
   })
 
-  it('adds a custom field', async () => {
+  it('adds a ready-made field in one click, or one you name yourself', async () => {
     const user = userEvent.setup()
     const { store, space, s } = await setup()
     const { entity } = s().perform('New', (ctx, d) =>
@@ -82,16 +80,54 @@ describe('entries', () => {
     )!
     renderAt(store, `/space/${space.id}/entry/${entity.id}`)
 
+    // Ready-made: suited to places, one click.
     await user.click(await screen.findByRole('button', { name: /add field/i }))
-    const dialog = await screen.findByRole('dialog', { name: 'Add a field' })
-    await user.type(within(dialog).getByRole('textbox', { name: 'Field name' }), 'Population')
-    await user.click(within(dialog).getByText('Number'))
-    await user.click(within(dialog).getByRole('button', { name: 'Add field' }))
+    let dialog = await screen.findByRole('dialog', { name: 'Add a field' })
+    expect(within(dialog).getByText('Useful for Locations')).toBeInTheDocument()
+    expect(within(dialog).queryByText('Checkbox')).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: /Climate/ }))
+    expect(s().doc!.entities[entity.id]!.fields.at(-1)).toMatchObject({
+      label: 'Climate',
+      kind: 'text',
+    })
 
-    const input = await screen.findByRole('textbox', { name: 'Population' })
-    await user.type(input, '1,200')
-    const field = s().doc!.entities[entity.id]!.fields.at(-1)!
-    expect(field).toMatchObject({ label: 'Population', kind: 'number', value: 1200 })
+    // Something else: a name and what it holds.
+    await user.click(await screen.findByRole('button', { name: /add field/i }))
+    dialog = await screen.findByRole('dialog', { name: 'Add a field' })
+    // Already has one? It's still offered, just as it was.
+    expect(within(dialog).getByRole('button', { name: /^Climate/ })).toBeInTheDocument()
+    await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Founding legend')
+    await user.click(within(dialog).getByRole('radio', { name: 'Paragraph' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Add field' }))
+    expect(s().doc!.entities[entity.id]!.fields.at(-1)).toMatchObject({
+      label: 'Founding legend',
+      kind: 'longText',
+    })
+  })
+
+  it('lets a person have two phone numbers (or two of any field)', async () => {
+    const user = userEvent.setup()
+    const { store, space, s } = await setup('planning')
+    const { entity } = s().perform('New', (ctx, d) =>
+      createEntity(d!, { typeId: typeByKey(d!, 'person').id, title: 'Ana' }, ctx),
+    )!
+    renderAt(store, `/space/${space.id}/entry/${entity.id}`)
+    const phones = () => s().doc!.entities[entity.id]!.fields.filter((f) => f.label === 'Phone')
+
+    // From "Add a field", twice.
+    await user.click(await screen.findByRole('button', { name: /add field/i }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: /^Phone/ }),
+    )
+    await user.click(await screen.findByRole('button', { name: /add field/i }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: /^Phone/ }),
+    )
+    expect(phones()).toHaveLength(2)
+
+    // The new one sits right after the first.
+    const labels = s().doc!.entities[entity.id]!.fields.map((f) => f.label)
+    expect(labels.indexOf('Phone') + 1).toBe(labels.lastIndexOf('Phone'))
   })
 
   it('shows connections from both sides without any bookkeeping', async () => {
@@ -138,6 +174,7 @@ describe('entries', () => {
 describe('safeUrl', () => {
   it('only allows web and mail links', () => {
     expect(safeUrl('example.com')).toBe('https://example.com/')
+    expect(safeUrl('ana@example.com')).toBe('mailto:ana@example.com')
     expect(safeUrl('mailto:me@example.com')).toBe('mailto:me@example.com')
     expect(safeUrl('javascript:alert(1)')).toBeNull()
     expect(safeUrl('file:///etc/passwd')).toBeNull()

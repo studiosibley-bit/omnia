@@ -18,6 +18,7 @@ import {
   type EntryProps,
 } from '../parts'
 import styles from './layouts.module.css'
+import { LineInput } from '../../../ui/LineInput'
 
 const META_KEYS: FieldKey[] = ['status', 'due', 'priority', 'project']
 const DONE_DEF = { key: 'done', label: 'Done', kind: 'checkbox' } as const
@@ -148,15 +149,10 @@ function TaskPanel({
         ))}
         <li className={styles.addTask}>
           <Plus size={15} aria-hidden="true" />
-          <input
+          <LineInput
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                e.preventDefault()
-                addTask()
-              }
-            }}
+            onChange={setDraft}
+            onEnter={addTask}
             placeholder="Add a task and press Enter"
             aria-label="New task"
           />

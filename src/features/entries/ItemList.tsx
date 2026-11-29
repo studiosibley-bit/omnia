@@ -9,6 +9,7 @@ import { useActions } from '../../state/react'
 import { timeAgo } from '../../ui/format'
 import { MentionTextarea } from '../mentions/MentionTextarea'
 import styles from './ItemList.module.css'
+import { LineInput } from '../../ui/LineInput'
 
 type Variant = 'log' | 'check' | 'quote'
 
@@ -134,15 +135,10 @@ export function ItemList({
     <div className={styles.list}>
       <div className={styles.add}>
         <Plus size={15} aria-hidden="true" />
-        <input
+        <LineInput
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-              e.preventDefault()
-              add()
-            }
-          }}
+          onChange={setDraft}
+          onEnter={add}
           placeholder={placeholder}
           aria-label={placeholder}
         />

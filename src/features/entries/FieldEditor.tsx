@@ -299,6 +299,8 @@ function asString(v: FieldValue): string {
 export function safeUrl(text: string): string | null {
   const t = text.trim()
   if (!t) return null
+  // A bare email address opens the email app.
+  if (/^[^\s@/:]+@[^\s@/]+\.[^\s@/]+$/.test(t)) return `mailto:${t}`
   const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`
   try {
     const url = new URL(withScheme)

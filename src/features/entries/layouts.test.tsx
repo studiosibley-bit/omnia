@@ -57,7 +57,9 @@ describe('page layouts', () => {
     // A fresh profile is calm: empty fields wait as chips.
     await user.click(await screen.findByRole('button', { name: 'Appearance' }))
     await user.keyboard('Weathered and tall')
-    expect(screen.getByRole('heading', { name: 'Appearance' })).toBeInTheDocument()
+    // Every field is a labelled row under one "Details" heading.
+    expect(screen.getByRole('heading', { name: 'Details' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Appearance' })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Sections' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Occupation' })).toBeInTheDocument()
     const map = screen.getByRole('heading', { name: 'Relationships' }).closest('section')!

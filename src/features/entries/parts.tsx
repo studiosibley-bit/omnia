@@ -16,6 +16,7 @@ import {
 import { Link, useNavigate } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
 import { fieldRefs, type Connection } from '../../core/graph'
+import { fieldSuggestions } from '../../core/fieldSuggestions'
 import { mapsWithEntity } from '../../core/maps'
 import { plainText } from '../../core/mentions'
 import { scenesWithEntity } from '../../core/plans'
@@ -234,19 +235,22 @@ export function RevealProvider({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * A group of fields shown one of three ways:
- *  - rows:     label column + value (the standard form)
- *  - facts:    compact fact sheet (label above value, two columns)
- *  - sections: reading sections with a heading per field
+ * A group of fields, always shown the same way (D40): the field's name in a
+ * quiet column on the left, its value on the right, a thin line between rows.
+ * Short facts and long paragraphs look alike, so a page reads as one list.
+ * `title` gives the group a heading in the same style as the page's other
+ * blocks ("Details"). `variant` is kept for callers; it no longer changes the look.
  */
 export function FieldList({
   doc,
   entity,
   fields,
-  variant = 'rows',
+  variant: _variant = 'rows',
   showAdd = false,
   sectionIdPrefix,
+  title,
 }: {
+  title?: string
   doc: SpaceDoc
   entity: Entity
   fields: Field[]
@@ -272,7 +276,13 @@ export function FieldList({
         ),
       )
     } else {
-      const added = perform('Add field', (ctx, d) => addField(d!, entity.id, draft, ctx))
+      // A second "Phone" goes right after the first.
+      const same = entity.fields
+        .map((f) => f.label.toLowerCase())
+        .lastIndexOf(draft.label.toLowerCase())
+      const added = perform('Add field', (ctx, d) =>
+        addField(d!, entity.id, { ...draft, ...(same >= 0 ? { index: same + 1 } : {}) }, ctx),
+      )
       if (added) reveal(added.field.id) // a new field opens, ready to fill in
     }
   }
@@ -299,16 +309,16 @@ export function FieldList({
     setFocusId(id)
   }
 
-  const listClass = {
-    rows: styles.rows,
-    facts: styles.facts,
-    sections: styles.sections,
-  }[variant]
-
+  if (title && shown.length === 0 && hidden.length === 0 && !showAdd) return null
+  const Wrap = title ? 'section' : 'div'
   return (
-    <>
+    <Wrap
+      className={title ? styles.fieldBlock : styles.fieldGroup}
+      {...(title ? { 'aria-label': title } : {})}
+    >
+      {title && <h2 className={styles.fieldBlockHeading}>{title}</h2>}
       {shown.length > 0 && (
-        <div className={listClass}>
+        <div className={styles.rows}>
           {shown.map((field) => {
             const labelId = `label-${field.id}`
             const menu = (
@@ -329,27 +339,14 @@ export function FieldList({
               />
             )
             const editor = <FieldEditor doc={doc} entity={entity} field={field} labelId={labelId} />
-            if (variant === 'sections') {
-              return (
-                <section
-                  key={field.id}
-                  className={styles.section}
-                  id={`field-${field.id}`}
-                  data-section-id={sectionIdPrefix ? `${sectionIdPrefix}-${field.id}` : undefined}
-                >
-                  <h2 className={styles.sectionHeading}>
-                    <span id={labelId}>{field.label}</span>
-                    {menu}
-                  </h2>
-                  {editor}
-                </section>
-              )
-            }
             return (
               <div
                 key={field.id}
                 id={`field-${field.id}`}
-                className={variant === 'facts' ? styles.fact : styles.row}
+                className={styles.row}
+                data-section-id={
+                  sectionIdPrefix && isSection(field) ? `${sectionIdPrefix}-${field.id}` : undefined
+                }
               >
                 <div className={styles.fieldLabel}>
                   <span id={labelId}>{field.label}</span>
@@ -383,9 +380,11 @@ export function FieldList({
         open={dialog !== null}
         onOpenChange={(o) => !o && setDialog(null)}
         initial={dialog?.mode === 'edit' ? dialog.initial : undefined}
+        suggestions={fieldSuggestions(doc.entityTypes[entity.typeId]?.presetKey)}
+        typeName={doc.entityTypes[entity.typeId]?.pluralName}
         onSave={save}
       />
-    </>
+    </Wrap>
   )
 }
 

@@ -5,40 +5,13 @@ import { applyPatches, liveEntities, type SpaceDoc } from '../../core/doc'
 import { linkKinds } from '../../core/graph'
 import type { Entity, ID } from '../../core/model/types'
 import { addLink, createEntity } from '../../core/ops'
+import { isMutualKind, PERSON_ROLES, RELATION_SUGGESTIONS, roleToLink } from '../../core/relations'
 import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
 import { EntityIcon } from '../../ui/icons'
 import { matchScore } from './match'
 import styles from './AddRelationship.module.css'
-
-/** Relationships that read the same from both sides ("Ilse is Maren's sister", and vice versa). */
-const MUTUAL = [
-  'friend',
-  'sibling',
-  'partner',
-  'spouse',
-  'rival',
-  'enemy',
-  'ally',
-  'family',
-  'cousin',
-]
-const SUGGESTED = [
-  'friend',
-  'family',
-  'sibling',
-  'parent of',
-  'child of',
-  'partner',
-  'rival',
-  'enemy',
-  'ally',
-  'mentor of',
-  'member of',
-  'leader of',
-  'works for',
-]
 
 /**
  * Add a relationship in one step: who, then how. Mutual kinds are stored as
@@ -63,9 +36,12 @@ export function AddRelationship({ doc, entity }: { doc: SpaceDoc; entity: Entity
       .map((x) => x.e)
   }, [doc, entity.id, search])
 
-  const usedKinds = linkKinds(doc)
-  const kinds = [...new Set([...usedKinds, ...SUGGESTED])].slice(0, 14)
   const ownType = doc.entityTypes[entity.typeId]
+  /** People say who someone *is* to them: "Ben is Ana's doctor". */
+  const personal = ownType?.presetKey === 'person'
+  const kinds = personal
+    ? PERSON_ROLES
+    : [...new Set([...RELATION_SUGGESTIONS.story, ...linkKinds(doc)])].slice(0, 18)
 
   function reset() {
     setSearch('')
@@ -76,7 +52,8 @@ export function AddRelationship({ doc, entity }: { doc: SpaceDoc; entity: Entity
   function save() {
     const k = kind.trim()
     if (!target || !k) return
-    const mutual = MUTUAL.includes(k.toLowerCase())
+    const mutual = isMutualKind(k)
+    const asRole = personal ? roleToLink(k) : null
     perform(`Add relationship: ${k}`, (ctx, d) => {
       let doc2 = d!
       const patches = []
@@ -88,7 +65,10 @@ export function AddRelationship({ doc, entity }: { doc: SpaceDoc; entity: Entity
         doc2 = applyPatches(doc2, made.patches)
         toId = made.entity.id
       }
-      const link = addLink(doc2, { fromId: entity.id, toId, kind: k, directed: !mutual }, ctx)
+      const link = asRole
+        ? // "Ben is Ana's doctor" → Ben — doctor of → Ana
+          addLink(doc2, { fromId: toId, toId: entity.id, ...asRole }, ctx)
+        : addLink(doc2, { fromId: entity.id, toId, kind: k, directed: !mutual }, ctx)
       return [...patches, ...link.patches]
     })
     setOpen(false)
@@ -171,25 +151,38 @@ export function AddRelationship({ doc, entity }: { doc: SpaceDoc; entity: Entity
           </div>
         ) : (
           <div className={styles.step}>
-            <p className={styles.sentence}>
-              <strong>{name}</strong>
-              <span className={styles.dot} aria-hidden="true">
-                ·
-              </span>
-              <em>{kind.trim() || 'how are they related?'}</em>
-              <span className={styles.dot} aria-hidden="true">
-                ·
-              </span>
-              <button type="button" className={styles.change} onClick={() => setTarget(null)}>
-                {target.title}
-              </button>
-            </p>
+            {personal ? (
+              <p className={styles.sentence}>
+                <button type="button" className={styles.change} onClick={() => setTarget(null)}>
+                  {target.title}
+                </button>{' '}
+                is <strong>{name}</strong>’s <em>{kind.trim() || '…'}</em>
+              </p>
+            ) : (
+              <p className={styles.sentence}>
+                <strong>{name}</strong>
+                <span className={styles.dot} aria-hidden="true">
+                  ·
+                </span>
+                <em>{kind.trim() || 'how are they related?'}</em>
+                <span className={styles.dot} aria-hidden="true">
+                  ·
+                </span>
+                <button type="button" className={styles.change} onClick={() => setTarget(null)}>
+                  {target.title}
+                </button>
+              </p>
+            )}
             <input
               ref={kindInput}
               className={styles.kindInput}
               value={kind}
               onChange={(e) => setKind(e.target.value)}
-              placeholder="How are they related? e.g. sister, rival, mentor of"
+              placeholder={
+                personal
+                  ? `What are they to ${name}? e.g. sister, doctor, coworker`
+                  : 'How are they related? e.g. sister, rival, mentor of'
+              }
               aria-label="Relationship"
               autoFocus
             />

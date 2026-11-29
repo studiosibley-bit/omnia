@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { ancestors, fieldByKey, referrersByKey } from '../../../core/fields'
 import { createLinkedEntity, updateEntity } from '../../../core/ops'
-import { ImageSlot, TintedCover } from '../../../ui/ImageSlot'
+import { ImageSlot } from '../../../ui/ImageSlot'
 import { useActions } from '../../../state/react'
 import {
   AboutCard,
@@ -51,8 +51,9 @@ export function PlaceLayout(props: EntryProps) {
 
   return (
     <>
+      {/* The title banner; a picture, if added, sits faded behind it. */}
       <ImageSlot
-        className={styles.placeCover}
+        className={styles.placeHero}
         spaceId={doc.space.id}
         imageId={entity.imageIds[0]}
         label={`picture of ${entity.title || 'this place'}`}
@@ -62,30 +63,36 @@ export function PlaceLayout(props: EntryProps) {
             updateEntity(d!, entity.id, { imageIds: id ? [id] : [] }, ctx),
           )
         }
-        placeholder={<TintedCover color={type?.color ?? 'green'} />}
-      />
-      <header className={styles.placeHero}>
-        {chain.length > 0 && (
-          <nav aria-label="Located in" className={styles.placeChain}>
-            {chain.map((place, i) => (
-              <Fragment key={place.id}>
-                {i > 0 && <span aria-hidden="true">›</span>}
-                <EntryLink doc={doc} entity={place} className={styles.chainLink} />
-              </Fragment>
-            ))}
-            <span aria-hidden="true">›</span>
-          </nav>
-        )}
-        <Eyebrow type={type} />
-        <TitleEditor {...props} />
-        <SummaryEditor {...props} placeholder="What is this place like, in a line?" />
-      </header>
+        placeholder={null}
+      >
+        <header>
+          {chain.length > 0 && (
+            <nav aria-label="Located in" className={styles.placeChain}>
+              {chain.map((place, i) => (
+                <Fragment key={place.id}>
+                  {i > 0 && <span aria-hidden="true">›</span>}
+                  <EntryLink doc={doc} entity={place} className={styles.chainLink} />
+                </Fragment>
+              ))}
+              <span aria-hidden="true">›</span>
+            </nav>
+          )}
+          <Eyebrow type={type} />
+          <TitleEditor {...props} />
+          <SummaryEditor {...props} placeholder="What is this place like, in a line?" />
+        </header>
+      </ImageSlot>
 
       <div className={styles.twoCol}>
         <div className={`${styles.main} ${styles.sheet}`}>
           <TagsEditor entity={entity} />
-          <FieldList doc={doc} entity={entity} fields={facts} variant="facts" />
-          <FieldList doc={doc} entity={entity} fields={sections} variant="sections" showAdd />
+          <FieldList
+            doc={doc}
+            entity={entity}
+            fields={[...facts, ...sections]}
+            title="Details"
+            showAdd
+          />
         </div>
         <aside className={styles.aside}>
           <Card title={`Within ${entity.title || 'this place'}`}>

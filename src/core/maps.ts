@@ -389,28 +389,9 @@ export function removeNodes(doc: SpaceDoc, ids: readonly ID[], ctx: OpContext): 
 /* Lines                                                               */
 /* ------------------------------------------------------------------ */
 
-const MUTUAL = new Set([
-  'friend',
-  'friends',
-  'sibling',
-  'siblings',
-  'partner',
-  'spouse',
-  'rival',
-  'rivals',
-  'enemy',
-  'enemies',
-  'ally',
-  'allies',
-  'family',
-  'cousin',
-  'related to',
-])
-
-/** Relationships that read the same from both sides. */
-export function isMutualKind(kind: string): boolean {
-  return MUTUAL.has(kind.trim().toLowerCase())
-}
+/** Relationships that read the same from both sides (see relations.ts). */
+export { isMutualKind } from './relations'
+import { isMutualKind } from './relations'
 
 function linkBetween(doc: SpaceDoc, a: ID, b: ID): Link | undefined {
   return Object.values(doc.links).find(

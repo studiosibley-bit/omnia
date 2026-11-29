@@ -418,3 +418,54 @@ Source, Topic.
 - The space's name on its **Overview** is edited in place: click it, type, Enter or click away to
   save, Escape to cancel. An empty name is never saved.
 - The space's **⋯ menu** in the sidebar has **Rename…** too (the same dialog as the library card).
+
+### D37 — Fields you'd actually add; people connected the way you'd say it (2026-11-29)
+
+- **"Add a field" offers ready-made fields for the kind of entry** — for People: Phone, Email,
+  Birthday, Job, Address, Website, How we met, Likes, Notes; Characters, Locations, Projects… each
+  have their own — one click each, already the right kind (a Birthday is a date, an Email opens the
+  email app). **"Something else"** names your own and picks from just four: Words, Paragraph,
+  Date, Link. The technical kinds (Choice, List, Checkbox, Number, Entry link) are no longer offered;
+  existing fields of those kinds keep working.
+- **People get "People in their life"** instead of the radial map: grouped Family / Friends / Work /
+  Other, each saying what the other person _is_ to this one. Adding someone is phrased the natural
+  way — "**Dr Patel** is **Ana**’s **doctor**" — with roles to tap (parent, child, sibling,
+  partner, spouse, grandparent, cousin, friend, neighbour, coworker, boss, employee, teacher,
+  student, doctor, client) or any word you type.
+- Each link reads right from both sides: stored once ("Dr Patel — doctor of → Ana"), shown as
+  "doctor" on Ana's page and "patient" on Dr Patel's. Mutual roles (sibling, friend, coworker…)
+  read the same both ways. Words we don't know the reverse of still read correctly ("pastor";
+  "Ben is their pastor").
+- Story characters keep the story relationship words and the relationship map.
+
+### D38 — Any field can be added more than once (2026-11-29)
+
+- A person can have two phone numbers (or two of any field). "Add a field" always offers the full
+  list, exactly as named — including fields the entry already has (people know they have one). The
+  new one goes right after the last of the same name.
+- This is the shared field list, so it applies on every kind of entry across the app.
+
+### D39 — Add boxes wrap long text (2026-11-29)
+
+- Boxes where you type a sentence and press Enter — Conversations, Ask next time, quotes, quick-add
+  on lists, a project's "Add a task", "+ Scene" on the board, your own Lore question — now wrap
+  onto the next line and grow, so everything you typed stays readable. Enter still adds; the text
+  never holds line breaks. One shared component (`LineInput`) does this everywhere.
+
+### D40 — One look for fields (2026-11-29)
+
+- Entry pages mixed three field styles (small grey capitals in two columns, big bold headings per
+  long field, and labelled rows). Now there's one: **the field's name in a quiet grey column on
+  the left, its value on the right, a thin line between rows** — short facts and long paragraphs
+  alike, every value the same size.
+- On people, characters, groups and places the fields form one **Details** block, with the same
+  heading and divider as the page's other blocks (Conversations, Ask next time…), so a page reads
+  as a few clearly separated blocks. Empty fields still wait as "+ Name" chips under it.
+- The section links on the left (Overview, How we met…) still jump to each long field.
+
+### D41 — A place's picture lives behind its title banner (2026-11-29)
+
+- Place pages no longer have a separate (often empty) picture box above the title. The title
+  banner is the picture slot: hover it for "Add image" (or drop a picture on it); a picture shows
+  faded behind the banner, darker on the text side so the title stays readable. Without one, the
+  banner keeps its tinted look. Same idea as a space's Overview banner.

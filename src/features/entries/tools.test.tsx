@@ -74,6 +74,47 @@ describe('Person: conversation log and follow-ups', () => {
   })
 })
 
+describe('Person: the people in their life', () => {
+  it('connects people as family, friends or work — each side reads it right', async () => {
+    const { make, open, user } = await setup('planning')
+    const ana = make('person', 'Ana')
+    make('person', 'Ben')
+    open(ana.id)
+    const panel = (await screen.findByRole('heading', { name: 'People in their life' })).closest(
+      'section',
+    )!
+    await user.click(within(panel).getByRole('button', { name: /Add/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Add a relationship' })
+    await user.click(within(dialog).getByRole('option', { name: /Ben/ }))
+    // People words, not story words — said the natural way round.
+    expect(within(dialog).getByRole('button', { name: 'coworker' })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'enemy' })).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'doctor' }))
+    expect(within(dialog).getByText(/is/).textContent).toMatch(/Ben\s*is Ana’s doctor/)
+    await user.click(within(dialog).getByRole('button', { name: 'Add relationship' }))
+
+    // On Ana's page Ben is her doctor (under Work)…
+    expect(await within(panel).findByRole('heading', { name: 'Work' })).toBeInTheDocument()
+    const row = within(panel).getByRole('link', { name: /Ben/ }).closest('li')!
+    expect(within(row).getByText('doctor')).toBeInTheDocument()
+  })
+
+  it('reads right from the other person’s page too', async () => {
+    const { make, open, s } = await setup('planning')
+    const ana = make('person', 'Ana')
+    const ben = make('person', 'Ben')
+    s().perform('Link', (ctx, d) =>
+      addLink(d!, { fromId: ben.id, toId: ana.id, kind: 'parent of' }, ctx),
+    )
+    open(ben.id)
+    const panel = (await screen.findByRole('heading', { name: 'People in their life' })).closest(
+      'section',
+    )!
+    const row = within(panel).getByRole('link', { name: /Ana/ }).closest('li')!
+    expect(within(row).getByText('child')).toBeInTheDocument()
+  })
+})
+
 describe('Group roster', () => {
   it('adds members with a role; membership shows from both sides', async () => {
     const { s, make, open, user } = await setup('story')

@@ -20,6 +20,7 @@ import {
   type EntryProps,
 } from '../parts'
 import styles from './layouts.module.css'
+import { LineInput } from '../../../ui/LineInput'
 
 const KIND_DEF = {
   key: 'loreKind' as const,
@@ -221,15 +222,13 @@ export function LoreLayout(props: EntryProps) {
                 )}
                 <li className={styles.ownQuestion}>
                   <Plus size={14} aria-hidden="true" />
-                  <input
+                  <LineInput
                     value={ownQuestion}
-                    onChange={(e) => setOwnQuestion(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.nativeEvent.isComposing && ownQuestion.trim()) {
-                        e.preventDefault()
-                        answer(ownQuestion.trim())
-                        setOwnQuestion('')
-                      }
+                    onChange={setOwnQuestion}
+                    onEnter={() => {
+                      if (!ownQuestion.trim()) return
+                      answer(ownQuestion.trim())
+                      setOwnQuestion('')
                     }}
                     placeholder="Ask your own question and press Enter"
                     aria-label="Ask your own question"

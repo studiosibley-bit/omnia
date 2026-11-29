@@ -21,7 +21,7 @@
 
 .quickAdd {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
@@ -33,7 +33,12 @@
   color: var(--color-accent);
 }
 
-.quickAdd input {
+.quickAdd > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.quickAdd textarea {
   flex: 1;
   min-width: 0;
   border: 0;
@@ -41,11 +46,11 @@
   font-size: var(--text-sm);
 }
 
-.quickAdd input:focus {
+.quickAdd textarea:focus {
   outline: none;
 }
 
-.quickAdd input::placeholder {
+.quickAdd textarea::placeholder {
   color: var(--color-text-faint);
 }
 

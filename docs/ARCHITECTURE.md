@@ -139,6 +139,12 @@ printing/exporting the outline.
 Story and world timelines with custom calendars; events placed and dragged in time; a whole-space
 relationship web.
 
+### After Stage 4 — consistency pass (requested 2026-11-29)
+
+Before Stages 5–6, go through every screen and make the same things work the same way everywhere:
+adding (fields, entries, cards, scenes), renaming, removing with undo, menus, empty states,
+pickers and wording. Collect the differences first, agree the rules, then apply them.
+
 ### Stage 5 — storyboards
 
 Per-scene shot boards: frames, shot type, camera, movement, mood, notes; contact-sheet view.

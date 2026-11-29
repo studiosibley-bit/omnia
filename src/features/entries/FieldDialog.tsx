@@ -12,38 +12,26 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { SIMPLE_KINDS, type FieldSuggestion } from '../../core/fieldSuggestions'
 import type { FieldKind } from '../../core/model/types'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
+import { Segmented } from '../../ui/Segmented'
 import { TextArea, TextField } from '../../ui/TextField'
 import styles from './FieldDialog.module.css'
 
-export const FIELD_KIND_INFO: Record<FieldKind, { label: string; hint: string; icon: LucideIcon }> =
-  {
-    text: { label: 'Short text', hint: 'A name, a phrase, a number with units', icon: Type },
-    longText: { label: 'Long text', hint: 'Paragraphs of description or notes', icon: AlignLeft },
-    number: { label: 'Number', hint: 'Age, population, height…', icon: Hash },
-    date: { label: 'Date', hint: 'Real or fictional — written your way', icon: CalendarDays },
-    select: { label: 'Choice', hint: 'Pick one from a list you define', icon: CircleDot },
-    tags: { label: 'List', hint: 'Several short values, like tags', icon: Tags },
-    checkbox: { label: 'Checkbox', hint: 'Yes or no', icon: SquareCheck },
-    url: { label: 'Web link', hint: 'A website or email address', icon: Link2 },
-    entityRef: { label: 'Entry link', hint: 'Point to other entries in this space', icon: Share2 },
-    outline: { label: 'Bullets', hint: 'Nested bullet points, like Workflowy', icon: ListTree },
-  }
-
-const KIND_ORDER: FieldKind[] = [
-  'text',
-  'longText',
-  'number',
-  'date',
-  'select',
-  'tags',
-  'checkbox',
-  'url',
-  'entityRef',
-  'outline',
-]
+const KIND_ICON: Record<FieldKind, LucideIcon> = {
+  text: Type,
+  longText: AlignLeft,
+  number: Hash,
+  date: CalendarDays,
+  select: CircleDot,
+  tags: Tags,
+  checkbox: SquareCheck,
+  url: Link2,
+  entityRef: Share2,
+  outline: ListTree,
+}
 
 export interface FieldDraft {
   label: string
@@ -51,17 +39,26 @@ export interface FieldDraft {
   options?: string[]
 }
 
-/** Add a field, or edit an existing field's name and choices. */
+/**
+ * Add a field — pick a ready-made one that suits this kind of entry, or name
+ * your own (D37). Editing renames a field (and its choices, for choice fields).
+ */
 export function FieldDialog({
   open,
   onOpenChange,
   initial,
+  suggestions = [],
+  typeName,
   onSave,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   /** Present when editing; the kind can't change after creation. */
   initial?: FieldDraft
+  /** Ready-made fields for this kind of entry (adding only) — always all of them. */
+  suggestions?: FieldSuggestion[]
+  /** e.g. "People", for the heading over the suggestions. */
+  typeName?: string
   onSave: (draft: FieldDraft) => void
 }) {
   const editing = initial !== undefined
@@ -76,17 +73,23 @@ export function FieldDialog({
     setOptions((initial?.options ?? []).join('\n'))
   }, [open, initial])
 
+  function save(draft: FieldDraft) {
+    onSave(draft)
+    onOpenChange(false)
+  }
+
   function submit() {
+    const name = label.trim()
+    if (!editing && !name) return
     const opts = options
       .split('\n')
       .map((o) => o.trim())
       .filter((o, i, all) => o && all.indexOf(o) === i)
-    onSave({
-      label: label.trim() || FIELD_KIND_INFO[kind].label,
+    save({
+      label: name || initial?.label || 'New field',
       kind,
       ...(kind === 'select' ? { options: opts } : {}),
     })
-    onOpenChange(false)
   }
 
   return (
@@ -101,50 +104,57 @@ export function FieldDialog({
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button variant="primary" type="submit">
+          <Button variant="primary" type="submit" disabled={!editing && !label.trim()}>
             {editing ? 'Save' : 'Add field'}
           </Button>
         </>
       }
     >
-      <TextField
-        label="Field name"
-        value={label}
-        onChange={(e) => setLabel(e.target.value)}
-        placeholder={FIELD_KIND_INFO[kind].label}
-        autoFocus
-        onFocus={(e) => e.currentTarget.select()}
-        maxLength={80}
-      />
-
-      {!editing && (
-        <fieldset className={styles.kinds}>
-          <legend className={styles.legend}>Kind</legend>
-          {KIND_ORDER.map((k) => {
-            const info = FIELD_KIND_INFO[k]
-            const Icon = info.icon
-            return (
-              <label key={k} className={styles.kind} data-selected={k === kind}>
-                <input
-                  type="radio"
-                  name="field-kind"
-                  value={k}
-                  checked={k === kind}
-                  onChange={() => setKind(k)}
-                  className="visually-hidden"
-                />
-                <Icon size={16} aria-hidden="true" />
-                <span className={styles.kindText}>
-                  <span className={styles.kindLabel}>{info.label}</span>
-                  <span className={styles.kindHint}>{info.hint}</span>
-                </span>
-              </label>
-            )
-          })}
-        </fieldset>
+      {!editing && suggestions.length > 0 && (
+        <section aria-label="Suggested fields">
+          <h3 className={styles.legend}>{typeName ? `Useful for ${typeName}` : 'Suggested'}</h3>
+          <div className={styles.suggestions}>
+            {suggestions.map((s) => {
+              const Icon = KIND_ICON[s.kind]
+              return (
+                <button
+                  key={s.label}
+                  type="button"
+                  className={styles.suggestion}
+                  onClick={() => save({ label: s.label, kind: s.kind })}
+                >
+                  <Icon size={15} aria-hidden="true" />
+                  <span className={styles.kindText}>
+                    <span className={styles.kindLabel}>{s.label}</span>
+                    <span className={styles.kindHint}>{s.hint}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </section>
       )}
 
-      {kind === 'select' && (
+      {!editing && <h3 className={styles.legend}>Something else</h3>}
+      <TextField
+        label={editing ? 'Field name' : 'Name'}
+        value={label}
+        onChange={(e) => setLabel(e.target.value)}
+        placeholder={editing ? undefined : 'e.g. Favourite food'}
+        autoFocus={editing}
+        onFocus={(e) => editing && e.currentTarget.select()}
+        maxLength={80}
+      />
+      {!editing && (
+        <Segmented
+          label="What it holds"
+          options={SIMPLE_KINDS.map((k) => ({ value: k.kind, label: k.label }))}
+          value={SIMPLE_KINDS.some((k) => k.kind === kind) ? kind : 'text'}
+          onChange={setKind}
+        />
+      )}
+
+      {editing && kind === 'select' && (
         <TextArea
           label="Choices"
           hint="One per line."

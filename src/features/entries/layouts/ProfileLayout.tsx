@@ -1,5 +1,13 @@
 import { useNavigate } from 'react-router'
-import { updateEntity } from '../../../core/ops'
+import { removeLink, updateEntity } from '../../../core/ops'
+import {
+  GROUP_LABELS,
+  relationGroup,
+  roleOfOther,
+  type RelationGroup,
+} from '../../../core/relations'
+import { toast } from '../../../ui/toast'
+import { X } from 'lucide-react'
 import { useActions } from '../../../state/react'
 import { ImageSlot, StoredImage, TintedCover } from '../../../ui/ImageSlot'
 import { fieldByKey } from '../../../core/fields'
@@ -125,25 +133,28 @@ export function ProfileLayout(props: EntryProps) {
           </>
         )}
         {isGroup && <Roster doc={doc} group={entity} />}
-        <FieldList doc={doc} entity={entity} fields={facts} variant="facts" />
         <FieldList
           doc={doc}
           entity={entity}
-          fields={sections}
-          variant="sections"
+          fields={[...facts, ...sections]}
+          title="Details"
           sectionIdPrefix={sectionPrefix}
           showAdd
         />
       </div>
 
       <aside className={styles.profileRight}>
-        <RelationshipMap
-          doc={doc}
-          entity={entity}
-          connections={connections}
-          center={entity.title}
-          centerImage={entity.imageIds[0]}
-        />
+        {isPerson ? (
+          <PeopleCard doc={doc} entity={entity} connections={connections} />
+        ) : (
+          <RelationshipMap
+            doc={doc}
+            entity={entity}
+            connections={connections}
+            center={entity.title}
+            centerImage={entity.imageIds[0]}
+          />
+        )}
         {isCharacter && <InEvents doc={doc} entity={entity} />}
         <ScenesCard doc={doc} entity={entity} />
         {props.mentions.length > 0 && (
@@ -154,6 +165,82 @@ export function ProfileLayout(props: EntryProps) {
         <AboutCard doc={doc} entity={entity} type={type} />
       </aside>
     </div>
+  )
+}
+
+const GROUP_ORDER: RelationGroup[] = ['family', 'friends', 'work', 'other']
+
+/**
+ * A person's people (D37): family, friends and work, each saying what they are
+ * to this person — Ben is Ana's "parent", Ana is Ben's "child".
+ */
+function PeopleCard({
+  doc,
+  entity,
+  connections,
+}: {
+  doc: SpaceDoc
+  entity: Entity
+  connections: Connection[]
+}) {
+  const { perform, undo } = useActions()
+  const add = <AddRelationship doc={doc} entity={entity} />
+  if (connections.length === 0) {
+    return (
+      <Card title="People in their life" action={add}>
+        <p className={styles.muted}>
+          Connect family, friends and people from work — use “Add”. They’ll show here, and this
+          person shows on theirs.
+        </p>
+      </Card>
+    )
+  }
+  const groups = GROUP_ORDER.map((g) => ({
+    group: g,
+    items: connections.filter((c) => relationGroup(c.link.kind) === g),
+  })).filter((g) => g.items.length > 0)
+  return (
+    <Card title="People in their life" action={add}>
+      {groups.map(({ group, items }) => (
+        <div key={group} className={styles.peopleGroup}>
+          {groups.length > 1 || group !== 'other' ? (
+            <h3 className={styles.peopleHeading}>{GROUP_LABELS[group]}</h3>
+          ) : null}
+          <ul className={styles.peopleList}>
+            {items.map(({ link, other, direction }) => (
+              <li key={link.id} className={styles.personRow}>
+                <span className={styles.personAvatar} aria-hidden="true">
+                  <StoredImage
+                    id={other.imageIds[0]}
+                    alt=""
+                    fallback={<>{initials(other.title)}</>}
+                  />
+                </span>
+                <EntryLink doc={doc} entity={other} className={styles.personName} />
+                <span className={styles.personRole}>
+                  {roleOfOther(link.kind, direction, entity.title)}
+                </span>
+                {!link.fieldId && (
+                  <button
+                    type="button"
+                    className={styles.personRemove}
+                    aria-label={`Remove ${other.title} (${link.kind})`}
+                    onClick={() => {
+                      perform('Remove relationship', (_ctx, d) => removeLink(d!, link.id))
+                      toast(`Removed ${other.title || 'them'}`, {
+                        action: { label: 'Undo', run: () => undo() },
+                      })
+                    }}
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </Card>
   )
 }
 

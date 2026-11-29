@@ -28,6 +28,7 @@ import { displayValue, initials } from '../display'
 import { DoneToggle } from '../layouts/ChecklistLayout'
 import { entryPath } from '../parts'
 import styles from './views.module.css'
+import { LineInput } from '../../../ui/LineInput'
 
 export interface ViewProps {
   doc: SpaceDoc
@@ -67,18 +68,16 @@ export function QuickAdd({
   return (
     <div className={styles.quickAdd}>
       <Plus size={15} aria-hidden="true" />
-      <input
+      <LineInput
         value={draft}
         placeholder={placeholder}
         aria-label={placeholder}
         autoFocus={autoFocus}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.nativeEvent.isComposing && draft.trim()) {
-            e.preventDefault()
-            onAdd(draft.trim())
-            setDraft('')
-          }
+        onChange={setDraft}
+        onEnter={() => {
+          if (!draft.trim()) return
+          onAdd(draft.trim())
+          setDraft('')
         }}
       />
     </div>

@@ -38,7 +38,7 @@ export const AutoTextarea = forwardRef<HTMLTextAreaElement, Props>(function Auto
         onChange(singleLine ? e.target.value.replace(/[\r\n]+/g, ' ') : e.target.value)
       }
       onKeyDown={(e) => {
-        if (singleLine && e.key === 'Enter') {
+        if (singleLine && e.key === 'Enter' && !e.nativeEvent.isComposing) {
           e.preventDefault()
           onEnter?.()
         }
