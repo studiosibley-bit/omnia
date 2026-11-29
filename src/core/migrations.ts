@@ -142,7 +142,7 @@ export function consolidateV5(
             ...e,
             typeId: lore.id,
             fields: hasKind ? e.fields : [kindField, ...e.fields],
-            updatedAt: at,
+            // Keep the real edit time: an upgrade isn't an edit.
           })
         }
         changedTypes.set(old.id, { ...old, deletedAt: at, updatedAt: at })
@@ -152,6 +152,10 @@ export function consolidateV5(
     const org = types.find((t) => live(t) && t.presetKey === 'organization')
     if (org && org.name === 'Organization') {
       changedTypes.set(org.id, { ...org, name: 'Group', pluralName: 'Groups', updatedAt: at })
+    }
+    const notes = types.find((t) => live(t) && t.presetKey === 'note')
+    if (notes && notes.pluralName === 'Notes & Research') {
+      changedTypes.set(notes.id, { ...notes, pluralName: 'Notes', updatedAt: at })
     }
   }
 

@@ -16,6 +16,7 @@ import {
   SummaryEditor,
   TagsEditor,
   TitleEditor,
+  isEmptyField,
   type EntryProps,
 } from '../parts'
 import styles from './layouts.module.css'
@@ -47,10 +48,30 @@ export function LoreLayout(props: EntryProps) {
     typeof kindField?.value === 'string' && kindField.value ? kindField.value : undefined
   ) as LoreKind | undefined
   const rules = fieldByKey(entity, 'body')
-  const answers = entity.fields.filter((f) => f.key !== 'loreKind' && f.key !== 'body')
-  const answered = new Set(answers.map((f) => f.label.toLowerCase()))
-  const open = kind ? LORE_PROMPTS[kind].filter((p) => !answered.has(p.label.toLowerCase())) : []
+  // Only real answers show as cards. An empty answer field (e.g. carried over
+  // from an older version) waits in the questions list like any other question,
+  // until you open it.
+  const [revealed, setRevealed] = useState<ReadonlySet<string>>(() => new Set())
+  const others = entity.fields.filter((f) => f.key !== 'loreKind' && f.key !== 'body')
+  const answers = others.filter((f) => revealed.has(f.id) || !isEmptyField(doc, entity, f))
+  const emptyFields = others.filter((f) => !answers.includes(f))
+  const present = new Set(others.map((f) => f.label.toLowerCase()))
+  const open: Array<{ key: string; question: string; start: () => void }> = [
+    ...emptyFields.map((f) => ({
+      key: f.id,
+      question: promptFor(kind, f.label)?.question ?? f.label,
+      start: () => reveal(f.id),
+    })),
+    ...(kind ? LORE_PROMPTS[kind] : [])
+      .filter((p) => !present.has(p.label.toLowerCase()))
+      .map((p) => ({ key: p.label, question: p.question, start: () => answer(p.label) })),
+  ]
   const visibleOpen = showAll ? open : open.slice(0, SHOW_QUESTIONS)
+
+  function reveal(id: string) {
+    setRevealed((r) => new Set(r).add(id))
+    setFocusId(id)
+  }
 
   // Put the cursor in an answer that was just started.
   useEffect(() => {
@@ -69,7 +90,7 @@ export function LoreLayout(props: EntryProps) {
     const r = perform('Answer a question', (ctx, d) =>
       addField(d!, entity.id, { label, kind: 'longText' }, ctx),
     )
-    if (r) setFocusId(r.field.id)
+    if (r) reveal(r.field.id)
   }
 
   function removeAnswer(field: Field) {
@@ -180,12 +201,8 @@ export function LoreLayout(props: EntryProps) {
               </h2>
               <ul className={styles.questionList}>
                 {visibleOpen.map((p) => (
-                  <li key={p.label}>
-                    <button
-                      type="button"
-                      className={styles.question}
-                      onClick={() => answer(p.label)}
-                    >
+                  <li key={p.key}>
+                    <button type="button" className={styles.question} onClick={p.start}>
                       <Plus size={14} aria-hidden="true" />
                       {p.question}
                     </button>

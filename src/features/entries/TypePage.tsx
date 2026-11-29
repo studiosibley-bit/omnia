@@ -78,6 +78,9 @@ export function TypePage() {
   // Checklist and Board have their own inline "add" rows.
   const inlineAdd = view === 'checklist' || view === 'board'
   const name = type.name.toLowerCase()
+  // "Lore" is the same singular and plural: say "entries", "Add lore".
+  const uncountable = type.name === type.pluralName
+  const aName = uncountable ? name : `a ${name}`
   const quickAdd = (title: string) =>
     perform(`New ${name}`, (ctx, d) => createEntity(d!, { typeId: type.id, title }, ctx))
 
@@ -90,7 +93,9 @@ export function TypePage() {
         <div className={styles.heading}>
           <h1 className={styles.title}>{type.pluralName}</h1>
           <p className={styles.meta}>
-            {plural(entries.length, type.name.toLowerCase(), type.pluralName.toLowerCase())}
+            {uncountable
+              ? plural(entries.length, 'entry', 'entries')
+              : plural(entries.length, type.name.toLowerCase(), type.pluralName.toLowerCase())}
           </p>
         </div>
         <div className={styles.actions}>
@@ -121,14 +126,20 @@ export function TypePage() {
           <h2>No {type.pluralName.toLowerCase()} yet</h2>
           <p>Type a name and press Enter — you can fill in the details whenever you like.</p>
           <div className={styles.emptyAdd}>
-            <QuickAdd placeholder={`Name your first ${name}…`} onAdd={quickAdd} autoFocus />
+            <QuickAdd
+              placeholder={
+                uncountable ? `Name your first ${name} entry…` : `Name your first ${name}…`
+              }
+              onAdd={quickAdd}
+              autoFocus
+            />
           </div>
         </div>
       ) : (
         <>
           {!inlineAdd && (
             <div className={styles.addRow}>
-              <QuickAdd placeholder={`Add a ${name} — type a name, press Enter`} onAdd={quickAdd} />
+              <QuickAdd placeholder={`Add ${aName} — type a name, press Enter`} onAdd={quickAdd} />
             </div>
           )}
           {visible.length === 0 && query ? (

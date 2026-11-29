@@ -4,13 +4,15 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { routes } from '../../app/App'
 import { fieldByKey } from '../../core/fields'
-import { createEntity, createSpace } from '../../core/ops'
+import { addField, createEntity, createSpace, setFieldByKey } from '../../core/ops'
 import { typeByKey } from '../../core/testing'
 import { WorkspaceProvider } from '../../state/react'
 import { createWorkspaceStore } from '../../state/workspace'
 import { createMemoryAdapter } from '../../storage/memory'
 
-async function openLore() {
+async function openLore(
+  prepare?: (s: ReturnType<typeof createWorkspaceStore>['getState'], id: string) => void,
+) {
   const store = createWorkspaceStore({ adapter: createMemoryAdapter(), saveDelay: 10_000 })
   await store.getState().init()
   const { space } = store
@@ -21,6 +23,7 @@ async function openLore() {
   const { entity } = s().perform('New', (ctx, d) =>
     createEntity(d!, { typeId: typeByKey(d!, 'lore').id, title: 'The Tidefolk' }, ctx),
   )!
+  prepare?.(s, entity.id)
   render(
     <WorkspaceProvider store={store}>
       <RouterProvider
@@ -81,5 +84,29 @@ describe('Lore: guided questions', () => {
       '1.1',
       '2',
     ])
+  })
+
+  it('keeps empty answers out of sight until you open them', async () => {
+    const { user } = await openLore((s, id) => {
+      s().perform('Kind', (ctx, d) =>
+        setFieldByKey(
+          d!,
+          id,
+          { key: 'loreKind', label: 'Kind', kind: 'select' },
+          'Magic or technology',
+          ctx,
+        ),
+      )
+      // An empty field carried over from an older version.
+      s().perform('Old field', (ctx, d) =>
+        addField(d!, id, { label: 'Costs & limits', kind: 'longText' }, ctx),
+      )
+    })
+    expect(
+      await screen.findByRole('heading', { name: 'Start with a question' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Costs & limits' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Costs & limits' }))
+    expect(screen.getByRole('textbox', { name: 'Costs & limits' })).toHaveFocus()
   })
 })
