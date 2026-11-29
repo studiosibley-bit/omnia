@@ -3,6 +3,8 @@ import { DesignSystem } from '../features/specimen/DesignSystem'
 import { LibraryPage } from '../features/library/LibraryPage'
 import { SpaceHome } from '../features/space/SpaceHome'
 import { SpaceLayout } from '../features/space/SpaceLayout'
+import { TrashPage } from '../features/space/TrashPage'
+import { StoryPage } from '../features/space/StoryPage'
 import { EntryPage } from '../features/entries/EntryPage'
 import { TypePage } from '../features/entries/TypePage'
 import { WorkspaceProvider } from '../state/react'
@@ -25,6 +27,8 @@ export const routes: RouteObject[] = [
           { index: true, element: <SpaceHome /> },
           { path: 'type/:typeId', element: <TypePage /> },
           { path: 'entry/:entryId', element: <EntryPage /> },
+          { path: 'trash', element: <TrashPage /> },
+          { path: 'story/:projectId', element: <StoryPage /> },
         ],
       },
       { path: 'design', element: <DesignSystem /> },

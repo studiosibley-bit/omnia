@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { sequentialIds } from '../core/ids'
 import * as ops from '../core/ops'
 import { typeByKey } from '../core/testing'
@@ -142,5 +142,50 @@ describe('workspace store', () => {
     expect(s().history.past).toHaveLength(0)
     expect(await s().openSpace('nope')).toBe(false)
     expect(s().doc!.space.id).toBe(spaceId)
+  })
+})
+
+describe('safety net', () => {
+  it('exports a space and imports it back as an independent copy', async () => {
+    const { s, spaceId } = await withSpace()
+    const typeId = typeByKey(s().doc!, 'character').id
+    s().perform('New', (ctx, d) => ops.createEntity(d!, { typeId, title: 'Maren' }, ctx))
+    const bytes = await s().exportSpaceFile(spaceId)
+    const [copy] = await s().importSpaceFile(bytes)
+    expect(copy!.title).toBe('Tidelands (copy)')
+    expect(copy!.id).not.toBe(spaceId)
+    expect(liveSpaces(s())).toHaveLength(2)
+
+    await s().openSpace(copy!.id)
+    expect(Object.values(s().doc!.entities).map((e) => e.title)).toEqual(['Maren'])
+    // Editing the copy leaves the original alone.
+    const maren = Object.values(s().doc!.entities)[0]!
+    s().perform('Rename', (ctx, d) => ops.updateEntity(d!, maren.id, { title: 'Ilse' }, ctx))
+    await s().openSpace(spaceId)
+    expect(Object.values(s().doc!.entities)[0]!.title).toBe('Maren')
+  })
+
+  it('takes a daily snapshot when a space is opened, and restores it as a copy', async () => {
+    const { s, spaceId } = await withSpace()
+    // Opening twice at once (as React does in development) still makes only one.
+    void s().openSpace(spaceId)
+    await vi.waitFor(async () => expect(await s().listSnapshots(spaceId)).toHaveLength(1))
+    await new Promise((r) => setTimeout(r, 30))
+    expect(await s().listSnapshots(spaceId)).toHaveLength(1)
+    await s().openSpace(spaceId) // same day: no second automatic snapshot
+    await new Promise((r) => setTimeout(r, 20))
+    const snaps = await s().listSnapshots(spaceId)
+    expect(snaps).toHaveLength(1)
+    const restored = await s().restoreSnapshot(snaps[0]!.id)
+    expect(restored!.title).toMatch(/^Tidelands \(restored from /)
+    expect(s().spaces.find((sp) => sp.id === restored!.id)!.title).toBe(restored!.title)
+  })
+
+  it('backs up everything and remembers when', async () => {
+    const { s } = await withSpace()
+    expect(await s().getSetting('lastBackupAt')).toBeUndefined()
+    const bytes = await s().backupAll()
+    expect(bytes.byteLength).toBeGreaterThan(100)
+    expect(await s().getSetting('lastBackupAt')).toBeTypeOf('number')
   })
 })

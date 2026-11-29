@@ -98,18 +98,18 @@ Foundation (data, storage, undo, autosave, migrations) · spaces library · entr
 links · one purpose-built page per type · Workflowy-style outliner · ⌘K palette · dashboard ·
 images · 11-type lineup with Lore.
 
-### Stage 1 — finish the encyclopedia (in order)
+### Stage 1 — finish the encyclopedia ✅ (2026-11-28)
 
 | #    | Slice                                                                                                                                          |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | A ✅ | **Connecting everywhere:** @-mentions in bullets and long text; "Mentioned in" on every entry; one-step relationships on Characters and Groups |
-| B    | **Task "Today":** Today / Upcoming / Overdue, natural due dates ("tomorrow", "fri")                                                            |
-| C    | **Person conversation log**                                                                                                                    |
-| D    | **Group roster;** Character "appears in"                                                                                                       |
-| E    | **Source quotes · Topic hub**                                                                                                                  |
-| F    | **Safety net:** trash for entries, export/import (`.storyworld`), automatic backups and reminders                                              |
-| G    | **Projects inside a space** (two stories sharing one cast) and a simple type editor ("works like…")                                            |
-| H    | **First run:** a sample space, empty states, keyboard help                                                                                     |
+| B ✅ | **Task "Today":** Today / Upcoming / Overdue, natural due dates ("tomorrow", "fri")                                                            |
+| C ✅ | **Person conversation log**                                                                                                                    |
+| D ✅ | **Group roster;** Character "appears in"                                                                                                       |
+| E ✅ | **Source quotes · Topic hub**                                                                                                                  |
+| F ✅ | **Safety net:** trash for entries, export/import (`.storyworld`), automatic backups and reminders                                              |
+| G ✅ | **Projects inside a space** (two stories sharing one cast) and a simple type editor ("works like…")                                            |
+| H ✅ | **First run:** a sample space, empty states, keyboard help                                                                                     |
 
 ### Stage 2 — mind-map canvas
 

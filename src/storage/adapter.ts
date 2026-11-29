@@ -1,5 +1,5 @@
 import type { SpaceDoc } from '../core/doc'
-import type { ID, ImageRecord, Space } from '../core/model/types'
+import type { ID, ImageRecord, SnapshotRecord, Space } from '../core/model/types'
 import type { Change } from '../core/patch'
 
 /**
@@ -18,6 +18,11 @@ export interface StorageAdapter {
   /** Pictures are stored apart from the space data and loaded on demand. */
   putImage(image: ImageRecord): Promise<void>
   getImage(id: ID): Promise<ImageRecord | undefined>
+  /** Saved copies of a space, newest first (without their bytes). */
+  listSnapshots(spaceId: ID): Promise<Array<Omit<SnapshotRecord, 'data'>>>
+  getSnapshot(id: ID): Promise<SnapshotRecord | undefined>
+  putSnapshot(snapshot: SnapshotRecord): Promise<void>
+  deleteSnapshot(id: ID): Promise<void>
   /** Small app-level settings (e.g. last backup time). */
   getSetting<T>(key: string): Promise<T | undefined>
   setSetting<T>(key: string, value: T): Promise<void>

@@ -2,6 +2,7 @@ import { ExternalLink, Plus, X } from 'lucide-react'
 import { useState, type CSSProperties, type InputHTMLAttributes } from 'react'
 import { Link } from 'react-router'
 import { parseFictionalDate } from '../../core/dates'
+import { dayToIso, isoToDay, longDay, parseRealDate } from '../../core/realDates'
 import type { SpaceDoc } from '../../core/doc'
 import { fieldRefs } from '../../core/graph'
 import type { Entity, EntityType, FictionalDate, Field, FieldValue } from '../../core/model/types'
@@ -74,14 +75,33 @@ export function FieldEditor({ doc, entity, field, labelId }: Props) {
 
     case 'date': {
       const date = field.value as FictionalDate | null
+      // Planning and research use real calendar dates ("tomorrow", "fri", "14 March");
+      // story worlds keep free-form fictional dates ("412 AE").
+      const real = doc.space.kind !== 'story'
+      const parse = (text: string): FictionalDate | null => {
+        const t = text.trim()
+        if (!t) return null
+        if (real) {
+          const day = parseRealDate(t)
+          if (day !== null) return { label: t, sort: day, iso: dayToIso(day) }
+        }
+        return parseFictionalDate(t)
+      }
       return (
         <DraftInput
           {...common}
           value={date?.label ?? ''}
           placeholder={
-            doc.space.kind === 'story' ? 'Any date, e.g. Spring 412 AE' : 'e.g. 14 March 2027'
+            real ? 'Try “tomorrow”, “fri” or “14 March”' : 'Any date, e.g. Spring 412 AE'
           }
-          onCommit={(text) => set(text.trim() ? parseFictionalDate(text) : null)}
+          onCommit={(text) => set(parse(text))}
+          onDone={() => {
+            // Once you leave the field, "fri" is written out as the actual date.
+            if (date?.iso) {
+              const day = isoToDay(date.iso)
+              if (day !== null && date.label !== longDay(day)) set({ ...date, label: longDay(day) })
+            }
+          }}
         />
       )
     }
@@ -247,8 +267,9 @@ function RefEditor({ doc, entity, field }: { doc: SpaceDoc; entity: Entity; fiel
 function DraftInput({
   value,
   onCommit,
+  onDone,
   ...rest
-}: { value: string; onCommit: (text: string) => void } & Omit<
+}: { value: string; onCommit: (text: string) => void; onDone?: () => void } & Omit<
   InputHTMLAttributes<HTMLInputElement>,
   'value' | 'onChange'
 >) {
@@ -262,7 +283,10 @@ function DraftInput({
         setDraft(e.target.value)
         onCommit(e.target.value)
       }}
-      onBlur={() => setDraft(null)}
+      onBlur={() => {
+        setDraft(null)
+        onDone?.()
+      }}
     />
   )
 }

@@ -13,36 +13,36 @@ with different labels were merged or cut.
 
 ## Story world
 
-| Type          | The question it answers                             | Its tool                                                                                                                                                  | Status                                            |
-| ------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| **Character** | Who are they, who do they know, how do they change? | Portrait, fact sheet, reading sections, relationship map; **arc** later                                                                                   | Sheet ✅ · easy relationships next · arc: Stage 3 |
-| **Location**  | Where is everything, and what's here?               | Nested places, cover image, "within" and "who & what is here"; **map** later                                                                              | ✅ · map later                                    |
-| **Group**     | Who belongs, and who's in charge?                   | Families, factions, guilds, kingdoms; **roster** of members and ranks                                                                                     | Profile ✅ · roster next                          |
-| **Lore**      | What makes my world believable?                     | **Guided questions by kind** (Culture, Religion, Species, Magic or technology, Artifact, History or legend); your own questions; numbered rules for magic | ✅                                                |
-| **Event**     | What happened, when, and what did it cause?         | Date-ordered list; **timeline** with cause → effect later                                                                                                 | List ✅ · timeline: Stage 4                       |
-| **Note**      | Think freely                                        | Workflowy-style outliner                                                                                                                                  | ✅                                                |
+| Type          | The question it answers                             | Its tool                                                                                                                                                  | Status                                             |
+| ------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| **Character** | Who are they, who do they know, how do they change? | Portrait, fact sheet, reading sections, relationship map; **arc** later                                                                                   | Sheet, relationships, appears in ✅ · arc: Stage 3 |
+| **Location**  | Where is everything, and what's here?               | Nested places, cover image, "within" and "who & what is here"; **map** later                                                                              | ✅ · map later                                     |
+| **Group**     | Who belongs, and who's in charge?                   | Families, factions, guilds, kingdoms; **roster** of members and ranks                                                                                     | Roster ✅                                          |
+| **Lore**      | What makes my world believable?                     | **Guided questions by kind** (Culture, Religion, Species, Magic or technology, Artifact, History or legend); your own questions; numbered rules for magic | ✅                                                 |
+| **Event**     | What happened, when, and what did it cause?         | Date-ordered list; **timeline** with cause → effect later                                                                                                 | List ✅ · timeline: Stage 4                        |
+| **Note**      | Think freely                                        | Workflowy-style outliner                                                                                                                                  | ✅                                                 |
 
 Merged into Lore: Culture, Religion/Belief, Species, Rule/System, Object (Artifact).
 
 ## Planning
 
-| Type        | The question it answers               | Its tool                                                                | Status                    |
-| ----------- | ------------------------------------- | ----------------------------------------------------------------------- | ------------------------- |
-| **Task**    | What do I need to do today?           | Tick-box checklist; **Today / Upcoming / Overdue** view next            | Checklist ✅ · Today next |
-| **Project** | What's left, and how's it going?      | Its tasks with progress; add tasks inline                               | ✅                        |
-| **Note**    | Think freely                          | Workflowy-style outliner                                                | ✅                        |
-| **Person**  | What should I remember about someone? | Contact card + **conversation log** ("talked about…", "ask next time…") | Card ✅ · log next        |
-| **Idea**    | Is this ready to become a project?    | Outliner + stage board + "Turn into a project"                          | ✅                        |
+| Type        | The question it answers               | Its tool                                                                 | Status |
+| ----------- | ------------------------------------- | ------------------------------------------------------------------------ | ------ |
+| **Task**    | What do I need to do today?           | Tick-box checklist; **Overdue / Today / This week** with typed due dates | ✅     |
+| **Project** | What's left, and how's it going?      | Its tasks with progress; add tasks inline                                | ✅     |
+| **Note**    | Think freely                          | Workflowy-style outliner                                                 | ✅     |
+| **Person**  | What should I remember about someone? | Contact card + **conversation log** ("talked about…", "ask next time…")  | ✅     |
+| **Idea**    | Is this ready to become a project?    | Outliner + stage board + "Turn into a project"                           | ✅     |
 
 Cut (removed only if empty): Place, Source.
 
 ## Research & notes
 
-| Type       | The question it answers            | Its tool                                        | Status      |
-| ---------- | ---------------------------------- | ----------------------------------------------- | ----------- |
-| **Note**   | Think freely                       | Workflowy-style outliner                        | ✅          |
-| **Source** | Where did I read that?             | Citation + **quotes / highlights** + where used | Form · next |
-| **Topic**  | What do I know about this subject? | A **hub** gathering everything linked to it     | Form · next |
+| Type       | The question it answers            | Its tool                                        | Status |
+| ---------- | ---------------------------------- | ----------------------------------------------- | ------ |
+| **Note**   | Think freely                       | Workflowy-style outliner                        | ✅     |
+| **Source** | Where did I read that?             | Citation + **quotes / highlights** + where used | ✅     |
+| **Topic**  | What do I know about this subject? | A **hub** gathering everything linked to it     | ✅     |
 
 Cut (removed only if empty): Idea, Person.
 
@@ -50,10 +50,10 @@ Cut (removed only if empty): Idea, Person.
 
 1. ✅ **Connecting, everywhere:** @-mentions in any text or bullet; "mentioned in" shown automatically;
    one-step relationships on Characters and Groups.
-2. **Task — Today:** Today / Upcoming / Overdue, natural due dates ("tomorrow", "fri").
-3. **Person — conversation log.**
-4. **Group — roster;** **Character** — appears in, richer relationships.
-5. **Source — quotes;** **Topic — hub.**
+2. ✅ **Task — Today:** Overdue / Today / This week, natural due dates ("tomorrow", "fri").
+3. ✅ **Person — conversation log** and "ask next time".
+4. ✅ **Group — roster;** **Character** — appears in.
+5. ✅ **Source — quotes;** **Topic — hub.**
 6. Later stages: Character arc (3), Event timeline (4), Location map.
 
 ## How it's built
@@ -64,7 +64,8 @@ Cut (removed only if empty): Idea, Person.
 - Relationships (nesting, progress, "who's here") are read from **links**, never stored twice.
 - Old data is upgraded in place (database v5/v6); nothing a user wrote is ever deleted.
 
-## Open question
+## Your own types
 
-**Custom types** (e.g. "Recipe"): proposed that you choose what it _works like_ ("like a Note",
-"like a Task", "like a Character") and get that one tool. Decide before the type editor.
+**Custom types** (e.g. "Recipe") are made in the space menu → _Entry types…_. You name it and
+choose what it _works like_ (Note, Task, Character, Place, Lore, Source or Project) and it gets
+that one tool — no layout settings (D30).

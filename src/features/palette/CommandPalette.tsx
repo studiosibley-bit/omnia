@@ -7,12 +7,13 @@
  *  - "Create “Vell” as Character" makes a new entry without visiting a list.
  */
 import { Command } from 'cmdk'
-import { ArrowRight, LayoutDashboard, Library, Plus, Search } from 'lucide-react'
+import { ArrowRight, Keyboard, LayoutDashboard, Library, Plus, Search } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { create } from 'zustand'
 import { entityTypesInOrder, liveEntities } from '../../core/doc'
+import { plainText } from '../../core/mentions'
 import type { Entity } from '../../core/model/types'
 import { createEntity } from '../../core/ops'
 import { SPACE_KIND_INFO } from '../../core/presets'
@@ -20,6 +21,7 @@ import { useActions, useWorkspace, useWorkspaceShallow } from '../../state/react
 import { liveSpaces } from '../../state/workspace'
 import { timeAgo } from '../../ui/format'
 import { EntityIcon, SPACE_KIND_ICONS } from '../../ui/icons'
+import { useShortcutsHelp } from '../../ui/ShortcutsDialog'
 import { displayValue } from '../entries/display'
 import { matchScore } from '../entries/match'
 import styles from './CommandPalette.module.css'
@@ -52,7 +54,7 @@ export function CommandPalette() {
       const type = doc.entityTypes[e.typeId]
       let score = matchScore(e.title, q, [type?.name ?? '', ...e.tags])
       if (score === 0) {
-        const body = [e.summary, ...e.fields.map(displayValue)].join(' ')
+        const body = [plainText(e.summary), ...e.fields.map(displayValue)].join(' ')
         if (matchScore(body, q) > 0) score = 0.2
       }
       if (score > 0) scored.push({ e, score })
@@ -239,6 +241,19 @@ export function CommandPalette() {
                       </Command.Item>
                     )
                   })}
+                  {(!q || matchScore('Keyboard shortcuts', q) > 0) && (
+                    <Command.Item
+                      value="help:shortcuts"
+                      className={styles.item}
+                      onSelect={() => {
+                        close()
+                        useShortcutsHelp.getState().setOpen(true)
+                      }}
+                    >
+                      <Keyboard size={16} className={styles.faintIcon} />
+                      <span className={styles.title}>Keyboard shortcuts</span>
+                    </Command.Item>
+                  )}
                   <Command.Item value="go:library" className={styles.item} onSelect={() => go('/')}>
                     <Library size={16} className={styles.faintIcon} />
                     <span className={styles.title}>All spaces</span>

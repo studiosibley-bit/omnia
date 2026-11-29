@@ -286,3 +286,59 @@ Source, Topic.
 - **Add relationship** on Characters and Groups: who (or create them), then how (chips: friend,
   sibling, rival, mentor of, member of…). Mutual kinds (friend, sibling, rival…) are undirected so
   both entries read them the same way.
+
+### D26 — Tasks: natural due dates and "what's on today" (2026-11-28)
+
+- Task lists are grouped **Overdue / Today / This week / Later / No date**, nothing to configure.
+- Typing "Call Mum tomorrow" in the add box creates "Call Mum" due tomorrow. Understood: today,
+  tomorrow, weekday names (next occurrence), "next week", "in 3 days", "14 March", "2027-03-14",
+  "3/4". "3/4" is March 4 for US English and 3 April elsewhere. If nothing matches, the whole
+  text is the title.
+- Planning and research spaces use **real calendar dates** (stored as a day number plus ISO date
+  in the same `{sort,label}` shape as story dates); story spaces keep free-text fictional dates.
+
+### D27 — Person: a conversation log (2026-11-28)
+
+- A Person page leads with **Conversations** (newest first, each dated automatically) and **Ask
+  next time** (tick off when done). Both are outlines, so they work like Notes — @-mentions included.
+- These are ordinary fields with roles (`log`, `followUps`), so renaming them is safe.
+
+### D28 — Group roster and Character "appears in" (2026-11-28)
+
+- A Group's **Members** are its "member of" links, with the role kept in the link's notes; the
+  leader field shows as a badge. Adding a member is one step (pick or create, then the role).
+- A Character lists the **events it appears in**, in date order, read from links (never stored).
+
+### D29 — Source quotes and Topic hub (2026-11-28)
+
+- **Source**: a citation line (author, year, link) plus **Quotes**, each with where it came from
+  (page/time). Where a source is used shows automatically.
+- **Topic**: a **hub** that gathers everything that links to it, mentions it, or is tagged with its
+  name, plus sub-topics — so it stays current without upkeep.
+
+### D30 — Stories inside a space, and your own types (2026-11-28)
+
+- A story world can hold several **stories** (novel, series, film…). Characters, places and lore
+  live in the shared world; an entry can "belong to" one story. Removing a story moves its entries
+  back to the shared world — nothing is deleted.
+- **Entry types…** (space menu): rename, recolour, reorder, remove (only when empty), or **make your
+  own type** by choosing what it _works like_. This resolves the open custom-type question with no
+  layout options, in line with D20.
+
+### D31 — Safety net (2026-11-28)
+
+- **Trash** for entries (restore or delete forever) per space.
+- **.storyworld** export/import: a zip with `manifest.json`, `space.json` and `images/`, validated
+  with zod on the way in. Import always makes a **new copy** with fresh ids (mentions are rewritten
+  too), so it can never overwrite anything. "Back up" saves every space in one file.
+- **Snapshots**: one automatic snapshot per space per day when it's opened (14 kept) and manual ones
+  (20 kept); restoring makes a copy next to the original.
+- **Backup reminder** on the library after 7 days of edits without a backup; "Later" snoozes 3 days.
+- fflate bumped to 0.8.3 (fixes a hang on malformed ZIP64 files in 0.8.2).
+
+### D32 — First run (2026-11-28)
+
+- The welcome screen offers the three space kinds, **Explore a sample world** ("The Tidelands": 13
+  entries showing every tool, built through ordinary operations) and **Restore from a backup**.
+- **Keyboard help** opens from "?", the top-bar keyboard button, or the command palette.
+- Lists and previews show mentions as readable text ("@Maren"), never the stored code.

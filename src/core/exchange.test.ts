@@ -1,0 +1,159 @@
+import { strToU8, zipSync } from 'fflate'
+import { describe, expect, it } from 'vitest'
+import { applyPatches } from './doc'
+import {
+  backupDue,
+  exportBackup,
+  exportSpace,
+  importFile,
+  ImportError,
+  referencedImageIds,
+} from './exchange'
+import { sequentialIds } from './ids'
+import { mentionedIds, mentionToken } from './mentions'
+import type { ImageRecord, Outline } from './model/types'
+import * as ops from './ops'
+import { testSpace, typeByKey } from './testing'
+
+function world() {
+  let { doc, ctx } = testSpace()
+  const make = (key: string, title: string) => {
+    const r = ops.createEntity(doc, { typeId: typeByKey(doc, key).id, title }, ctx)
+    doc = applyPatches(doc, r.patches)
+    return r.entity
+  }
+  const maren = make('character', 'Maren')
+  const note = make('note', 'Ideas')
+  const body = note.fields.find((f) => f.key === 'body')!
+  doc = applyPatches(
+    doc,
+    ops.setFieldValue(
+      doc,
+      note.id,
+      body.id,
+      { nodes: [{ id: 'n1', text: `ask ${mentionToken(maren.id, 'Maren')}`, children: [] }] },
+      ctx,
+    ),
+  )
+  doc = applyPatches(doc, ops.updateEntity(doc, maren.id, { imageIds: ['img1'] }, ctx))
+  doc = applyPatches(
+    doc,
+    ops.addLink(doc, { fromId: note.id, toId: maren.id, kind: 'about' }, ctx).patches,
+  )
+  const image: ImageRecord = {
+    id: 'img1',
+    spaceId: doc.space.id,
+    data: new Uint8Array([9, 8, 7]).buffer,
+    mime: 'image/webp',
+    width: 3,
+    height: 1,
+    createdAt: 1,
+  }
+  return { doc, maren, note, image }
+}
+
+describe('.storyworld export / import', () => {
+  it('round-trips a space as a fresh copy with every reference renewed', () => {
+    const { doc, maren, note, image } = world()
+    expect(referencedImageIds(doc)).toEqual(['img1'])
+    const bytes = exportSpace(doc, [image])
+    const [copy] = importFile(bytes, sequentialIds('new'))
+
+    expect(copy!.space.title).toBe(doc.space.title)
+    expect(copy!.space.id).not.toBe(doc.space.id)
+    expect(copy!.entities).toHaveLength(Object.keys(doc.entities).length)
+    expect(copy!.entityTypes).toHaveLength(Object.keys(doc.entityTypes).length)
+
+    const newMaren = copy!.entities.find((e) => e.title === 'Maren')!
+    const newNote = copy!.entities.find((e) => e.title === 'Ideas')!
+    expect(newMaren.id).not.toBe(maren.id)
+    expect(newMaren.spaceId).toBe(copy!.space.id)
+    expect(copy!.entityTypes.some((t) => t.id === newMaren.typeId)).toBe(true)
+
+    // The @-mention in the note now points at the copied Maren.
+    const bullets = newNote.fields.find((f) => f.key === 'body')!.value as Outline
+    expect(mentionedIds(bullets.nodes[0]!.text)).toEqual([newMaren.id])
+    // Links and pictures follow too.
+    expect(copy!.links[0]).toMatchObject({ fromId: newNote.id, toId: newMaren.id })
+    expect(newMaren.imageIds).toEqual([copy!.images[0]!.id])
+    expect([...new Uint8Array(copy!.images[0]!.data)]).toEqual([9, 8, 7])
+    void note
+  })
+
+  it('reads a full backup holding several spaces', () => {
+    const a = world()
+    const b = world()
+    const backup = exportBackup([
+      { title: 'A', bytes: exportSpace(a.doc, []) },
+      { title: 'B', bytes: exportSpace(b.doc, []) },
+    ])
+    const spaces = importFile(backup, sequentialIds('x'))
+    expect(spaces).toHaveLength(2)
+    expect(new Set(spaces.map((s) => s.space.id)).size).toBe(2)
+  })
+
+  it('refuses files that aren’t ours, are damaged, or come from a newer version', () => {
+    expect(() => importFile(new Uint8Array([1, 2, 3]), sequentialIds())).toThrow(ImportError)
+    const notOurs = zipSync({ 'manifest.json': strToU8('{"format":"other","version":1}') })
+    expect(() => importFile(notOurs, sequentialIds())).toThrow(/isn’t a Story Studio space/)
+    const newer = zipSync({
+      'manifest.json': strToU8('{"format":"story-studio/space","version":99}'),
+    })
+    expect(() => importFile(newer, sequentialIds())).toThrow(/newer version/)
+    const broken = zipSync({
+      'manifest.json': strToU8('{"format":"story-studio/space","version":1}'),
+      'space.json': strToU8('{"space":{}}'),
+    })
+    expect(() => importFile(broken, sequentialIds())).toThrow(/damaged/)
+  })
+})
+
+describe('backupDue', () => {
+  const day = 86_400_000
+  const now = 100 * day
+  it('reminds after a week of unsaved changes, unless snoozed', () => {
+    expect(
+      backupDue({
+        lastBackupAt: now - 8 * day,
+        lastEditAt: now - day,
+        snoozedUntil: undefined,
+        now,
+      }),
+    ).toBe(true)
+    expect(
+      backupDue({
+        lastBackupAt: now - 3 * day,
+        lastEditAt: now - day,
+        snoozedUntil: undefined,
+        now,
+      }),
+    ).toBe(false)
+    expect(
+      backupDue({
+        lastBackupAt: now - 8 * day,
+        lastEditAt: now - 9 * day,
+        snoozedUntil: undefined,
+        now,
+      }),
+    ).toBe(false) // nothing new
+    expect(
+      backupDue({
+        lastBackupAt: now - 8 * day,
+        lastEditAt: now - day,
+        snoozedUntil: now + day,
+        now,
+      }),
+    ).toBe(false)
+    expect(
+      backupDue({
+        lastBackupAt: undefined,
+        lastEditAt: now - 8 * day,
+        snoozedUntil: undefined,
+        now,
+      }),
+    ).toBe(true)
+    expect(
+      backupDue({ lastBackupAt: undefined, lastEditAt: now - day, snoozedUntil: undefined, now }),
+    ).toBe(false)
+  })
+})

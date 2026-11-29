@@ -297,6 +297,10 @@ a.rowText:hover {
   color: var(--color-text-faint);
 }
 
+.rowMeta[data-late] {
+  color: var(--color-danger);
+}
+
 .taskRow {
   display: flex;
   align-items: center;

@@ -240,3 +240,27 @@ describe('ideaToProject', () => {
     expect(link).toMatchObject({ fromId: idea.id, toId: project.id })
   })
 })
+
+describe('stories inside a space', () => {
+  it('scopes entries to a story, and removing the story returns them to the shared world', () => {
+    const ctx = testContext()
+    let { doc } = testSpace('story', ctx)
+    const book = ops.createProject(doc, { title: 'Book One', kind: 'novel' }, ctx)
+    doc = applyPatches(doc, book.patches)
+    const r = ops.createEntity(
+      doc,
+      { typeId: typeByKey(doc, 'event').id, title: 'The storm', containerId: book.project.id },
+      ctx,
+    )
+    doc = applyPatches(doc, r.patches)
+    doc = applyPatches(
+      doc,
+      ops.updateProject(doc, book.project.id, { title: 'The Drowned Year' }, ctx),
+    )
+    expect(doc.projects[book.project.id]!.title).toBe('The Drowned Year')
+
+    doc = applyPatches(doc, ops.trashProject(doc, book.project.id, ctx))
+    expect(doc.entities[r.entity.id]!.containerId).toBe(doc.space.id)
+    expect(doc.projects[book.project.id]!.deletedAt).toBeDefined()
+  })
+})

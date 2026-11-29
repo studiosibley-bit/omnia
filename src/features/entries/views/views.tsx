@@ -5,8 +5,17 @@
 import { ChevronDown, ChevronRight, MoveRight, Plus } from 'lucide-react'
 import { useMemo, useState, type DragEvent } from 'react'
 import { Link } from 'react-router'
-import { dateSort, fieldByKey, isDone, referrersByKey, refsByKey } from '../../../core/fields'
+import {
+  dateSort,
+  dueDay,
+  fieldByKey,
+  isDone,
+  referrersByKey,
+  refsByKey,
+} from '../../../core/fields'
+import { dayNumber, dayToIso, longDay, parseTaskInput, relativeDay } from '../../../core/realDates'
 import { fieldRefs } from '../../../core/graph'
+import { plainText } from '../../../core/mentions'
 import type { SpaceDoc } from '../../../core/doc'
 import type { Entity, EntityType, Field, FieldDef } from '../../../core/model/types'
 import { createEntity, setFieldByKey, setFieldValue } from '../../../core/ops'
@@ -109,7 +118,7 @@ export function GalleryView({ doc, type, entries }: ViewProps) {
                 {details.length > 0 && (
                   <span className={styles.cardMeta}>{details.join(' · ')}</span>
                 )}
-                {e.summary && <span className={styles.clamp2}>{e.summary}</span>}
+                {e.summary && <span className={styles.clamp2}>{plainText(e.summary)}</span>}
               </span>
             </Link>
           </li>
@@ -194,19 +203,50 @@ export function TableView({ doc, type, entries }: ViewProps) {
 /* Checklist                                                           */
 /* ------------------------------------------------------------------ */
 
+/** Which bucket a to-do falls in, by its real due date. */
+function bucketOf(
+  due: number | null,
+  today: number,
+): 'overdue' | 'today' | 'week' | 'later' | 'none' {
+  if (due === null) return 'none'
+  if (due < today) return 'overdue'
+  if (due === today) return 'today'
+  if (due <= today + 6) return 'week'
+  return 'later'
+}
+
+const BUCKETS = [
+  ['overdue', 'Overdue'],
+  ['today', 'Today'],
+  ['week', 'This week'],
+  ['later', 'Later'],
+  ['none', 'No date'],
+] as const
+
 export function ChecklistView({ doc, type, entries }: ViewProps) {
   const { perform } = useActions()
   const [showDone, setShowDone] = useState(false)
+  const now = new Date()
+  const today = dayNumber(now)
   const byDue = (a: Entity, b: Entity) =>
+    (dueDay(a) ?? Infinity) - (dueDay(b) ?? Infinity) ||
     (dateSort(a, 'due') ?? Infinity) - (dateSort(b, 'due') ?? Infinity) ||
     a.title.localeCompare(b.title)
   const todo = entries.filter((e) => !isDone(e)).sort(byDue)
   const done = entries.filter(isDone).sort((a, b) => b.updatedAt - a.updatedAt)
+  const groups = BUCKETS.map(([key, label]) => ({
+    key,
+    label,
+    items: todo.filter((e) => bucketOf(dueDay(e), today) === key),
+  })).filter((g) => g.items.length > 0)
+  const hasDates = todo.some((e) => dueDay(e) !== null)
 
   const row = (e: Entity) => {
-    const due = fieldByKey(e, 'due')
+    const due = dueDay(e)
+    const dueField = fieldByKey(e, 'due')
     const priority = fieldByKey(e, 'priority')
     const project = refsByKey(doc, e.id, 'project')[0]
+    const late = due !== null && due < today && !isDone(e)
     return (
       <li key={e.id} className={styles.checkRow} data-done={isDone(e) || undefined}>
         <DoneToggle entity={e} />
@@ -220,23 +260,55 @@ export function ChecklistView({ doc, type, entries }: ViewProps) {
               {displayValue(priority)}
             </span>
           )}
-          {due && displayValue(due) && <span className={styles.chip}>Due {displayValue(due)}</span>}
+          {due !== null ? (
+            <span className={styles.chip} data-late={late || undefined}>
+              {relativeDay(due, now)}
+            </span>
+          ) : (
+            dueField &&
+            displayValue(dueField) && <span className={styles.chip}>{displayValue(dueField)}</span>
+          )}
         </span>
       </li>
     )
   }
 
+  function add(text: string) {
+    const { title, due } = parseTaskInput(text)
+    perform(`New ${type.name.toLowerCase()}`, (ctx, d) => {
+      const made = createEntity(d!, { typeId: type.id, title }, ctx)
+      if (due === null) return made.patches
+      const after = applyPatches(d!, made.patches)
+      const value = { label: longDay(due), sort: due, iso: dayToIso(due) }
+      return [
+        ...made.patches,
+        ...setFieldByKey(
+          after,
+          made.entity.id,
+          { key: 'due', label: 'Due', kind: 'date' },
+          value,
+          ctx,
+        ),
+      ]
+    })
+  }
+
   return (
     <div className={styles.checklist}>
       <QuickAdd
-        placeholder={`Add a ${type.name.toLowerCase()} and press Enter`}
-        onAdd={(title) =>
-          perform(`New ${type.name.toLowerCase()}`, (ctx, d) =>
-            createEntity(d!, { typeId: type.id, title }, ctx),
-          )
-        }
+        placeholder={`Add a ${type.name.toLowerCase()} — try “Call Mum tomorrow”`}
+        onAdd={add}
       />
-      <ul className={styles.checkList}>{todo.map(row)}</ul>
+      {hasDates
+        ? groups.map((g) => (
+            <section key={g.key} className={styles.bucket} data-bucket={g.key} aria-label={g.label}>
+              <h2 className={styles.bucketTitle}>
+                {g.label} <span>{g.items.length}</span>
+              </h2>
+              <ul className={styles.checkList}>{g.items.map(row)}</ul>
+            </section>
+          ))
+        : todo.length > 0 && <ul className={styles.checkList}>{todo.map(row)}</ul>}
       {todo.length === 0 && entries.length > 0 && (
         <p className={styles.allDone}>All done. Nice work.</p>
       )}
@@ -361,7 +433,7 @@ export function BoardView({ doc, type, entries }: ViewProps) {
                   <Link to={entryPath(doc, e.id)} className={styles.boardTitle} draggable={false}>
                     {e.title || 'Untitled'}
                   </Link>
-                  {e.summary && <span className={styles.clamp2}>{e.summary}</span>}
+                  {e.summary && <span className={styles.clamp2}>{plainText(e.summary)}</span>}
                   <Menu
                     trigger={
                       <button
@@ -402,7 +474,7 @@ export function DocumentsView({ doc, entries }: ViewProps) {
     <ul className={styles.documents}>
       {sorted.map((e) => {
         const body =
-          e.summary ||
+          plainText(e.summary) ||
           e.fields
             .map((f) => (f.kind === 'longText' || f.kind === 'outline' ? displayValue(f) : ''))
             .find(Boolean)
@@ -484,7 +556,7 @@ function TreeNode({
         <Link to={entryPath(doc, entity.id)} className={styles.treeLink}>
           {entity.title || 'Untitled'}
         </Link>
-        {entity.summary && <span className={styles.treeSummary}>{entity.summary}</span>}
+        {entity.summary && <span className={styles.treeSummary}>{plainText(entity.summary)}</span>}
       </div>
       {open && children.length > 0 && (
         <ul role="group" className={styles.treeChildren}>
@@ -525,7 +597,7 @@ export function TimelineView({ doc, entries }: ViewProps) {
             <Link to={entryPath(doc, e.id)} className={styles.timelineTitle}>
               {e.title || 'Untitled'}
             </Link>
-            {e.summary && <span className={styles.clamp2}>{e.summary}</span>}
+            {e.summary && <span className={styles.clamp2}>{plainText(e.summary)}</span>}
           </li>
         )
       })}

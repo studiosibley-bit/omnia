@@ -3,6 +3,7 @@ import {
   TABLES,
   type ID,
   type ImageRecord,
+  type SnapshotRecord,
   type RecordMap,
   type TableName,
 } from '../core/model/types'
@@ -16,6 +17,7 @@ export function createMemoryAdapter(): StorageAdapter & { failNextWrite: () => v
   }
   const settings = new Map<string, unknown>()
   const images = new Map<ID, ImageRecord>()
+  const snapshots = new Map<ID, SnapshotRecord>()
   let shouldFail = false
   const clone = <T>(v: T): T => structuredClone(v)
 
@@ -61,7 +63,28 @@ export function createMemoryAdapter(): StorageAdapter & { failNextWrite: () => v
       return img ? { ...img, data: img.data.slice(0) } : undefined
     },
 
+    async listSnapshots(spaceId) {
+      return [...snapshots.values()]
+        .filter((x) => x.spaceId === spaceId)
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .map(({ data: _d, ...meta }) => meta)
+    },
+
+    async getSnapshot(id) {
+      const x = snapshots.get(id)
+      return x ? { ...x, data: x.data.slice(0) } : undefined
+    },
+
+    async putSnapshot(snapshot) {
+      snapshots.set(snapshot.id, { ...snapshot, data: snapshot.data.slice(0) })
+    },
+
+    async deleteSnapshot(id) {
+      snapshots.delete(id)
+    },
+
     async purgeSpace(spaceId) {
+      for (const [id, x] of snapshots) if (x.spaceId === spaceId) snapshots.delete(id)
       tables.spaces.delete(spaceId)
       for (const [id, img] of images) if (img.spaceId === spaceId) images.delete(id)
       for (const t of TABLES) {

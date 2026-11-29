@@ -7,6 +7,13 @@ import {
   LoaderCircle,
   Moon,
   Palette,
+  Keyboard,
+  BookOpen,
+  Download,
+  Ellipsis,
+  History,
+  Shapes,
+  Trash2,
   Plus,
   Redo2,
   Search,
@@ -14,7 +21,7 @@ import {
   Undo2,
 } from 'lucide-react'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { NavLink, Outlet, useMatch } from 'react-router'
+import { NavLink, Outlet, useMatch, useNavigate } from 'react-router'
 import { useActions, useWorkspace } from '../state/react'
 import { CommandPalette, usePalette } from '../features/palette/CommandPalette'
 import { useCreateEntry } from '../features/entries/useCreateEntry'
@@ -22,6 +29,14 @@ import { Button } from '../ui/Button'
 import { EntityIcon, SPACE_KIND_ICONS } from '../ui/icons'
 import { entityTypesInOrder, liveEntities, type SpaceDoc } from '../core/doc'
 import { toast, Toaster } from '../ui/toast'
+import { Menu } from '../ui/Menu'
+import { ShortcutsDialog, useShortcutsHelp } from '../ui/ShortcutsDialog'
+import { saveFile } from '../ui/download'
+import { safeName } from '../core/exchange'
+import { createProject } from '../core/ops'
+import type { Space } from '../core/model/types'
+import { SnapshotsDialog } from '../features/space/SnapshotsDialog'
+import { TypeEditorDialog } from '../features/space/TypeEditorDialog'
 import {
   applyThemePreference,
   loadThemePreference,
@@ -54,7 +69,7 @@ export function AppShell() {
               <NavLink to="/" className={styles.backLink}>
                 <ArrowLeft size={15} aria-hidden="true" /> All spaces
               </NavLink>
-              <SpaceHeading title={doc.space.title} kind={doc.space.kind} />
+              <SpaceHeading space={doc.space} />
               <SpaceNav doc={doc} />
             </>
           ) : (
@@ -89,6 +104,7 @@ export function AppShell() {
           <div className={styles.topActions}>
             <SaveIndicator />
             <UndoRedo />
+            <HelpButton />
             <ThemeToggle />
           </div>
         </header>
@@ -98,6 +114,7 @@ export function AppShell() {
       </div>
       <Toaster />
       <CommandPalette />
+      <ShortcutsDialog />
     </div>
   )
 }
@@ -109,6 +126,7 @@ function SpaceNav({ doc }: { doc: SpaceDoc }) {
     return map
   }, [doc])
   const base = `/space/${doc.space.id}`
+  const trashed = Object.values(doc.entities).filter((e) => e.deletedAt !== undefined).length
   return (
     <ul className={styles.navList}>
       <li>
@@ -117,6 +135,7 @@ function SpaceNav({ doc }: { doc: SpaceDoc }) {
           Overview
         </NavLink>
       </li>
+      {doc.space.kind === 'story' && <StoriesNav doc={doc} />}
       <li className={styles.navGroupLabel} aria-hidden="true">
         Entries
       </li>
@@ -133,7 +152,48 @@ function SpaceNav({ doc }: { doc: SpaceDoc }) {
           />
         </li>
       ))}
+      <li>
+        <NavLink to={`${base}/trash`} className={`${styles.navItem} ${styles.trashLink}`}>
+          <Trash2 size={17} strokeWidth={1.75} aria-hidden="true" />
+          <span className={styles.navLabel}>Trash</span>
+          {trashed > 0 && <span className={styles.navCount}>{trashed}</span>}
+        </NavLink>
+      </li>
     </ul>
+  )
+}
+
+/** A story world's stories (books, films…), each with its own page. */
+function StoriesNav({ doc }: { doc: SpaceDoc }) {
+  const { perform } = useActions()
+  const navigate = useNavigate()
+  const stories = Object.values(doc.projects)
+    .filter((p) => p.deletedAt === undefined)
+    .sort((a, b) => a.createdAt - b.createdAt)
+  const base = `/space/${doc.space.id}`
+  function add() {
+    const r = perform('New story', (ctx, d) =>
+      createProject(d!, { title: 'Untitled story', kind: 'novel' }, ctx),
+    )
+    if (r) navigate(`${base}/story/${r.project.id}`)
+  }
+  return (
+    <>
+      <li className={styles.navGroupLabel}>
+        <span aria-hidden="true">Stories</span>
+        <button type="button" className={styles.groupAdd} aria-label="New story" onClick={add}>
+          <Plus size={13} />
+        </button>
+      </li>
+      {stories.map((p) => (
+        <li key={p.id}>
+          <NavLink to={`${base}/story/${p.id}`} className={styles.navItem}>
+            <BookOpen size={17} strokeWidth={1.75} aria-hidden="true" />
+            <span className={styles.navLabel}>{p.title || 'Untitled story'}</span>
+          </NavLink>
+        </li>
+      ))}
+    </>
   )
 }
 
@@ -187,17 +247,52 @@ function TypeNavLink({
   )
 }
 
-function SpaceHeading({ title, kind }: { title: string; kind: keyof typeof SPACE_KIND_ICONS }) {
-  const Icon = SPACE_KIND_ICONS[kind]
+function SpaceHeading({ space }: { space: Space }) {
+  const Icon = SPACE_KIND_ICONS[space.kind]
+  const navigate = useNavigate()
+  const { exportSpaceFile } = useActions()
+  const [snapshots, setSnapshots] = useState(false)
+  const [types, setTypes] = useState(false)
+
+  async function exportNow() {
+    const bytes = await exportSpaceFile(space.id)
+    saveFile(bytes, `${safeName(space.title)}.storyworld`)
+    toast('Exported. Keep the file somewhere safe — you can import it any time.')
+  }
+
   return (
     <div className={styles.spaceHeading}>
       <Icon size={16} aria-hidden="true" />
-      <span>{title}</span>
+      <span>{space.title}</span>
+      <Menu
+        trigger={
+          <button type="button" className={styles.spaceMenu} aria-label={`${space.title} options`}>
+            <Ellipsis size={15} />
+          </button>
+        }
+        items={[
+          {
+            label: 'Entry types…',
+            icon: Shapes,
+            opensDialog: true,
+            onSelect: () => setTypes(true),
+          },
+          { label: 'Export…', icon: Download, onSelect: () => void exportNow() },
+          {
+            label: 'Snapshots…',
+            icon: History,
+            opensDialog: true,
+            onSelect: () => setSnapshots(true),
+          },
+          { label: 'Trash', icon: Trash2, onSelect: () => navigate(`/space/${space.id}/trash`) },
+        ]}
+      />
+      <SnapshotsDialog space={space} open={snapshots} onOpenChange={setSnapshots} />
+      <TypeEditorDialog open={types} onOpenChange={setTypes} />
     </div>
   )
 }
 
-/** Opens the ⌘K palette. Looks like a search field because that's what people reach for. */
 function SearchButton() {
   const setOpen = usePalette((s) => s.setOpen)
   const isMac = navigator.platform.toLowerCase().includes('mac')
@@ -210,7 +305,22 @@ function SearchButton() {
   )
 }
 
-/** ⌘K / Ctrl+K opens the palette from anywhere, even while typing. */
+function HelpButton() {
+  const setOpen = useShortcutsHelp((s) => s.setOpen)
+  return (
+    <Button
+      variant="ghost"
+      iconOnly
+      aria-label="Keyboard shortcuts"
+      title="Keyboard shortcuts (?)"
+      onClick={() => setOpen(true)}
+    >
+      <Keyboard size={17} />
+    </Button>
+  )
+}
+
+/** ⌘K / Ctrl+K opens the palette from anywhere, even while typing. "?" shows shortcuts. */
 function usePaletteShortcut() {
   const setOpen = usePalette((s) => s.setOpen)
   useEffect(() => {
@@ -218,6 +328,13 @@ function usePaletteShortcut() {
       if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setOpen(!usePalette.getState().open)
+        return
+      }
+      const target = e.target as HTMLElement | null
+      const typing = target?.closest('input, textarea, select, [contenteditable="true"]')
+      if (e.key === '?' && !typing && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault()
+        useShortcutsHelp.getState().setOpen(true)
       }
     }
     window.addEventListener('keydown', onKey)

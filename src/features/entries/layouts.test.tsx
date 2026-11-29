@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { routes } from '../../app/App'
-import { ancestors, fieldByKey, isDone, projectProgress } from '../../core/fields'
+import { ancestors, dueDay, fieldByKey, isDone, projectProgress } from '../../core/fields'
+import { dayNumber } from '../../core/realDates'
 import type { SpaceKind } from '../../core/model/types'
 import { addLink, createEntity, createSpace } from '../../core/ops'
 import { typeByKey } from '../../core/testing'
@@ -108,7 +109,7 @@ describe('list views', () => {
     renderAt(store, `/space/${space.id}/type/${task.id}`)
 
     await user.type(
-      await screen.findByRole('textbox', { name: 'Add a task and press Enter' }),
+      await screen.findByRole('textbox', { name: /Add a task/ }),
       'Call the plumber{Enter}',
     )
     await user.click(await screen.findByRole('checkbox', { name: 'Mark done: Call the plumber' }))
@@ -142,5 +143,22 @@ describe('list views', () => {
     const top = within(tree).getAllByRole('treeitem')[0]!
     expect(within(top).getByRole('link', { name: 'The Tidelands' })).toBeInTheDocument()
     expect(within(top).getByRole('group')).toHaveTextContent('Saltmere')
+  })
+
+  it('Checklist view: “Call Mum tomorrow” sets the due date; late tasks go under Overdue', async () => {
+    const user = userEvent.setup()
+    const { store, space, s } = await setup('planning')
+    const task = typeByKey(s().doc!, 'task')
+    renderAt(store, `/space/${space.id}/type/${task.id}`)
+    const input = await screen.findByRole('textbox', { name: /Add a task/ })
+    await user.type(input, 'Call Mum tomorrow{Enter}')
+    await user.type(input, 'Pay the bill yesterday{Enter}')
+
+    const call = Object.values(s().doc!.entities).find((e) => e.title === 'Call Mum')!
+    expect(dueDay(call)).toBe(dayNumber(new Date()) + 1)
+    const overdue = screen.getByRole('region', { name: 'Overdue' })
+    expect(within(overdue).getByRole('link', { name: 'Pay the bill' })).toBeInTheDocument()
+    const week = screen.getByRole('region', { name: 'This week' })
+    expect(within(week).getByText('Tomorrow')).toBeInTheDocument()
   })
 })

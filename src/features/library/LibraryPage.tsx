@@ -1,4 +1,15 @@
-import { Ellipsis, FolderOpen, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import {
+  Download,
+  Ellipsis,
+  FolderOpen,
+  Pencil,
+  Plus,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Upload,
+} from 'lucide-react'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { Space, SpaceKind } from '../../core/model/types'
@@ -14,13 +25,74 @@ import { StoredImage, TintedCover } from '../../ui/ImageSlot'
 import { Menu } from '../../ui/Menu'
 import { TextField } from '../../ui/TextField'
 import { toast } from '../../ui/toast'
+import { pickFile, saveFile, today } from '../../ui/download'
+import { backupDue, ImportError, safeName } from '../../core/exchange'
+import { buildSampleWorld } from '../../core/sample'
 import { NewSpaceDialog } from './NewSpaceDialog'
 import styles from './LibraryPage.module.css'
 
 export function LibraryPage() {
   const spaces = useWorkspaceShallow(liveSpaces)
   const trashed = useWorkspaceShallow(trashedSpaces)
-  const { closeSpace } = useActions()
+  const { closeSpace, importSpaceFile, backupAll, getSetting, setSetting, perform } = useActions()
+  const navigate = useNavigate()
+
+  // Backup reminder: a week of changes without a backup (D26).
+  const [reminder, setReminder] = useState<number | 'never' | null>(null)
+  useEffect(() => {
+    let alive = true
+    void Promise.all([
+      getSetting<number>('lastBackupAt'),
+      getSetting<number>('lastEditAt'),
+      getSetting<number>('backupSnoozedUntil'),
+    ]).then(([lastBackupAt, lastEditAt, snoozedUntil]) => {
+      if (!alive) return
+      const now = Date.now()
+      if (!backupDue({ lastBackupAt, lastEditAt, snoozedUntil, now })) return setReminder(null)
+      setReminder(lastBackupAt ? Math.floor((now - lastBackupAt) / 86_400_000) : 'never')
+    })
+    return () => {
+      alive = false
+    }
+  }, [getSetting])
+
+  async function backUpNow() {
+    const bytes = await backupAll()
+    saveFile(bytes, `Story Studio backup ${today()}.zip`)
+    setReminder(null)
+    toast('Backed up. Keep that file somewhere safe — you can import it any time.')
+  }
+
+  async function snooze() {
+    await setSetting('backupSnoozedUntil', Date.now() + 3 * 86_400_000)
+    setReminder(null)
+  }
+
+  function openSample() {
+    const r = perform('Create sample world', (ctx) => buildSampleWorld(ctx))
+    if (r) {
+      toast('Here’s a sample world to explore. Change anything, or delete it when you’re ready.')
+      navigate(`/space/${r.space.id}`)
+    }
+  }
+
+  async function importNow() {
+    const file = await pickFile('.storyworld,.zip')
+    if (!file) return
+    try {
+      const added = await importSpaceFile(file.bytes)
+      if (added.length === 1) {
+        toast(`Imported “${added[0]!.title}”`)
+        navigate(`/space/${added[0]!.id}`)
+      } else {
+        toast(`Imported ${plural(added.length, 'space')}`)
+      }
+    } catch (err) {
+      toast(err instanceof ImportError ? err.message : 'That file couldn’t be imported.', {
+        tone: 'error',
+      })
+    }
+  }
 
   const [creating, setCreating] = useState<SpaceKind | null>(null)
   const [renaming, setRenaming] = useState<Space | null>(null)
@@ -36,7 +108,7 @@ export function LibraryPage() {
   return (
     <div className={styles.page}>
       {spaces.length === 0 && trashed.length === 0 ? (
-        <Welcome onCreate={setCreating} />
+        <Welcome onCreate={setCreating} onSample={openSample} onRestore={importNow} />
       ) : (
         <>
           <header className={styles.header}>
@@ -47,10 +119,36 @@ export function LibraryPage() {
                 {plural(spaces.length, 'space')} · everything stays on this computer
               </p>
             </div>
-            <Button variant="primary" onClick={() => setCreating('story')}>
-              <Plus size={16} aria-hidden="true" /> New space
-            </Button>
+            <div className={styles.headerActions}>
+              <Button variant="ghost" onClick={importNow}>
+                <Upload size={15} aria-hidden="true" /> Import
+              </Button>
+              <Button variant="secondary" onClick={backUpNow}>
+                <ShieldCheck size={15} aria-hidden="true" /> Back up
+              </Button>
+              <Button variant="primary" onClick={() => setCreating('story')}>
+                <Plus size={16} aria-hidden="true" /> New space
+              </Button>
+            </div>
           </header>
+
+          {reminder && (
+            <div className={styles.reminder} role="status">
+              <ShieldCheck size={18} aria-hidden="true" />
+              <p>
+                {reminder === 'never'
+                  ? 'You haven’t backed up yet.'
+                  : `It’s been ${reminder} days since your last backup.`}{' '}
+                A backup is one file with everything in it — keep it on a USB stick or cloud drive.
+              </p>
+              <Button size="sm" variant="primary" onClick={backUpNow}>
+                Back up now
+              </Button>
+              <Button size="sm" variant="ghost" onClick={snooze}>
+                Later
+              </Button>
+            </div>
+          )}
 
           {visible.length > 0 ? (
             <ul className={styles.grid}>
@@ -81,7 +179,15 @@ export function LibraryPage() {
 
 /* ---------- First run ---------- */
 
-function Welcome({ onCreate }: { onCreate: (kind: SpaceKind) => void }) {
+function Welcome({
+  onCreate,
+  onSample,
+  onRestore,
+}: {
+  onCreate: (kind: SpaceKind) => void
+  onSample: () => void
+  onRestore: () => void
+}) {
   const kinds: SpaceKind[] = ['story', 'planning', 'research']
   return (
     <section className={styles.welcome} aria-labelledby="welcome-title">
@@ -115,6 +221,14 @@ function Welcome({ onCreate }: { onCreate: (kind: SpaceKind) => void }) {
           )
         })}
       </ul>
+      <div className={styles.welcomeMore}>
+        <Button variant="secondary" onClick={onSample}>
+          <Sparkles size={15} aria-hidden="true" /> Explore a sample world
+        </Button>
+        <Button variant="ghost" onClick={onRestore}>
+          <Upload size={15} aria-hidden="true" /> Restore from a backup
+        </Button>
+      </div>
     </section>
   )
 }
@@ -127,6 +241,11 @@ function SpaceCard({ space, onRename }: { space: Space; onRename: () => void }) 
   const navigate = useNavigate()
   const info = SPACE_KIND_INFO[space.kind]
   const Icon = SPACE_KIND_ICONS[space.kind]
+
+  async function exportNow() {
+    const bytes = await store.getState().exportSpaceFile(space.id)
+    saveFile(bytes, `${safeName(space.title)}.storyworld`)
+  }
 
   function moveToTrash() {
     perform('Delete space', (ctx) => trashSpace(space, ctx))
@@ -180,6 +299,7 @@ function SpaceCard({ space, onRename }: { space: Space; onRename: () => void }) 
           items={[
             { label: 'Open', icon: FolderOpen, onSelect: () => navigate(`/space/${space.id}`) },
             { label: 'Rename', icon: Pencil, onSelect: onRename, opensDialog: true },
+            { label: 'Export…', icon: Download, onSelect: () => void exportNow() },
             { label: 'Move to trash', icon: Trash2, onSelect: moveToTrash, danger: true },
           ]}
         />

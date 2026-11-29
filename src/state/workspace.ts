@@ -8,7 +8,8 @@ import {
   type History,
 } from '../core/history'
 import { newId as defaultNewId } from '../core/ids'
-import type { ID, Space } from '../core/model/types'
+import { exportBackup, exportSpace, importFile, referencedImageIds } from '../core/exchange'
+import type { ID, ImageRecord, SnapshotRecord, Space } from '../core/model/types'
 import { OpError, type OpContext } from '../core/ops'
 import { changeKey, patchesToChanges, type Change, type Patch } from '../core/patch'
 import type { StorageAdapter } from '../storage/adapter'
@@ -65,6 +66,20 @@ export interface WorkspaceState {
   ): Promise<ID>
   /** A picture's bytes, or undefined if it's gone. */
   loadImage(id: ID): Promise<{ data: ArrayBuffer; mime: string } | undefined>
+  /* ---------- Safety net ---------- */
+  /** A space as a `.storyworld` file. */
+  exportSpaceFile(spaceId: ID): Promise<Uint8Array>
+  /** Add the space(s) in a `.storyworld` or backup file as new copies. */
+  importSpaceFile(bytes: Uint8Array): Promise<Space[]>
+  /** Every space in one file; records the backup time. */
+  backupAll(): Promise<Uint8Array>
+  listSnapshots(spaceId: ID): Promise<Array<Omit<SnapshotRecord, 'data'>>>
+  takeSnapshot(spaceId: ID, reason?: SnapshotRecord['reason']): Promise<void>
+  snapshotBytes(id: ID): Promise<Uint8Array | undefined>
+  /** Bring back a snapshot as a separate copy (never overwrites). */
+  restoreSnapshot(id: ID): Promise<Space | undefined>
+  getSetting<T>(key: string): Promise<T | undefined>
+  setSetting<T>(key: string, value: T): Promise<void>
   /** Permanently delete a space (not undoable — confirm first). */
   purgeSpace(id: ID): Promise<void>
   clearError(): void
@@ -117,12 +132,30 @@ export function createWorkspaceStore({
       }, delay)
     }
 
+    /** A space's daily snapshot: taken when it's opened, at most once a day. */
+    const snapshotting = new Set<ID>()
+    async function autoSnapshot(spaceId: ID) {
+      // Opening a space can trigger this twice in quick succession; only one runs.
+      if (snapshotting.has(spaceId)) return
+      snapshotting.add(spaceId)
+      try {
+        const [latest] = await adapter.listSnapshots(spaceId)
+        if (latest && now() - latest.createdAt < 86_400_000) return
+        await get().takeSnapshot(spaceId, 'auto')
+      } catch (err) {
+        console.warn('Snapshot failed', err)
+      } finally {
+        snapshotting.delete(spaceId)
+      }
+    }
+
     async function writePending(): Promise<void> {
       while (pending.size > 0) {
         const batch = [...pending.values()]
         pending.clear()
         try {
           await adapter.write(batch)
+          void adapter.setSetting('lastEditAt', now()).catch(() => {})
         } catch (err) {
           // Put back anything not superseded by a newer edit, then retry later.
           for (const change of batch) {
@@ -155,6 +188,7 @@ export function createWorkspaceStore({
         const doc = await adapter.loadSpace(id)
         if (!doc) return false
         set({ doc, history: emptyHistory() })
+        void autoSnapshot(id)
         return true
       },
 
@@ -227,6 +261,110 @@ export function createWorkspaceStore({
         const img = await adapter.getImage(id)
         return img ? { data: img.data, mime: img.mime } : undefined
       },
+
+      async exportSpaceFile(spaceId) {
+        await get().flush()
+        const doc = get().doc?.space.id === spaceId ? get().doc : await adapter.loadSpace(spaceId)
+        if (!doc) throw new Error('Space not found')
+        const images: ImageRecord[] = []
+        for (const imageId of referencedImageIds(doc)) {
+          const img = await adapter.getImage(imageId)
+          if (img) images.push(img)
+        }
+        return exportSpace(doc, images, now())
+      },
+
+      async importSpaceFile(bytes) {
+        const imported = importFile(bytes, newId)
+        const added: Space[] = []
+        for (const data of imported) {
+          const taken = new Set(
+            get()
+              .spaces.filter((sp) => sp.deletedAt === undefined)
+              .map((sp) => sp.title.toLowerCase()),
+          )
+          let title = data.space.title
+          if (taken.has(title.toLowerCase())) title = `${title} (copy)`
+          const space = { ...data.space, title, updatedAt: now() }
+          const changes: Change[] = [
+            { table: 'spaces', op: 'put', record: space },
+            ...data.projects.map((record): Change => ({ table: 'projects', op: 'put', record })),
+            ...data.entityTypes.map((record): Change => ({
+              table: 'entityTypes',
+              op: 'put',
+              record,
+            })),
+            ...data.entities.map((record): Change => ({ table: 'entities', op: 'put', record })),
+            ...data.links.map((record): Change => ({ table: 'links', op: 'put', record })),
+          ]
+          for (const img of data.images) await adapter.putImage(img)
+          await adapter.write(changes)
+          added.push(space)
+          set((s) => ({ spaces: [...s.spaces, space] }))
+        }
+        return added
+      },
+
+      async backupAll() {
+        await get().flush()
+        const spaces = get().spaces.filter((sp) => sp.deletedAt === undefined)
+        const files = []
+        for (const sp of spaces) {
+          files.push({ title: sp.title, bytes: await get().exportSpaceFile(sp.id) })
+        }
+        const bytes = exportBackup(files, now())
+        await adapter.setSetting('lastBackupAt', now())
+        return bytes
+      },
+
+      listSnapshots: (spaceId) => adapter.listSnapshots(spaceId),
+
+      async takeSnapshot(spaceId, reason = 'manual') {
+        const bytes = await get().exportSpaceFile(spaceId)
+        await adapter.putSnapshot({
+          id: newId(),
+          spaceId,
+          createdAt: now(),
+          reason,
+          size: bytes.byteLength,
+          data: bytes.buffer.slice(
+            bytes.byteOffset,
+            bytes.byteOffset + bytes.byteLength,
+          ) as ArrayBuffer,
+        })
+        // Keep the last 14 automatic and 20 manual snapshots per space.
+        const all = await adapter.listSnapshots(spaceId)
+        const excess = [
+          ...all.filter((x) => x.reason === 'auto').slice(14),
+          ...all.filter((x) => x.reason === 'manual').slice(20),
+        ]
+        for (const x of excess) await adapter.deleteSnapshot(x.id)
+      },
+
+      async snapshotBytes(id) {
+        const snap = await adapter.getSnapshot(id)
+        return snap ? new Uint8Array(snap.data) : undefined
+      },
+
+      async restoreSnapshot(id) {
+        const snap = await adapter.getSnapshot(id)
+        if (!snap) return undefined
+        const [space] = await get().importSpaceFile(new Uint8Array(snap.data))
+        if (!space) return undefined
+        const when = new Date(snap.createdAt).toLocaleDateString(undefined, {
+          day: 'numeric',
+          month: 'short',
+        })
+        const title = `${space.title.replace(/ \(copy\)$/, '')} (restored from ${when})`
+        const named = { ...space, title }
+        // Written directly, so restoring never touches anyone's undo history.
+        await adapter.write([{ table: 'spaces', op: 'put', record: named }])
+        set((s) => ({ spaces: s.spaces.map((sp) => (sp.id === named.id ? named : sp)) }))
+        return { ...space, title }
+      },
+
+      getSetting: (key) => adapter.getSetting(key),
+      setSetting: (key, value) => adapter.setSetting(key, value),
 
       async purgeSpace(id) {
         await get().flush()

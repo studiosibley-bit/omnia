@@ -11,6 +11,8 @@ const BUILT: ReadonlySet<PageLayout> = new Set([
   'place',
   'outline',
   'lore',
+  'reference',
+  'article',
 ])
 
 export function resolveLayout(layout: PageLayout | undefined): PageLayout {

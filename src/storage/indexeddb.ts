@@ -6,6 +6,7 @@ import type {
   ID,
   ImageRecord,
   Link,
+  SnapshotRecord,
   Project,
   Space,
   TableName,
@@ -115,6 +116,11 @@ export const MIGRATIONS: readonly DbMigration[] = [
     stores: {},
     upgrade: runConsolidation,
   },
+  {
+    // Daily snapshots: saved copies of each space, kept on this computer.
+    version: 7,
+    stores: { snapshots: 'id, spaceId, createdAt' },
+  },
 ]
 
 async function runConsolidation(tx: Transaction) {
@@ -206,7 +212,29 @@ export function createIndexedDbAdapter(db: Dexie = openDatabase()): StorageAdapt
       return db.table<ImageRecord, string>('images').get(id)
     },
 
+    async listSnapshots(spaceId) {
+      const rows = await db
+        .table<SnapshotRecord, string>('snapshots')
+        .where('spaceId')
+        .equals(spaceId)
+        .toArray()
+      return rows.sort((a, b) => b.createdAt - a.createdAt).map(({ data: _d, ...meta }) => meta)
+    },
+
+    async getSnapshot(id) {
+      return db.table<SnapshotRecord, string>('snapshots').get(id)
+    },
+
+    async putSnapshot(snapshot) {
+      await db.table<SnapshotRecord, string>('snapshots').put(snapshot)
+    },
+
+    async deleteSnapshot(id) {
+      await db.table('snapshots').delete(id)
+    },
+
     async purgeSpace(spaceId) {
+      await db.table('snapshots').where('spaceId').equals(spaceId).delete()
       await db.transaction('rw', [...DATA_TABLES, 'images'], async () => {
         await db.table('images').where('spaceId').equals(spaceId).delete()
         for (const table of DATA_TABLES) {

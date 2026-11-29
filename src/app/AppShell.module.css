@@ -111,6 +111,29 @@
   color: var(--color-accent);
 }
 
+.navGroupLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.groupAdd {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-faint);
+  cursor: pointer;
+}
+
+.groupAdd:hover {
+  color: var(--color-accent);
+  background: var(--color-surface-hover);
+}
+
 .navLabel {
   flex: 1;
   min-width: 0;
@@ -197,6 +220,33 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.spaceMenu {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-faint);
+  cursor: pointer;
+}
+
+.spaceMenu:hover,
+.spaceMenu[data-state='open'] {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.spaceHeading .spaceMenu svg {
+  color: inherit;
+}
+
+.trashLink {
+  margin-top: var(--space-3);
 }
 
 .spaceHeading svg {

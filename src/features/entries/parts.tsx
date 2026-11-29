@@ -567,13 +567,37 @@ export function EntryLink({
   )
 }
 
-/** A quiet line of facts about the entry — not a card. */
+/** A quiet line of facts about the entry — and, with stories, which one it belongs to. */
 export function AboutCard({ doc, entity, type }: Pick<EntryProps, 'doc' | 'entity' | 'type'>) {
+  const { perform } = useActions()
+  const stories = Object.values(doc.projects).filter((p) => p.deletedAt === undefined)
   return (
-    <p className={styles.about}>
-      <Link to={listPath(doc, entity)}>{typeName(type)}</Link> · created {timeAgo(entity.createdAt)}{' '}
-      · edited {timeAgo(entity.updatedAt)}
-    </p>
+    <div className={styles.aboutBox}>
+      {stories.length > 0 && (
+        <label className={styles.belongs}>
+          <span>Belongs to</span>
+          <select
+            value={entity.containerId}
+            onChange={(e) =>
+              perform('Move to story', (ctx, d) =>
+                updateEntity(d!, entity.id, { containerId: e.target.value }, ctx),
+              )
+            }
+          >
+            <option value={doc.space.id}>Shared world</option>
+            {stories.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.title || 'Untitled story'}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <p className={styles.about}>
+        <Link to={listPath(doc, entity)}>{typeName(type)}</Link> · created{' '}
+        {timeAgo(entity.createdAt)} · edited {timeAgo(entity.updatedAt)}
+      </p>
+    </div>
   )
 }
 

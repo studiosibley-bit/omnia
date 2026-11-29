@@ -2,7 +2,9 @@ import { ArrowRight, Plus, Search } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { entityTypesInOrder, liveEntities, type SpaceDoc } from '../../core/doc'
-import { dateSort, fieldByKey, isDone } from '../../core/fields'
+import { plainText } from '../../core/mentions'
+import { dateSort, dueDay, fieldByKey, isDone } from '../../core/fields'
+import { dayNumber, relativeDay } from '../../core/realDates'
 import type { Entity, EntityType } from '../../core/model/types'
 import { updateSpace } from '../../core/ops'
 import { SPACE_KIND_INFO } from '../../core/presets'
@@ -211,6 +213,7 @@ function FocusPanel({ doc, live, base }: { doc: SpaceDoc; live: Entity[]; base: 
       .filter((e) => e.typeId === taskType.id && !isDone(e))
       .sort(
         (a, b) =>
+          (dueDay(a) ?? Infinity) - (dueDay(b) ?? Infinity) ||
           (dateSort(a, 'due') ?? Infinity) - (dateSort(b, 'due') ?? Infinity) ||
           b.updatedAt - a.updatedAt,
       )
@@ -230,15 +233,22 @@ function FocusPanel({ doc, live, base }: { doc: SpaceDoc; live: Entity[]; base: 
         ) : (
           <ul className={styles.rows}>
             {open.map((t) => {
+              const day = dueDay(t)
               const due = fieldByKey(t, 'due')
+              const late = day !== null && day < dayNumber(new Date())
               return (
                 <li key={t.id} className={styles.taskRow}>
                   <DoneToggle entity={t} />
                   <Link to={`${base}/entry/${t.id}`} className={styles.rowText}>
                     {t.title || 'Untitled'}
                   </Link>
-                  {due && displayValue(due) && (
-                    <span className={styles.rowMeta}>{displayValue(due)}</span>
+                  {day !== null ? (
+                    <span className={styles.rowMeta} data-late={late || undefined}>
+                      {relativeDay(day)}
+                    </span>
+                  ) : (
+                    due &&
+                    displayValue(due) && <span className={styles.rowMeta}>{displayValue(due)}</span>
                   )}
                 </li>
               )
@@ -321,7 +331,7 @@ function NotesPanel({ doc, live, base }: { doc: SpaceDoc; live: Entity[]; base: 
         <ul className={styles.rows}>
           {notes.map((n) => {
             const body = n.fields.find((f) => f.key === 'body')
-            const preview = body ? displayValue(body) : n.summary
+            const preview = body ? displayValue(body) : plainText(n.summary)
             return (
               <li key={n.id}>
                 <Link to={`${base}/entry/${n.id}`} className={styles.note}>

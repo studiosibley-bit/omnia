@@ -295,7 +295,7 @@ export const OutlineEditor = forwardRef<OutlineEditorHandle, OutlineEditorProps>
           }
         }
       },
-      [change],
+      [change, caretFor],
     )
 
     const onPaste = useCallback(

@@ -1,5 +1,6 @@
 import { isLive, type SpaceDoc } from './doc'
 import { linkIndex } from './graph'
+import { isoToDay } from './realDates'
 import type { Entity, Field, FieldKey, FieldValue, FictionalDate, ID } from './model/types'
 
 /*
@@ -68,4 +69,10 @@ export function projectProgress(doc: SpaceDoc, projectId: ID) {
   const tasks = referrersByKey(doc, projectId, 'project')
   const done = tasks.filter(isDone).length
   return { tasks, done, total: tasks.length, ratio: tasks.length ? done / tasks.length : 0 }
+}
+
+/** A real calendar due date as a day number (see realDates), or null. */
+export function dueDay(entity: Entity): number | null {
+  const v = valueByKey(entity, 'due') as FictionalDate | null | undefined
+  return v && typeof v === 'object' && 'iso' in v && v.iso ? isoToDay(v.iso) : null
 }

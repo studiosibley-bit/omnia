@@ -2,6 +2,7 @@ import { Plus, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router'
 import { entitiesOfType } from '../../core/doc'
+import { plainText } from '../../core/mentions'
 import type { ListView } from '../../core/model/types'
 import { createEntity } from '../../core/ops'
 import { useActions, useWorkspace } from '../../state/react'
@@ -44,22 +45,25 @@ export function TypePage() {
   const doc = useWorkspace((s) => s.doc)!
   const type = doc.entityTypes[typeId]
   const [filter, setFilter] = useState('')
+  const [scope, setScope] = useState<string>('all') // 'all' | space id (shared) | story id
+  const stories = Object.values(doc.projects).filter((p) => p.deletedAt === undefined)
   const query = filter.trim().toLowerCase()
   const createEntry = useCreateEntry()
   const { perform } = useActions()
 
   const entries = useMemo(() => (type ? entitiesOfType(doc, type.id) : []), [doc, type])
+  const scoped = scope === 'all' ? entries : entries.filter((e) => e.containerId === scope)
   const visible = query
-    ? entries.filter(
+    ? scoped.filter(
         (e) =>
           e.title.toLowerCase().includes(query) ||
-          e.summary.toLowerCase().includes(query) ||
+          plainText(e.summary).toLowerCase().includes(query) ||
           e.tags.some((t) => t.toLowerCase().includes(query)) ||
           e.fields.some(
             (f) => f.kind === 'outline' && displayValue(f).toLowerCase().includes(query),
           ),
       )
-    : entries
+    : scoped
 
   if (!type || type.deletedAt !== undefined) {
     return (
@@ -117,6 +121,27 @@ export function TypePage() {
           </Button>
         </div>
       </header>
+
+      {stories.length > 0 && entries.length > 0 && (
+        <div className={styles.scopes} role="radiogroup" aria-label="Show entries from">
+          {[
+            ['all', 'All'],
+            [doc.space.id, 'Shared world'],
+            ...stories.map((p) => [p.id, p.title || 'Untitled story']),
+          ].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={scope === id}
+              className={styles.scope}
+              onClick={() => setScope(id!)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {entries.length === 0 && !inlineAdd ? (
         <div className={styles.empty}>

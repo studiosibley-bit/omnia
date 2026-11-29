@@ -106,6 +106,9 @@ export const FIELD_KEYS = [
   'link',
   'body', // the main outline of a Note, Idea or Rule
   'loreKind', // Culture, Religion, Species… (decides Lore's guided questions)
+  'log', // a Person's dated conversation log (outline nodes with `at`)
+  'followUps', // a Person's "ask next time" checklist
+  'quotes', // a Source's quotes and highlights
 ] as const
 export type FieldKey = (typeof FIELD_KEYS)[number]
 
@@ -132,6 +135,8 @@ export interface FictionalDate {
   sort: number
   /** How the user wrote it, e.g. "3rd of Frostmoon, 412 AE". */
   label: string
+  /** For real calendar dates (planning, research): YYYY-MM-DD. `sort` is then a day number. */
+  iso?: string
 }
 
 /** One bullet. Text is plain for now; rich text arrives in step 1.7. */
@@ -141,10 +146,25 @@ export interface OutlineNode {
   children: OutlineNode[]
   collapsed?: boolean
   done?: boolean
+  /** When it was written (conversation logs). */
+  at?: number
+  /** Where it came from, e.g. "p. 42" (quotes). */
+  cite?: string
 }
 
 export interface Outline {
   nodes: OutlineNode[]
+}
+
+/** A saved copy of a whole space (a `.storyworld` zip) kept on this computer. */
+export interface SnapshotRecord {
+  id: ID
+  spaceId: ID
+  createdAt: number
+  /** 'auto' (daily) or 'manual'. */
+  reason: 'auto' | 'manual'
+  size: number
+  data: ArrayBuffer
 }
 
 export type FieldValue = string | number | boolean | string[] | FictionalDate | Outline | null

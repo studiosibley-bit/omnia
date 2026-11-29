@@ -9,6 +9,7 @@ import { NotFound } from '../space/SpaceLayout'
 import { resolveLayout } from './layoutInfo'
 import { ChecklistLayout } from './layouts/ChecklistLayout'
 import { LoreLayout } from './layouts/LoreLayout'
+import { HubLayout, ReferenceLayout } from './layouts/ReferenceLayouts'
 import { OutlineLayout } from './layouts/OutlineLayout'
 import { PlaceLayout } from './layouts/PlaceLayout'
 import { ProfileLayout } from './layouts/ProfileLayout'
@@ -43,6 +44,8 @@ const LAYOUTS = {
   place: PlaceLayout,
   outline: OutlineLayout,
   lore: LoreLayout,
+  reference: ReferenceLayout,
+  article: HubLayout,
 } as const
 
 function EntryView({ doc, entity }: { doc: SpaceDoc; entity: Entity }) {

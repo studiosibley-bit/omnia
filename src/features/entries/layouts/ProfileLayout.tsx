@@ -7,6 +7,8 @@ import type { Connection } from '../../../core/graph'
 import type { SpaceDoc } from '../../../core/doc'
 import type { Entity } from '../../../core/model/types'
 import { AddRelationship } from '../AddRelationship'
+import { ItemList } from '../ItemList'
+import { InEvents, Roster } from './groupTools'
 import { initials } from '../display'
 import {
   AboutCard,
@@ -34,8 +36,13 @@ import styles from './layouts.module.css'
 export function ProfileLayout(props: EntryProps) {
   const { doc, entity, type, connections } = props
   const { perform } = useActions()
-  const facts = entity.fields.filter((f) => !isSection(f))
-  const sections = entity.fields.filter(isSection)
+  // Lists with their own tool (log, follow-ups) aren't shown as plain fields.
+  const SPECIAL = new Set(['log', 'followUps', 'quotes'])
+  const plain = entity.fields.filter((f) => !f.key || !SPECIAL.has(f.key))
+  const facts = plain.filter((f) => !isSection(f))
+  const sections = plain.filter(isSection)
+  const isPerson = type?.presetKey === 'person'
+  const isGroup = type?.presetKey === 'organization'
   const role = fieldByKey(entity, 'role')?.value
   const sectionPrefix = `sec-${entity.id}`
   const isCharacter = type?.presetKey === 'character'
@@ -91,6 +98,32 @@ export function ProfileLayout(props: EntryProps) {
           placeholder={isCharacter ? 'A line they’d say, or what defines them…' : undefined}
         />
         <TagsEditor entity={entity} label={isCharacter ? 'Traits' : 'Tags'} />
+        {isPerson && (
+          <>
+            <section className={styles.toolSection} aria-label="Conversations">
+              <h2 className={styles.toolHeading}>Conversations</h2>
+              <ItemList
+                entity={entity}
+                fieldKey="log"
+                label="Conversations"
+                variant="log"
+                placeholder="What did you talk about? Press Enter to save"
+                empty="Jot down what you talked about — it’s kept with the date, newest first."
+              />
+            </section>
+            <section className={styles.toolSection} aria-label="Ask next time">
+              <h2 className={styles.toolHeading}>Ask next time</h2>
+              <ItemList
+                entity={entity}
+                fieldKey="followUps"
+                label="Ask next time"
+                variant="check"
+                placeholder="Something to ask or mention next time"
+              />
+            </section>
+          </>
+        )}
+        {isGroup && <Roster doc={doc} group={entity} />}
         <FieldList doc={doc} entity={entity} fields={facts} variant="facts" />
         <FieldList
           doc={doc}
@@ -110,6 +143,7 @@ export function ProfileLayout(props: EntryProps) {
           center={entity.title}
           centerImage={entity.imageIds[0]}
         />
+        {isCharacter && <InEvents doc={doc} entity={entity} />}
         {props.mentions.length > 0 && (
           <Card title="Mentioned in">
             <MentionList doc={doc} entries={props.mentions} heading={false} />

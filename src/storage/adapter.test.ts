@@ -116,6 +116,26 @@ describe.each(adapters)('%s adapter', (_name, make) => {
     expect(await adapter.getImage('img1')).toBeUndefined()
   })
 
+  it('keeps snapshots per space, newest first, and purges them with the space', async () => {
+    const { space } = await seed()
+    const snap = (id: string, createdAt: number) => ({
+      id,
+      spaceId: space.id,
+      createdAt,
+      reason: 'auto' as const,
+      size: 2,
+      data: new Uint8Array([1, 2]).buffer,
+    })
+    await adapter.putSnapshot(snap('a', 1))
+    await adapter.putSnapshot(snap('b', 2))
+    expect((await adapter.listSnapshots(space.id)).map((x) => x.id)).toEqual(['b', 'a'])
+    expect([...new Uint8Array((await adapter.getSnapshot('a'))!.data)]).toEqual([1, 2])
+    await adapter.deleteSnapshot('a')
+    expect(await adapter.listSnapshots(space.id)).toHaveLength(1)
+    await adapter.purgeSpace(space.id)
+    expect(await adapter.listSnapshots(space.id)).toHaveLength(0)
+  })
+
   it('stores settings', async () => {
     adapter = make()
     expect(await adapter.getSetting('lastBackupAt')).toBeUndefined()

@@ -36,6 +36,10 @@
   max-width: 40rem;
 }
 
+.lg {
+  max-width: 52rem;
+}
+
 .header {
   display: flex;
   align-items: center;

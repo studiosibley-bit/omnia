@@ -13,7 +13,7 @@ interface DialogProps {
   /** Buttons. If onSubmit is set, the dialog body is a form and Enter submits it. */
   footer: ReactNode
   onSubmit?: () => void
-  width?: 'sm' | 'md'
+  width?: 'sm' | 'md' | 'lg'
 }
 
 export function Dialog({

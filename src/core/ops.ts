@@ -23,7 +23,7 @@ import type {
   SpaceKind,
 } from './model/types'
 import type { Patch } from './patch'
-import { PRESETS, SPACE_KIND_INFO, type TypePreset } from './presets'
+import { findPreset, PRESETS, SPACE_KIND_INFO, type TypePreset } from './presets'
 
 export interface OpContext {
   now: () => number
@@ -181,6 +181,45 @@ export function createProject(
   return { project, patches: [{ table: 'projects', id: project.id, before: null, after: project }] }
 }
 
+export function updateProject(
+  doc: SpaceDoc,
+  id: ID,
+  changes: Partial<Pick<Project, 'title' | 'kind' | 'description'>>,
+  ctx: OpContext,
+): Patch[] {
+  const before = must(doc.projects[id], 'Story')
+  const after: Project = {
+    ...before,
+    ...changes,
+    ...(changes.title !== undefined ? { title: changes.title.replace(/[\r\n]+/g, ' ') } : {}),
+    updatedAt: ctx.now(),
+  }
+  return [{ table: 'projects', id, before, after }]
+}
+
+/**
+ * Remove a story. Its entries aren't lost: they move to the shared world.
+ * (Undo puts everything back.)
+ */
+export function trashProject(doc: SpaceDoc, id: ID, ctx: OpContext): Patch[] {
+  const before = must(doc.projects[id], 'Story')
+  const at = ctx.now()
+  const patches: Patch[] = [
+    { table: 'projects', id, before, after: { ...before, deletedAt: at, updatedAt: at } },
+  ]
+  for (const e of Object.values(doc.entities)) {
+    if (e.containerId === id) {
+      patches.push({
+        table: 'entities',
+        id: e.id,
+        before: e,
+        after: { ...e, containerId: doc.space.id, updatedAt: at },
+      })
+    }
+  }
+  return patches
+}
+
 /* ------------------------------------------------------------------ */
 /* Entity types                                                        */
 /* ------------------------------------------------------------------ */
@@ -235,6 +274,49 @@ export function updateEntityType(
   const type = must(doc.entityTypes[typeId], 'Type')
   const after: EntityType = { ...type, ...changes, updatedAt: ctx.now() }
   return [{ table: 'entityTypes', id: typeId, before: type, after }]
+}
+
+/** Remove an entry type. Refused while it still has entries, so nothing is orphaned. */
+export function trashEntityType(doc: SpaceDoc, typeId: ID, ctx: OpContext): Patch[] {
+  const type = must(doc.entityTypes[typeId], 'Type')
+  const inUse = Object.values(doc.entities).some((e) => e.typeId === typeId && isLive(e))
+  if (inUse) throw new OpError(`“${type.pluralName}” still has entries. Move or delete them first.`)
+  const at = ctx.now()
+  return [
+    {
+      table: 'entityTypes',
+      id: typeId,
+      before: type,
+      after: { ...type, deletedAt: at, updatedAt: at },
+    },
+  ]
+}
+
+/** A new type that "works like" an existing preset: same tool, same starting fields. */
+export function createTypeLike(
+  doc: SpaceDoc,
+  input: { name: string; pluralName: string; color: EntityType['color']; like: string },
+  ctx: OpContext,
+): { type: EntityType; patches: Patch[] } {
+  const preset = findPreset(doc.space.kind, input.like)
+  return createEntityType(
+    doc,
+    {
+      name: input.name,
+      pluralName: input.pluralName,
+      icon: preset?.icon ?? 'StickyNote',
+      color: input.color,
+      layout: preset?.layout ?? 'standard',
+      listView: preset?.listView ?? 'gallery',
+      fieldDefs: (preset?.fields ?? [{ label: 'Notes', kind: 'longText' as const }]).map((f) => ({
+        label: f.label,
+        kind: f.kind,
+        ...(f.options ? { options: [...f.options] } : {}),
+        ...(f.key ? { key: f.key } : {}),
+      })),
+    },
+    ctx,
+  )
 }
 
 /* ------------------------------------------------------------------ */
