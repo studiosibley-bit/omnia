@@ -63,6 +63,7 @@ export const FIELD_KINDS = [
   'checkbox',
   'url',
   'entityRef', // stored as Links with this field's id (never duplicated here)
+  'outline', // nested bullets (Workflowy-style): { nodes: OutlineNode[] }
 ] as const
 export type FieldKind = (typeof FIELD_KINDS)[number]
 
@@ -86,6 +87,7 @@ export const FIELD_KEYS = [
   'owner',
   'author',
   'link',
+  'body', // the main outline of a Note, Idea or Rule
 ] as const
 export type FieldKey = (typeof FIELD_KEYS)[number]
 
@@ -114,7 +116,20 @@ export interface FictionalDate {
   label: string
 }
 
-export type FieldValue = string | number | boolean | string[] | FictionalDate | null
+/** One bullet. Text is plain for now; rich text arrives in step 1.7. */
+export interface OutlineNode {
+  id: ID
+  text: string
+  children: OutlineNode[]
+  collapsed?: boolean
+  done?: boolean
+}
+
+export interface Outline {
+  nodes: OutlineNode[]
+}
+
+export type FieldValue = string | number | boolean | string[] | FictionalDate | Outline | null
 
 /** How a single entry of a type is presented (docs/ENTRY-TYPES.md). */
 export const PAGE_LAYOUTS = [

@@ -110,8 +110,8 @@ Stages 1 + 2 (+ 2b) form the first version worth putting in front of real users.
 | 1.3  | App shell, library: create / rename / trash / restore / purge spaces                                                                             | ✅     |
 | 1.4  | Entity pages: create entries, edit fields, add/remove/reorder fields                                                                             | ✅     |
 | 1.5  | Each type gets its own page & list: Character sheet, Project/Task checklist, nested Places; fixed lists (gallery, checklist, board, tree…)       | ✅     |
-| 1.6  | Outliner (Workflowy-style) → Notes everywhere, Ideas (+ "Turn into a project"), Rules & Systems                                                  | Next   |
-| 1.7  | Rich text + @-mentions; Culture & Religion guided prompts; Species stat block; Person conversation log; Source quotes; Topic hub; "open in maps" |        |
+| 1.6  | Outliner (Workflowy-style) → Notes everywhere, Ideas (+ "Turn into a project"), Rules & Systems                                                  | ✅     |
+| 1.7  | Rich text + @-mentions; Culture & Religion guided prompts; Species stat block; Person conversation log; Source quotes; Topic hub; "open in maps" | Next   |
 | 1.8  | Links panel (any link with a kind; prevents "part of" loops) → Organization roster, Object ownership history                                     |        |
 | 1.9  | Images (portraits, covers) → Location maps with pins                                                                                             |        |
 | 1.10 | Search + command palette (⌘K) + quick create                                                                                                     |        |

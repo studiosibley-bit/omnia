@@ -40,6 +40,8 @@ const t = (label: string, key?: FieldKey): PresetField => ({
   ...(key && { key }),
 })
 const long = (label: string): PresetField => ({ label, kind: 'longText' })
+/** The main bullets of a Note, Idea or Rule — the Workflowy-style outliner. */
+const bullets = (label: string): PresetField => ({ label, kind: 'outline', key: 'body' })
 const ref = (label: string, key?: FieldKey): PresetField => ({
   label,
   kind: 'entityRef',
@@ -63,7 +65,7 @@ const note: TypePreset = {
   color: 'amber',
   layout: 'outline',
   listView: 'documents',
-  fields: [long('Body')],
+  fields: [bullets('Body')],
 }
 
 const source: TypePreset = {
@@ -91,7 +93,7 @@ const idea: TypePreset = {
   layout: 'outline',
   listView: 'board',
   listOptions: { groupBy: 'stage' },
-  fields: [select('Stage', ['Spark', 'Exploring', 'Ready', 'Parked'], 'stage'), long('Details')],
+  fields: [select('Stage', ['Spark', 'Exploring', 'Ready', 'Parked'], 'stage'), bullets('Details')],
 }
 
 /* ---------- Story worlds ---------- */
@@ -213,7 +215,7 @@ const storyPresets: TypePreset[] = [
     layout: 'outline',
     listView: 'tree',
     fields: [
-      long('How it works'),
+      bullets('How it works'),
       long('Costs & limits'),
       long('Who can use it'),
       long('Exceptions'),

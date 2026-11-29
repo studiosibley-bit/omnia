@@ -76,3 +76,33 @@ describe('v1 → v2 upgrade on a real (fake) IndexedDB', () => {
     db.close()
   })
 })
+
+describe('v2 → v3 upgrade on a real (fake) IndexedDB', () => {
+  it('converts saved note text to bullets', async () => {
+    const name = 'v3-upgrade-test'
+    const v2 = openDatabase(name, MIGRATIONS.slice(0, 2))
+    await v2.table('entityTypes').put({
+      id: 't1',
+      spaceId: 's1',
+      presetKey: 'note',
+      layout: 'outline',
+      listView: 'documents',
+      fieldDefs: [{ id: 'd1', label: 'Body', kind: 'longText' }],
+    })
+    await v2.table('entities').put({
+      id: 'e1',
+      spaceId: 's1',
+      typeId: 't1',
+      title: 'Tides',
+      fields: [{ id: 'f1', label: 'Body', kind: 'longText', value: 'one\n  two' }],
+    })
+    v2.close()
+
+    const db = openDatabase(name)
+    const entity = await db.table('entities').get('e1')
+    expect(entity.fields[0].kind).toBe('outline')
+    expect(entity.fields[0].value.nodes[0].text).toBe('one')
+    expect(entity.fields[0].value.nodes[0].children[0].text).toBe('two')
+    db.close()
+  })
+})

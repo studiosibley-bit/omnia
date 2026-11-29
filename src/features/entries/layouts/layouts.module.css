@@ -410,6 +410,87 @@
   border-top: 1px solid var(--color-border);
 }
 
+/* ---------- Outline (Notes, Ideas, Rules) ---------- */
+.outlinePage {
+  max-width: 46rem;
+  margin: 0 auto;
+}
+
+.outlineTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.outlineBody {
+  margin-top: var(--space-5);
+}
+
+.outlineTips {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+}
+
+.outlineTips kbd {
+  font-family: var(--font-sans);
+  padding: 0 0.3rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+}
+
+.outlineFooter {
+  margin-top: var(--space-6);
+}
+
+.zoomTrail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-faint);
+}
+
+.zoomTrail button {
+  max-width: 16rem;
+  padding: 0.1rem var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.zoomTrail button:hover {
+  color: var(--color-accent);
+  background: var(--color-surface-hover);
+}
+
+.zoomTitle {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 500;
+  line-height: var(--leading-tight);
+  resize: none;
+  overflow: hidden;
+}
+
+.zoomTitle:focus {
+  outline: none;
+}
+
 /* ---------- Narrower windows ---------- */
 @media (max-width: 75rem) {
   .profile {

@@ -203,3 +203,17 @@ useful thing." Each type now has **one purpose-built tool and one list**, fixed 
 - Notes in every kind of space — including Planning — are a Workflowy-style outliner (1.6).
 - Type-specific tools still to build are scheduled in the roadmap, most-used first.
 - Open: custom types will choose what they "work like" (proposed; decide at step 1.11).
+
+### D21 — The outliner (2026-11-28)
+
+Notes (in every space), Ideas and Rules are Workflowy-style outlines: you type straight onto
+bullets, with no menus. Enter / Tab / Shift-Tab / Backspace behave like Workflowy; ⌘↑/↓ collapse,
+⌘Enter marks done, clicking a bullet's dot zooms in (breadcrumb to zoom out), pasted lines become
+bullets. ⌘Z inside the outline undoes structure (indent, delete…), not just letters.
+
+- Stored as a nested tree in the entry's "body" field; every edit is an ordinary undoable patch.
+- Rules show numbered bullets (1, 1.1, 2…). Ideas have "Turn into a project", which creates a linked
+  project carrying the idea's bullets as its goal.
+- **Database v3** converts existing note/idea/rule text into bullets line by line — no text lost.
+- Bullet text is plain for now; formatting and @-mentions arrive with rich text in 1.7.
+- A quiet line of keyboard tips sits under each outline, for discoverability.

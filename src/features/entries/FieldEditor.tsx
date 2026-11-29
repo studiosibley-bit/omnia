@@ -9,6 +9,7 @@ import { addLink, removeLink, setFieldValue } from '../../core/ops'
 import { useActions } from '../../state/react'
 import { AutoTextarea } from '../../ui/AutoTextarea'
 import { EntityIcon } from '../../ui/icons'
+import { OutlineField } from '../outline/OutlineField'
 import { EntityPicker } from './EntityPicker'
 import { TagInput } from './TagInput'
 import styles from './fields.module.css'
@@ -157,6 +158,9 @@ export function FieldEditor({ doc, entity, field, labelId }: Props) {
 
     case 'entityRef':
       return <RefEditor doc={doc} entity={entity} field={field} />
+
+    case 'outline':
+      return <OutlineField entity={entity} field={field} label={field.label} />
   }
 }
 

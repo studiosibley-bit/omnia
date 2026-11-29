@@ -2,7 +2,8 @@ import Dexie, { type Transaction } from 'dexie'
 import { docFromRecords } from '../core/doc'
 import type { Entity, EntityType, ID, Link, Project, Space, TableName } from '../core/model/types'
 import type { Change } from '../core/patch'
-import { upgradeEntityV2, upgradeTypeV2 } from '../core/migrations'
+import { newId } from '../core/ids'
+import { upgradeEntityV2, upgradeEntityV3, upgradeTypeV2, upgradeTypeV3 } from '../core/migrations'
 import type { StorageAdapter } from './adapter'
 
 /**
@@ -57,6 +58,28 @@ export const MIGRATIONS: readonly DbMigration[] = [
         .toCollection()
         .modify((entity, ref) => {
           ref.value = upgradeEntityV2(entity, types.get(entity.typeId))
+        })
+    },
+  },
+  {
+    // Notes, Ideas and Rules become Workflowy-style outlines; their text becomes bullets.
+    version: 3,
+    stores: {},
+    upgrade: async (tx) => {
+      const types = new Map<string, EntityType>()
+      await tx
+        .table<EntityType, string>('entityTypes')
+        .toCollection()
+        .modify((type, ref) => {
+          const upgraded = upgradeTypeV3(type)
+          types.set(upgraded.id, upgraded)
+          ref.value = upgraded
+        })
+      await tx
+        .table<Entity, string>('entities')
+        .toCollection()
+        .modify((entity, ref) => {
+          ref.value = upgradeEntityV3(entity, types.get(entity.typeId), newId)
         })
     },
   },

@@ -4,6 +4,7 @@ import {
   CircleDot,
   Hash,
   Link2,
+  ListTree,
   Share2,
   SquareCheck,
   Tags,
@@ -28,6 +29,7 @@ export const FIELD_KIND_INFO: Record<FieldKind, { label: string; hint: string; i
     checkbox: { label: 'Checkbox', hint: 'Yes or no', icon: SquareCheck },
     url: { label: 'Web link', hint: 'A website or email address', icon: Link2 },
     entityRef: { label: 'Entry link', hint: 'Point to other entries in this space', icon: Share2 },
+    outline: { label: 'Bullets', hint: 'Nested bullet points, like Workflowy', icon: ListTree },
   }
 
 const KIND_ORDER: FieldKind[] = [
@@ -40,6 +42,7 @@ const KIND_ORDER: FieldKind[] = [
   'checkbox',
   'url',
   'entityRef',
+  'outline',
 ]
 
 export interface FieldDraft {

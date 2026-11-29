@@ -1,0 +1,147 @@
+/* Calm, page-like bullets. Chrome appears only on hover or focus. */
+.outline {
+  --indent: 1.6rem;
+  --gutter: 2.4rem;
+  position: relative;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  padding-left: calc(var(--depth) * var(--indent));
+}
+
+/* Faint guide lines connecting children to their parent. */
+.row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--depth) * var(--indent) - var(--indent) + var(--gutter) - 0.95rem);
+  width: 1px;
+  background: var(--color-border);
+}
+
+.row[data-depth='0']::before {
+  display: none;
+}
+
+.gutter {
+  position: relative;
+  flex: none;
+  width: var(--gutter);
+  height: 1.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 0.55rem;
+}
+
+.toggle {
+  position: absolute;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-faint);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.row:hover > .gutter .toggle,
+.row:focus-within > .gutter .toggle,
+.row[data-collapsed] > .gutter .toggle {
+  opacity: 1;
+}
+
+.toggle:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+.dot {
+  flex: none;
+  width: 0.4rem;
+  height: 0.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  cursor: default;
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+button.dot {
+  cursor: pointer;
+}
+
+button.dot:hover {
+  transform: scale(1.5);
+  background: var(--color-accent);
+}
+
+/* A collapsed bullet wears a halo, like Workflowy. */
+.row[data-collapsed] .dot {
+  box-shadow: 0 0 0 4px var(--color-surface-hover);
+  background: var(--color-text);
+}
+
+.number {
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--cat, var(--color-accent));
+  font-weight: 600;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  min-height: 1.85rem;
+  padding: 0.2rem 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  resize: none;
+  overflow: hidden;
+}
+
+.text:focus {
+  outline: none;
+}
+
+.text::placeholder {
+  color: var(--color-text-faint);
+}
+
+.row[data-done] .text {
+  text-decoration: line-through;
+  color: var(--color-text-faint);
+}
+
+.tail {
+  min-height: 4rem;
+  cursor: text;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    transition: none;
+  }
+}

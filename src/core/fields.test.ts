@@ -163,3 +163,80 @@ describe('createLinkedEntity', () => {
     expect(projectProgress(doc, project.id).tasks.map((t) => t.title)).toEqual(['Buy seeds'])
   })
 })
+
+describe('v3 data upgrade (notes become outlines)', () => {
+  it('turns a note’s text into bullets without losing a word', async () => {
+    const { upgradeEntityV3, upgradeTypeV3 } = await import('./migrations')
+    const { toText } = await import('./outline')
+    const { sequentialIds } = await import('./ids')
+    const type = upgradeTypeV3({
+      id: 't',
+      presetKey: 'note',
+      fieldDefs: [{ id: 'd', label: 'Body', kind: 'longText' }],
+    } as unknown as EntityType)
+    expect(type.fieldDefs[0]).toMatchObject({ kind: 'outline', key: 'body' })
+
+    const entity = upgradeEntityV3(
+      {
+        id: 'e',
+        fields: [
+          {
+            id: 'f',
+            label: 'Body',
+            kind: 'longText',
+            value: 'Tide tables\n  high at dawn\nBuy rope',
+          },
+        ],
+      } as unknown as Entity,
+      type,
+      sequentialIds('n'),
+    )
+    const body = entity.fields[0]!
+    expect(body.kind).toBe('outline')
+    expect(toText(body.value as never)).toBe('Tide tables\n  high at dawn\nBuy rope')
+  })
+
+  it('leaves other types and renamed fields alone', async () => {
+    const { upgradeTypeV3 } = await import('./migrations')
+    const character = { id: 'c', presetKey: 'character', fieldDefs: [] } as unknown as EntityType
+    expect(upgradeTypeV3(character)).toBe(character)
+    const renamed = {
+      id: 't',
+      presetKey: 'note',
+      fieldDefs: [{ id: 'd', label: 'My text', kind: 'longText' }],
+    } as unknown as EntityType
+    expect(upgradeTypeV3(renamed)).toBe(renamed)
+  })
+})
+
+describe('ideaToProject', () => {
+  it('creates a linked project carrying the idea’s name and bullets', async () => {
+    const { fromText } = await import('./outline')
+    const { sequentialIds } = await import('./ids')
+    const ctx = testContext()
+    let { doc } = testSpace('planning', ctx)
+    let idea
+    ;({ doc, entity: idea } = make(doc, ctx, 'idea', 'Herb spiral'))
+    const body = fieldByKey(doc.entities[idea.id]!, 'body')!
+    doc = applyPatches(
+      doc,
+      ops.setFieldValue(
+        doc,
+        idea.id,
+        body.id,
+        { nodes: fromText('Stones\n  from the beach\nThyme', sequentialIds('n')) },
+        ctx,
+      ),
+    )
+    const r = ops.ideaToProject(doc, idea.id, typeByKey(doc, 'project').id, ctx)
+    doc = applyPatches(doc, r.patches)
+    const project = doc.entities[r.entity.id]!
+    expect(project.title).toBe('Herb spiral')
+    expect(project.fields.find((f) => f.label === 'Goal')!.value).toBe(
+      '• Stones\n  • from the beach\n• Thyme',
+    )
+    expect(referrersByKey).toBeDefined()
+    const link = Object.values(doc.links).find((l) => l.kind === 'became')!
+    expect(link).toMatchObject({ fromId: idea.id, toId: project.id })
+  })
+})

@@ -75,7 +75,7 @@ export function GalleryView({ doc, entries }: ViewProps) {
     <ul className={styles.gallery}>
       {entries.map((e) => {
         const details = e.fields
-          .filter((f) => f.kind !== 'longText')
+          .filter((f) => f.kind !== 'longText' && f.kind !== 'outline')
           .map((f) => [f.label, cellText(doc, e, f)] as const)
           .filter(([, v]) => v && v.length <= 40)
           .slice(0, 2)
@@ -113,7 +113,7 @@ export function GalleryView({ doc, entries }: ViewProps) {
 type Sort = { col: string; dir: 1 | -1 }
 
 export function TableView({ doc, type, entries }: ViewProps) {
-  const columns = type.fieldDefs.filter((d) => d.kind !== 'longText')
+  const columns = type.fieldDefs.filter((d) => d.kind !== 'longText' && d.kind !== 'outline')
   const [sort, setSort] = useState<Sort>({ col: 'title', dir: 1 })
 
   const rows = useMemo(() => {
@@ -390,8 +390,9 @@ export function DocumentsView({ doc, entries }: ViewProps) {
       {sorted.map((e) => {
         const body =
           e.summary ||
-          e.fields.find((f) => f.kind === 'longText' && typeof f.value === 'string' && f.value)
-            ?.value
+          e.fields
+            .map((f) => (f.kind === 'longText' || f.kind === 'outline' ? displayValue(f) : ''))
+            .find(Boolean)
         return (
           <li key={e.id}>
             <Link to={entryPath(doc, e.id)} className={styles.docRow}>

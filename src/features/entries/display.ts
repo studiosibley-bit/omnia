@@ -1,4 +1,5 @@
 import type { Field, FictionalDate } from '../../core/model/types'
+import { isOutline, preview } from '../../core/outline'
 
 /** A short human-readable version of a field value, or '' if it's empty. */
 export function displayValue(field: Field): string {
@@ -14,6 +15,8 @@ export function displayValue(field: Field): string {
       return typeof v === 'number' ? v.toLocaleString() : ''
     case 'entityRef':
       return '' // shown via links, not stored on the field
+    case 'outline':
+      return isOutline(v) ? preview(v) : ''
     default:
       return typeof v === 'string' ? v.trim() : ''
   }

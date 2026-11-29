@@ -1,4 +1,5 @@
-import type { Entity, EntityType, Space } from './model/types'
+import type { Entity, EntityType, ID, Space } from './model/types'
+import { fromText } from './outline'
 import { findPreset } from './presets'
 
 /*
@@ -42,6 +43,47 @@ export function upgradeEntityV2(entity: Entity, type: EntityType | undefined): E
     if (!key) return f
     changed = true
     return { ...f, key }
+  })
+  return changed ? { ...entity, fields } : entity
+}
+
+/**
+ * v3: Notes, Ideas and Rules became outlines. Their main long-text field turns
+ * into bullets (one per line, indentation kept) — no text is ever dropped.
+ * Fields the user renamed are left alone; the outline page adds a fresh body.
+ */
+const V3_BODY: Record<string, string> = { note: 'body', idea: 'details', rule: 'how it works' }
+
+export function upgradeTypeV3(type: EntityType): EntityType {
+  const label = type.presetKey && V3_BODY[type.presetKey]
+  if (!label) return type
+  let changed = false
+  const fieldDefs = type.fieldDefs.map((d) => {
+    if (d.kind !== 'longText' || d.label.toLowerCase() !== label) return d
+    changed = true
+    return { ...d, kind: 'outline' as const, key: 'body' as const }
+  })
+  return changed ? { ...type, fieldDefs } : type
+}
+
+export function upgradeEntityV3(
+  entity: Entity,
+  type: EntityType | undefined,
+  newId: () => ID,
+): Entity {
+  const label = type?.presetKey && V3_BODY[type.presetKey]
+  if (!label) return entity
+  let changed = false
+  const fields = entity.fields.map((f) => {
+    if (f.kind !== 'longText' || f.label.toLowerCase() !== label) return f
+    changed = true
+    const text = typeof f.value === 'string' ? f.value : ''
+    return {
+      ...f,
+      kind: 'outline' as const,
+      key: 'body' as const,
+      value: { nodes: fromText(text, newId) },
+    }
   })
   return changed ? { ...entity, fields } : entity
 }

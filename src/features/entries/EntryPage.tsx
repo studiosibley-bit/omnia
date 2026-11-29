@@ -7,6 +7,7 @@ import { useWorkspace } from '../../state/react'
 import { NotFound } from '../space/SpaceLayout'
 import { resolveLayout } from './layoutInfo'
 import { ChecklistLayout } from './layouts/ChecklistLayout'
+import { OutlineLayout } from './layouts/OutlineLayout'
 import { PlaceLayout } from './layouts/PlaceLayout'
 import { ProfileLayout } from './layouts/ProfileLayout'
 import { StandardLayout } from './layouts/StandardLayout'
@@ -38,6 +39,7 @@ const LAYOUTS = {
   profile: ProfileLayout,
   checklist: ChecklistLayout,
   place: PlaceLayout,
+  outline: OutlineLayout,
 } as const
 
 function EntryView({ doc, entity }: { doc: SpaceDoc; entity: Entity }) {

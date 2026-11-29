@@ -9,6 +9,7 @@ import { Button } from '../../ui/Button'
 import { plural } from '../../ui/format'
 import { EntityIcon } from '../../ui/icons'
 import { NotFound } from '../space/SpaceLayout'
+import { displayValue } from './display'
 import { catStyle } from './parts'
 import { useCreateEntry } from './useCreateEntry'
 import {
@@ -50,7 +51,10 @@ export function TypePage() {
         (e) =>
           e.title.toLowerCase().includes(query) ||
           e.summary.toLowerCase().includes(query) ||
-          e.tags.some((t) => t.toLowerCase().includes(query)),
+          e.tags.some((t) => t.toLowerCase().includes(query)) ||
+          e.fields.some(
+            (f) => f.kind === 'outline' && displayValue(f).toLowerCase().includes(query),
+          ),
       )
     : entries
 

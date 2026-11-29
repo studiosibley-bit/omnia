@@ -6,6 +6,7 @@
  * workspace store applies the patches, records them for undo and saves them.
  */
 import { applyPatches, isLive, type SpaceDoc } from './doc'
+import { isOutline, toBulletText } from './outline'
 import type {
   Entity,
   EntityType,
@@ -53,6 +54,8 @@ export function emptyValue(kind: FieldKind): FieldValue {
       return []
     case 'checkbox':
       return false
+    case 'outline':
+      return { nodes: [] }
     case 'number':
     case 'date':
     case 'entityRef':
@@ -289,6 +292,47 @@ export function createLinkedEntity(
     ctx,
   )
   return { entity: created.entity, patches: [...created.patches, ...link.patches] }
+}
+
+/**
+ * "Turn into a project": an Idea that's ready becomes a Project. The project
+ * starts with the idea's name and summary, its bullets become the project's
+ * goal, and the two stay linked ("became") so you can always trace it back.
+ */
+export function ideaToProject(
+  doc: SpaceDoc,
+  ideaId: ID,
+  projectTypeId: ID,
+  ctx: OpContext,
+): { entity: Entity; patches: Patch[] } {
+  const idea = must(doc.entities[ideaId], 'Idea')
+  const created = createEntity(
+    doc,
+    { typeId: projectTypeId, title: idea.title, summary: idea.summary },
+    ctx,
+  )
+  let after = applyPatches(doc, created.patches)
+  const patches = [...created.patches]
+
+  const body = idea.fields.find((f) => f.key === 'body' && f.kind === 'outline')
+  const goal =
+    created.entity.fields.find((f) => f.label.toLowerCase() === 'goal' && f.kind === 'longText') ??
+    created.entity.fields.find((f) => f.kind === 'longText')
+  if (body && goal && isOutline(body.value)) {
+    const text = toBulletText(body.value)
+    if (text) {
+      const p = setFieldValue(after, created.entity.id, goal.id, text, ctx)
+      after = applyPatches(after, p)
+      patches.push(...p)
+    }
+  }
+  const link = addLink(
+    after,
+    { fromId: ideaId, toId: created.entity.id, kind: 'became', directed: true },
+    ctx,
+  )
+  patches.push(...link.patches)
+  return { entity: created.entity, patches }
 }
 
 function entityPatch(

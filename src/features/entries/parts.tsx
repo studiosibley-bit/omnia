@@ -48,7 +48,7 @@ export const catStyle = (color: string | undefined) =>
   ({ '--cat': `var(--color-cat-${color ?? 'violet'})` }) as CSSProperties
 
 /** Short fields go in a fact sheet; long text reads as sections. */
-export const isSection = (f: Field) => f.kind === 'longText'
+export const isSection = (f: Field) => f.kind === 'longText' || f.kind === 'outline'
 
 /* ------------------------------------------------------------------ */
 /* Header                                                              */
@@ -117,7 +117,12 @@ export function TitleEditor({
   titleRef,
   summaryRef,
   className,
-}: Pick<EntryProps, 'entity' | 'type' | 'titleRef' | 'summaryRef'> & { className?: string }) {
+  onEnter,
+}: Pick<EntryProps, 'entity' | 'type' | 'titleRef' | 'summaryRef'> & {
+  className?: string
+  /** Where Enter goes (default: the summary). */
+  onEnter?: () => void
+}) {
   const { perform } = useActions()
   const edit = useEntityEdit(entity)
   return (
@@ -129,7 +134,7 @@ export function TitleEditor({
       aria-label={`${typeName(type)} name`}
       placeholder={`Untitled ${typeName(type).toLowerCase()}`}
       onChange={(title) => edit('Rename', 'title', { title })}
-      onEnter={() => summaryRef.current?.focus()}
+      onEnter={onEnter ?? (() => summaryRef.current?.focus())}
       onBlur={() =>
         perform('Rename', (ctx, d) => finishEntityTitle(d!, entity.id, ctx), {
           coalesceKey: `title:${entity.id}`,
