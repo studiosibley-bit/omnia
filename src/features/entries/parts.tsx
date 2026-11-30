@@ -15,10 +15,10 @@ import {
 } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
-import { fieldRefs, type Connection } from '../../core/graph'
+import { connectionsOf, fieldRefs, type Connection } from '../../core/graph'
 import { fieldSuggestions } from '../../core/fieldSuggestions'
 import { mapsWithEntity } from '../../core/maps'
-import { plainText } from '../../core/mentions'
+import { mentionedIds, plainText } from '../../core/mentions'
 import { scenesWithEntity } from '../../core/plans'
 import { isOutline } from '../../core/outline'
 import { entityTypesInOrder } from '../../core/doc'
@@ -27,6 +27,7 @@ import { displayValue } from './display'
 import type { Entity, EntityType, Field } from '../../core/model/types'
 import {
   addField,
+  addLink,
   finishEntityTitle,
   moveField,
   removeField,
@@ -38,7 +39,6 @@ import {
 } from '../../core/ops'
 import { useActions, useWorkspaceStore } from '../../state/react'
 import type { ReactNode } from 'react'
-import { AutoTextarea } from '../../ui/AutoTextarea'
 import { Button } from '../../ui/Button'
 import { timeAgo } from '../../ui/format'
 import { EntityIcon } from '../../ui/icons'
@@ -165,14 +165,27 @@ export function TitleEditor({
   const { perform } = useActions()
   const edit = useEntityEdit(entity)
   return (
-    <AutoTextarea
+    <MentionTextarea
       ref={titleRef}
       singleLine
       className={`${styles.title} ${className ?? ''}`}
       value={entity.title}
       aria-label={`${typeName(type)} name`}
       placeholder={`Untitled ${typeName(type).toLowerCase()}`}
-      onChange={(title) => edit('Rename', 'title', { title })}
+      onChange={(stored) => {
+        // Names stay plain text; an @-mention in a name becomes a connection
+        // ("Call @Ana" → Ana shows in Connections, and the task on Ana's page).
+        edit('Rename', 'title', {
+          title: stored.replace(/@\[([^\]\n]*)\]\([A-Za-z0-9_-]+\)/g, '$1'),
+        })
+        for (const id of mentionedIds(stored)) {
+          perform('Connect', (ctx, d) =>
+            id === entity.id || connectionsOf(d!, entity.id).some((c) => c.other.id === id)
+              ? []
+              : addLink(d!, { fromId: entity.id, toId: id, kind: 'involves' }, ctx).patches,
+          )
+        }
+      }}
       onEnter={onEnter ?? (() => summaryRef.current?.focus())}
       onBlur={() =>
         perform('Rename', (ctx, d) => finishEntityTitle(d!, entity.id, ctx), {

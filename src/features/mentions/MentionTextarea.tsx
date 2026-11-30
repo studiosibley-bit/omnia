@@ -161,10 +161,13 @@ export const MentionTextarea = forwardRef<HTMLTextAreaElement, Props>(function M
           if (query) updateQuery(el.value, el.selectionStart, shown.spans)
         }}
         onClick={(e) => {
-          // ⌘/Ctrl-click a mention to open it.
-          if (e.metaKey || e.ctrlKey) {
-            const at = e.currentTarget.selectionStart
-            const hit = shown.spans.find((s) => at >= s.start && at <= s.end)
+          // Click a mention to open it (a click, not a drag-selection).
+          const el = e.currentTarget
+          if (el.selectionStart === el.selectionEnd) {
+            const at = el.selectionStart
+            const hit = shown.spans.find((s) =>
+              e.metaKey || e.ctrlKey ? at >= s.start && at <= s.end : at > s.start && at < s.end,
+            )
             if (hit && api.isLive(hit.id)) {
               e.preventDefault()
               api.open(hit.id)
