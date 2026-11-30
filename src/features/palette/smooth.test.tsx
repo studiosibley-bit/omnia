@@ -84,7 +84,7 @@ describe('fewer clicks', () => {
   it('adds entries from the list without leaving it', async () => {
     const { s, space, open, user } = await setup()
     const type = typeByKey(s().doc!, 'character')
-    const router = open(`/space/${space.id}/type/${type.id}`)
+    const router = open(`/space/${space.id}/type/${type.id}?view=cards`)
     await user.type(
       await screen.findByPlaceholderText('Name your first character…'),
       'Maren{Enter}',

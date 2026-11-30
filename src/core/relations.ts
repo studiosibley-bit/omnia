@@ -196,3 +196,47 @@ export const RELATION_SUGGESTIONS: Record<'person' | 'story', string[]> = {
     'works for',
   ],
 }
+
+/* ------------------------------------------------------------------ */
+/* Relationship categories for the map (D43): each has a colour        */
+/* ------------------------------------------------------------------ */
+
+export type RelationCategory =
+  'family' | 'friendship' | 'romance' | 'rivalry' | 'professional' | 'mentorship' | 'other'
+
+export const RELATION_CATEGORIES: Array<{ key: RelationCategory; label: string; color: string }> = [
+  { key: 'family', label: 'Family', color: 'blue' },
+  { key: 'friendship', label: 'Friendship', color: 'green' },
+  { key: 'romance', label: 'Romantic', color: 'rose' },
+  { key: 'rivalry', label: 'Rivalry', color: 'orange' },
+  { key: 'professional', label: 'Professional', color: 'violet' },
+  { key: 'mentorship', label: 'Mentorship', color: 'amber' },
+  { key: 'other', label: 'Other', color: 'teal' },
+]
+
+const CATEGORY_WORDS: Array<[RelationCategory, RegExp]> = [
+  [
+    'romance',
+    /\b(partner|spouse|husband|wife|lover|love|crush|romance|romantic|dating|betrothed|fianc|ex)\b/,
+  ],
+  ['rivalry', /\b(rival|enemy|enemies|foe|nemesis|feud|hates?)\b/],
+  ['mentorship', /\b(mentor|mentee|teacher|student|apprentice|master|pupil|tutor)/],
+  [
+    'family',
+    /\b(family|parent|child|sibling|sister|brother|mother|father|son|daughter|cousin|aunt|uncle|grand|niece|nephew)/,
+  ],
+  ['friendship', /\b(friend|friends|neighbou?r|ally|allies|classmate|companion)/],
+  [
+    'professional',
+    /\b(boss|works?|employ|cowork|colleague|client|member|leader|captain|serves|partner in|crew|guild|order)/,
+  ],
+]
+
+/** Which colour family a relationship belongs to, from its words. */
+export function relationCategory(kind: string): RelationCategory {
+  const k = kind.trim().toLowerCase()
+  for (const [cat, re] of CATEGORY_WORDS) if (re.test(k)) return cat
+  return 'other'
+}
+
+export const RELATION_STATUSES = ['Active', 'Strained', 'Over', 'Unknown']

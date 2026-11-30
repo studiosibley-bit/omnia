@@ -1,6 +1,6 @@
 import { Plus, Search } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { useParams } from 'react-router'
+import { lazy, Suspense, useMemo, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { entitiesOfType } from '../../core/doc'
 import { plainText } from '../../core/mentions'
 import type { ListView } from '../../core/model/types'
@@ -26,6 +26,9 @@ import {
 } from './views/views'
 import styles from './TypePage.module.css'
 
+// The characters workspace uses the canvas library; load it only when needed.
+const CastWorkspace = lazy(() => import('../cast/CastWorkspace'))
+
 const VIEWS: Record<ListView, (p: ViewProps) => React.ReactNode> = {
   gallery: GalleryView,
   table: TableView,
@@ -50,6 +53,7 @@ export function TypePage() {
   const query = filter.trim().toLowerCase()
   const createEntry = useCreateEntry()
   const { perform } = useActions()
+  const [params] = useSearchParams()
 
   const entries = useMemo(() => (type ? entitiesOfType(doc, type.id) : []), [doc, type])
   const scoped = scope === 'all' ? entries : entries.filter((e) => e.containerId === scope)
@@ -73,6 +77,17 @@ export function TypePage() {
         to={`/space/${doc.space.id}`}
         back={`Back to ${doc.space.title}`}
       />
+    )
+  }
+
+  // Characters open in the workspace: directory, relationship map and details
+  // together (D43). The cards are still one click away.
+  const isCast = type.presetKey === 'character'
+  if (isCast && params.get('view') !== 'cards') {
+    return (
+      <Suspense fallback={null}>
+        <CastWorkspace type={type} />
+      </Suspense>
     )
   }
 
@@ -115,6 +130,11 @@ export function TypePage() {
                 aria-label={`Filter ${type.pluralName.toLowerCase()}`}
               />
             </label>
+          )}
+          {isCast && (
+            <Link to="?" className={styles.workspaceLink}>
+              Relationship map
+            </Link>
           )}
           <Button variant="primary" onClick={create}>
             <Plus size={16} aria-hidden="true" /> New {name}

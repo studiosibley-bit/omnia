@@ -58,7 +58,13 @@ export function EntryBanner({
   const { perform } = useActions()
   const setPicture = (id: string | null) =>
     perform(id ? 'Change picture' : 'Remove picture', (ctx, d) =>
-      updateEntity(d!, entity.id, { imageIds: id ? [id] : [] }, ctx),
+      // Only the portrait (the first picture) changes; the gallery keeps the rest.
+      updateEntity(
+        d!,
+        entity.id,
+        { imageIds: id ? [id, ...entity.imageIds.slice(1)] : entity.imageIds.slice(1) },
+        ctx,
+      ),
     )
 
   const text = (

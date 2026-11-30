@@ -477,3 +477,23 @@ Source, Topic.
   → sheet (the type's tool, then Details) + side column (Connections → extras → Mentioned in →
   About). The bubble map and the left section links are gone; connections are a grouped list that
   scrolls inside its panel. Overview rows fill edge to edge with equal-height panels.
+
+### D43 — The characters workspace: directory, live relationship map, details (2026-11-29)
+
+- **Characters open in a three-pane workspace** (the user's mockup): a directory on the left
+  (category tabs, search, quick "Add" with just a name), a relationship map in the middle, and
+  details on the right. The previous card grid is kept one click away ("See as cards").
+- **Picking someone re-forms the map around them** (Character focus) without leaving the page —
+  they sit in the middle, emphasised, their connections in an oval around them, cards gliding into
+  place. **Full network** shows everyone with a small force layout. Double-click a card (or
+  "Open full profile") for their page.
+- **Relationships are colour-coded** by family, friendship, romantic, rivalry, professional,
+  mentorship (worked out from their words — "sister of" is family, "rival" is rivalry); the legend
+  doubles as filters. Click a line (or a relationship in the details) to edit it: the
+  relationship, **description, history, current status, strength, notes**, or remove it with undo.
+  These are new optional fields on links — existing relationships are untouched.
+- **Categories are the Role choices**, edited once for all characters (rename, add, remove,
+  reorder); renaming one moves everyone in it. Nothing is deleted.
+- **Profiles get a picture gallery**: add many at once; the first is the portrait (banner, map,
+  directory); any picture can be made the portrait; click to see it large. Changing the portrait
+  in the banner no longer replaces the other pictures.

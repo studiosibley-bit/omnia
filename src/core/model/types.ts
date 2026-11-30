@@ -243,6 +243,13 @@ export interface Link extends Meta {
   notes: string
   /** Set when this link is the value of an entity-reference field. */
   fieldId?: ID
+  /** Relationship details (D43): what it is, how it came about, where it stands now. */
+  description?: string
+  history?: string
+  /** e.g. Active, Strained, Over, Unknown. */
+  status?: string
+  /** 0–100: how strong the bond (or the feud) is. */
+  strength?: number
 }
 
 /* ------------------------------------------------------------------ */

@@ -298,7 +298,9 @@ function FocusPanel({ doc, live, base }: { doc: SpaceDoc; live: Entity[]; base: 
                     fallback={<span>{initials(p.title)}</span>}
                   />
                 </span>
-                <span className={styles.castName}>{p.title || 'Untitled'}</span>
+                <span className={styles.castName} title={p.title || undefined}>
+                  {p.title || 'Untitled'}
+                </span>
               </Link>
             </li>
           ))}

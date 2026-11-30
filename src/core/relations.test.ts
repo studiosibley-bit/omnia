@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isMutualKind, relationGroup, roleOfOther, roleToLink } from './relations'
+import { isMutualKind, relationCategory, relationGroup, roleOfOther, roleToLink } from './relations'
 
 describe('relationship words', () => {
   it('say what the other person is, from either side', () => {
@@ -43,5 +43,18 @@ describe('“Ben is Ana’s …”', () => {
     expect(roleOfOther('works for', 'out')).toBe('boss')
     expect(roleToLink('Sibling')).toEqual({ kind: 'sibling', directed: false })
     expect(roleToLink('pastor')).toEqual({ kind: 'pastor of', directed: true })
+  })
+})
+
+describe('relationship categories (map colours)', () => {
+  it('sort relationships into colour families by their words', () => {
+    expect(relationCategory('sibling')).toBe('family')
+    expect(relationCategory('sister of')).toBe('family')
+    expect(relationCategory('best friend')).toBe('friendship')
+    expect(relationCategory('spouse')).toBe('romance')
+    expect(relationCategory('rival')).toBe('rivalry')
+    expect(relationCategory('mentor of')).toBe('mentorship')
+    expect(relationCategory('member of')).toBe('professional')
+    expect(relationCategory('lives at')).toBe('other')
   })
 })

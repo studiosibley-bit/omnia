@@ -77,3 +77,18 @@ On narrow windows the side column moves under the sheet.
 ## 7. Empty states
 
 One short, friendly sentence in muted text that says what goes here and how to add it.
+
+## 8. Nothing covers words
+
+Text is never hidden behind a card, panel, line or button.
+
+- Things that float (labels on lines, badges, toolbars, legends, menus) sit on the top layer.
+- Layouts leave room for them: a line is always longer than its label; floating overlays (legend,
+  zoom) sit in corners with the content fitted to leave them clear.
+- Long text wraps or ends in "…" with the full text on hover — it never runs under something else.
+- Overlays on a canvas (legend, zoom) keep a 12 px margin from the edge and each other; the
+  canvas's content is fitted inside what they leave free.
+- Rows of tabs or chips wrap onto a second line instead of scrolling out of sight.
+- Short names under avatars get two lines before they're cut.
+- A ring of cards (the relationship map) takes the canvas's shape, so it can be shown as large as
+  possible without lines getting shorter than their labels.

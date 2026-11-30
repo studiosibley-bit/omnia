@@ -700,7 +700,20 @@ export function addLink(
 export function updateLink(
   doc: SpaceDoc,
   id: ID,
-  changes: Partial<Pick<Link, 'kind' | 'directed' | 'notes' | 'fromId' | 'toId'>>,
+  changes: Partial<
+    Pick<
+      Link,
+      | 'kind'
+      | 'directed'
+      | 'notes'
+      | 'fromId'
+      | 'toId'
+      | 'description'
+      | 'history'
+      | 'status'
+      | 'strength'
+    >
+  >,
   ctx: OpContext,
 ): Patch[] {
   const before = must(doc.links[id], 'Link')

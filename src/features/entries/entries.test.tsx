@@ -37,7 +37,7 @@ describe('entries', () => {
     const user = userEvent.setup()
     const { store, space, s } = await setup()
     const character = typeByKey(s().doc!, 'character')
-    renderAt(store, `/space/${space.id}/type/${character.id}`)
+    renderAt(store, `/space/${space.id}/type/${character.id}?view=cards`)
 
     expect(await screen.findByRole('heading', { name: 'No characters yet' })).toBeInTheDocument()
     await user.click(screen.getAllByRole('button', { name: /new character/i })[0]!)

@@ -9,6 +9,10 @@
 }
 
 /* The app limits SVGs to their container's width; the canvas's line layers are 0 px wide. */
+.canvas :global(.react-flow__edgelabel-renderer) {
+  z-index: 10; /* line labels above cards: never hidden */
+}
+
 .canvas :global(.react-flow__edges) svg,
 .canvas :global(.react-flow__connectionline),
 .canvas :global(.react-flow__background) {

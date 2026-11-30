@@ -180,7 +180,8 @@
   opacity: 1;
 }
 
-.typeRow:hover .navCount {
+.typeRow:hover .navCount,
+.typeRow:focus-within .navCount {
   visibility: hidden;
 }
 
