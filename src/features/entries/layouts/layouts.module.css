@@ -10,14 +10,6 @@
   color: var(--color-text-muted);
 }
 
-/* ---------- Two-column (standard, checklist, place) ---------- */
-.twoCol {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 20rem;
-  gap: var(--gap);
-  align-items: start;
-}
-
 .main {
   min-width: 0;
 }
@@ -28,28 +20,6 @@
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-}
-
-.aside {
-  position: sticky;
-  top: calc(var(--topbar-height) + var(--space-5));
-  display: grid;
-  gap: var(--space-4);
-}
-
-/* ---------- Profile ---------- */
-.profile {
-  display: grid;
-  grid-template-columns: 13rem minmax(0, 1fr) 20rem;
-  gap: var(--gap);
-  align-items: start;
-}
-
-.profileLeft {
-  position: sticky;
-  top: calc(var(--topbar-height) + var(--space-5));
-  display: grid;
-  gap: var(--space-4);
 }
 
 .portrait {
@@ -72,77 +42,6 @@
   object-fit: cover;
 }
 
-.sectionNav {
-  display: grid;
-  gap: 2px;
-}
-
-.sectionNav button {
-  padding: 0.4rem var(--space-3);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  text-align: left;
-  cursor: pointer;
-}
-
-.sectionNav button:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
-}
-
-.sectionNav button:first-child {
-  color: var(--color-text);
-  background: var(--color-accent-soft);
-}
-
-.profileMain {
-  min-width: 0;
-  scroll-margin-top: calc(var(--topbar-height) + var(--space-4));
-}
-
-.role {
-  margin-top: var(--space-1);
-  font-size: var(--text-md);
-  font-weight: 500;
-  color: var(--color-accent);
-}
-
-/* The summary, styled as a pull quote. */
-.quote {
-  margin-top: var(--space-3) !important;
-}
-
-.profileRight {
-  position: sticky;
-  top: calc(var(--topbar-height) + var(--space-5));
-  display: grid;
-  gap: var(--space-4);
-}
-
-/* Relationship map */
-.map {
-  position: relative;
-  height: 16rem;
-}
-
-.map svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.map line {
-  stroke: var(--color-border-strong);
-  stroke-width: 1.25;
-  stroke-dasharray: 2 4;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
 .node {
   --cat: var(--color-text-muted);
   position: absolute;
@@ -155,10 +54,6 @@
   background: none;
   text-align: center;
   cursor: pointer;
-}
-
-.node:hover .nodeName {
-  color: var(--color-accent);
 }
 
 .avatar {
@@ -174,58 +69,6 @@
   color: var(--cat);
   font-size: var(--text-xs);
   font-weight: 600;
-}
-
-.nodeCenter {
-  transform: translate(-50%, -50%);
-  cursor: default;
-}
-
-.nodeCenter .avatar {
-  width: 3.5rem;
-  height: 3.5rem;
-  border: 2px solid var(--color-accent);
-  color: var(--color-accent);
-  font-size: var(--text-sm);
-  box-shadow: var(--glow-accent);
-}
-
-.nodeName {
-  margin-top: var(--space-1);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  line-height: var(--leading-snug);
-}
-
-.nodeKind {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
-
-.moreList {
-  list-style: none;
-  margin: var(--space-4) 0 0;
-  padding: var(--space-3) 0 0;
-  border-top: 1px solid var(--color-border);
-  display: grid;
-  gap: var(--space-2);
-}
-
-.moreList li {
-  display: grid;
-}
-
-/* ---------- Checklist ---------- */
-.taskTitle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.taskTitle[data-done] textarea {
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
-  color: var(--color-text-muted);
 }
 
 .tick {
@@ -259,25 +102,6 @@
   height: 2rem;
   margin-top: var(--space-2);
   border-width: 2px;
-}
-
-.tasks {
-  margin-top: var(--space-5);
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-}
-
-.tasksHeader {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.tasksHeader h2 {
-  font-size: var(--text-md);
-  font-weight: 600;
 }
 
 .progress {
@@ -365,45 +189,6 @@
   color: var(--color-text-faint);
 }
 
-/* ---------- Place ---------- */
-.placeHero {
-  margin-bottom: var(--gap);
-  padding: var(--space-5);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
-  background:
-    radial-gradient(
-      100% 140% at 0% 0%,
-      color-mix(in srgb, var(--cat) 22%, transparent),
-      transparent 60%
-    ),
-    radial-gradient(
-      70% 120% at 100% 100%,
-      color-mix(in srgb, var(--cat) 10%, transparent),
-      transparent 60%
-    ),
-    var(--color-surface);
-}
-
-/* A picture sits faded behind the banner, darker towards the text. */
-.placeHero img {
-  opacity: 0.55;
-}
-
-.placeHero[data-has-image]::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    var(--color-surface) 15%,
-    color-mix(in srgb, var(--color-surface) 55%, transparent) 60%,
-    color-mix(in srgb, var(--color-surface) 20%, transparent)
-  );
-}
-
 .placeChain {
   display: flex;
   flex-wrap: wrap;
@@ -439,19 +224,6 @@
   border-top: 1px solid var(--color-border);
 }
 
-/* ---------- Outline (Notes, Ideas, Rules) ---------- */
-.outlinePage {
-  max-width: 46rem;
-  margin: 0 auto;
-}
-
-.outlineTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
 .outlineBody {
   margin-top: var(--space-5);
 }
@@ -467,10 +239,6 @@
   padding: 0 0.3rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
-}
-
-.outlineFooter {
-  margin-top: var(--space-6);
 }
 
 .zoomTrail {
@@ -518,22 +286,6 @@
 
 .zoomTitle:focus {
   outline: none;
-}
-
-/* ---------- Tool sections (person log, roster, quotes) ---------- */
-.toolSection {
-  margin-top: var(--space-5);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--color-border);
-}
-
-.toolHeading {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-  font-size: var(--text-md);
-  font-weight: 600;
 }
 
 .count {
@@ -692,18 +444,6 @@
   color: var(--color-text-muted);
 }
 
-.hubPartOf {
-  margin-top: var(--space-3);
-}
-
-/* ---------- Lore (guided questions) ---------- */
-.loreTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
 .kindSelect {
   height: var(--control-h-sm);
   padding: 0 var(--space-3);
@@ -745,11 +485,6 @@
 .kindChoice:hover {
   border-color: var(--cat);
   color: var(--cat);
-}
-
-.loreHeading {
-  font-size: var(--text-md);
-  font-weight: 600;
 }
 
 .loreRules {
@@ -882,131 +617,3 @@
 }
 
 /* ---------- Narrower windows ---------- */
-@media (max-width: 75rem) {
-  .profile {
-    grid-template-columns: 10rem minmax(0, 1fr);
-  }
-
-  .profileRight {
-    grid-column: 1 / -1;
-    position: static;
-    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-  }
-}
-
-@media (max-width: 64rem) {
-  .twoCol {
-    grid-template-columns: 1fr;
-  }
-
-  .aside {
-    position: static;
-  }
-}
-
-@media (max-width: 40rem) {
-  .profile {
-    grid-template-columns: 1fr;
-  }
-
-  .profileLeft {
-    position: static;
-    grid-template-columns: 6rem 1fr;
-  }
-
-  .sectionNav {
-    display: none;
-  }
-
-  .placeHero {
-    padding: var(--space-4);
-  }
-}
-
-/* ---------- A person's people ---------- */
-.peopleGroup + .peopleGroup {
-  margin-top: var(--space-3);
-}
-
-.peopleHeading {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
-  color: var(--color-text-muted);
-}
-
-.peopleList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 2px;
-}
-
-.personRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 32px;
-}
-
-.personAvatar {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-  font-size: 10px;
-  font-weight: 600;
-}
-
-.personAvatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.personName {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.personRole {
-  margin-left: auto;
-  flex: none;
-  color: var(--color-text-faint);
-  font-size: var(--text-xs);
-}
-
-.personRemove {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text-faint);
-  cursor: pointer;
-  opacity: 0;
-}
-
-.personRow:hover .personRemove,
-.personRemove:focus-visible {
-  opacity: 1;
-}
-
-.personRemove:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
-}

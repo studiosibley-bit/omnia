@@ -126,24 +126,19 @@ describe('@-mentions', () => {
       updateEntity(d!, event.id, { summary: `Waves hit @[The Gullet Light](${maren.id})` }, ctx),
     )
     open(maren.id)
-    const panel = (await screen.findByRole('heading', { name: 'Who & what is here' })).closest(
-      'section',
-    )!
-    expect(within(panel).getByText('Mentioned in')).toBeInTheDocument()
+    const panel = (await screen.findByRole('heading', { name: 'Mentioned in' })).closest('section')!
     expect(within(panel).getByRole('link', { name: /The storm/ })).toBeInTheDocument()
   })
 })
 
 describe('one-step relationships', () => {
-  it('adds “sibling” both ways from the Relationships panel', async () => {
+  it('adds “sibling” both ways from the Connections panel', async () => {
     const { s, make, open, user } = await setup()
     const maren = make('character', 'Maren')
     const ilse = make('character', 'Ilse')
     open(maren.id)
 
-    const panel = (await screen.findByRole('heading', { name: 'Relationships' })).closest(
-      'section',
-    )!
+    const panel = (await screen.findByRole('heading', { name: 'Connections' })).closest('section')!
     await user.click(within(panel).getByRole('button', { name: /Add/ }))
     const dialog = await screen.findByRole('dialog', { name: 'Add a relationship' })
     await user.keyboard('ils')

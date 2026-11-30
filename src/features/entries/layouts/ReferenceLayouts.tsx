@@ -9,19 +9,8 @@ import { EntityIcon } from '../../../ui/icons'
 import { displayValue } from '../display'
 import { safeUrl } from '../FieldEditor'
 import { ItemList } from '../ItemList'
-import {
-  AboutCard,
-  Card,
-  ConnectionsCard,
-  EntryLink,
-  Eyebrow,
-  FieldList,
-  isSection,
-  SummaryEditor,
-  TagsEditor,
-  TitleEditor,
-  type EntryProps,
-} from '../parts'
+import { Block, Card, EntryLink, FieldList, isSection, type EntryProps } from '../parts'
+import { EntryBanner, EntryFrame, EntrySide } from '../frame'
 import styles from './layouts.module.css'
 
 /**
@@ -29,7 +18,7 @@ import styles from './layouts.module.css'
  * (with page numbers), and where you've used it.
  */
 export function ReferenceLayout(props: EntryProps) {
-  const { doc, entity, type, connections, mentions } = props
+  const { doc, entity } = props
   const author = fieldByKey(entity, 'author')
   const date = fieldByKey(entity, 'date')
   const link = fieldByKey(entity, 'link')
@@ -42,25 +31,33 @@ export function ReferenceLayout(props: EntryProps) {
     .join(' · ')
 
   return (
-    <div className={styles.twoCol}>
-      <div className={`${styles.main} ${styles.sheet}`}>
-        <Eyebrow type={type} />
-        <TitleEditor {...props} />
-        {(citation || url) && (
-          <p className={styles.citation}>
-            {citation}
-            {url && (
-              <a href={url} target="_blank" rel="noopener noreferrer" className={styles.citeLink}>
-                <ExternalLink size={13} aria-hidden="true" /> Open
-              </a>
-            )}
-          </p>
-        )}
-        <SummaryEditor {...props} placeholder="What is it about, in a line?" />
-        <TagsEditor entity={entity} />
-        <FieldList doc={doc} entity={entity} fields={facts} variant="facts" />
-        <section className={styles.toolSection} aria-label="Quotes and highlights">
-          <h2 className={styles.toolHeading}>Quotes & highlights</h2>
+    <>
+      <EntryBanner
+        props={props}
+        summaryPlaceholder="What is it about, in a line?"
+        subtitle={
+          citation || url ? (
+            <span className={styles.citation}>
+              {citation}
+              {url && (
+                <a href={url} target="_blank" rel="noopener noreferrer" className={styles.citeLink}>
+                  <ExternalLink size={13} aria-hidden="true" /> Open
+                </a>
+              )}
+            </span>
+          ) : undefined
+        }
+      />
+      <EntryFrame
+        side={
+          <EntrySide
+            props={props}
+            connectionsTitle="Used in"
+            connectionsEmpty="Not used anywhere yet. Mention it with @ in a note, or use “Add”."
+          />
+        }
+      >
+        <Block title="Quotes & highlights">
           <ItemList
             entity={entity}
             fieldKey="quotes"
@@ -69,14 +66,16 @@ export function ReferenceLayout(props: EntryProps) {
             placeholder="Paste or type a quote, then press Enter"
             empty="Keep the lines worth remembering here, with the page they came from."
           />
-        </section>
-        <FieldList doc={doc} entity={entity} fields={sections} variant="sections" showAdd />
-      </div>
-      <aside className={styles.aside}>
-        <ConnectionsCard doc={doc} connections={connections} mentions={mentions} title="Used in" />
-        <AboutCard doc={doc} entity={entity} type={type} />
-      </aside>
-    </div>
+        </Block>
+        <FieldList
+          doc={doc}
+          entity={entity}
+          fields={[...facts, ...sections]}
+          title="Details"
+          showAdd
+        />
+      </EntryFrame>
+    </>
   )
 }
 
@@ -85,7 +84,7 @@ export function ReferenceLayout(props: EntryProps) {
  * to it, mentions it, or is tagged with its name — plus its sub-topics.
  */
 export function HubLayout(props: EntryProps) {
-  const { doc, entity, type } = props
+  const { doc, entity } = props
   const chain = ancestors(doc, entity.id)
   const subtopics = referrersByKey(doc, entity.id, 'partOf').filter(
     (e) => e.typeId === entity.typeId,
@@ -121,26 +120,46 @@ export function HubLayout(props: EntryProps) {
   const total = groups.reduce((n, g) => n + g.entries.length, 0)
 
   return (
-    <div className={styles.twoCol}>
-      <div className={`${styles.main} ${styles.sheet}`}>
-        {chain.length > 0 && (
-          <nav aria-label="Part of" className={styles.placeChain}>
-            {chain.map((t) => (
-              <EntryLink key={t.id} doc={doc} entity={t} className={styles.chainLink} />
-            ))}
-            <span aria-hidden="true">›</span>
-          </nav>
-        )}
-        <Eyebrow type={type} />
-        <TitleEditor {...props} />
-        <SummaryEditor {...props} placeholder="What is this topic, in a line?" />
-        <TagsEditor entity={entity} />
-        <FieldList doc={doc} entity={entity} fields={facts} variant="facts" />
-
-        <section className={styles.toolSection} aria-label="Everything on this topic">
-          <h2 className={styles.toolHeading}>
-            Everything on this topic <span className={styles.count}>{total}</span>
-          </h2>
+    <>
+      <EntryBanner
+        props={props}
+        summaryPlaceholder="What is this topic, in a line?"
+        above={
+          chain.length > 0 ? (
+            <nav aria-label="Part of" className={styles.placeChain}>
+              {chain.map((t) => (
+                <EntryLink key={t.id} doc={doc} entity={t} className={styles.chainLink} />
+              ))}
+              <span aria-hidden="true">›</span>
+            </nav>
+          ) : undefined
+        }
+      />
+      <EntryFrame
+        side={
+          <EntrySide
+            props={props}
+            extras={
+              <Card title="Sub-topics">
+                {subtopics.length === 0 ? (
+                  <p className={styles.muted}>
+                    None yet. Set another topic’s “Part of” to this one.
+                  </p>
+                ) : (
+                  <ul className={styles.withinList}>
+                    {subtopics.map((t) => (
+                      <li key={t.id}>
+                        <EntryLink doc={doc} entity={t} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
+            }
+          />
+        }
+      >
+        <Block title="Everything on this topic" count={total}>
           {total === 0 ? (
             <p className={styles.muted}>
               Nothing gathered yet. Mention @{entity.title || 'this topic'} in a note, link a source
@@ -169,31 +188,15 @@ export function HubLayout(props: EntryProps) {
               ))}
             </div>
           )}
-        </section>
-
-        <FieldList doc={doc} entity={entity} fields={sections} variant="sections" showAdd />
-      </div>
-      <aside className={styles.aside}>
-        <Card title="Sub-topics">
-          {subtopics.length === 0 ? (
-            <p className={styles.muted}>None yet. Set another topic’s “Part of” to this one.</p>
-          ) : (
-            <ul className={styles.withinList}>
-              {subtopics.map((t) => (
-                <li key={t.id}>
-                  <EntryLink doc={doc} entity={t} />
-                </li>
-              ))}
-            </ul>
-          )}
-          {partOf && (
-            <div className={styles.hubPartOf}>
-              <FieldList doc={doc} entity={entity} fields={[partOf]} variant="facts" />
-            </div>
-          )}
-        </Card>
-        <AboutCard doc={doc} entity={entity} type={type} />
-      </aside>
-    </div>
+        </Block>
+        <FieldList
+          doc={doc}
+          entity={entity}
+          fields={[...(partOf ? [partOf] : []), ...facts, ...sections]}
+          title="Details"
+          showAdd
+        />
+      </EntryFrame>
+    </>
   )
 }

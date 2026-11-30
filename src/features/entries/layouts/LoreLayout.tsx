@@ -9,16 +9,8 @@ import { Menu } from '../../../ui/Menu'
 import { toast } from '../../../ui/toast'
 import { OutlineField } from '../../outline/OutlineField'
 import { FieldEditor } from '../FieldEditor'
-import {
-  AboutCard,
-  ConnectionsCard,
-  Eyebrow,
-  SummaryEditor,
-  TagsEditor,
-  TitleEditor,
-  isEmptyField,
-  type EntryProps,
-} from '../parts'
+import { Block, isEmptyField, type EntryProps } from '../parts'
+import { EntryBanner, EntryFrame, EntrySide } from '../frame'
 import styles from './layouts.module.css'
 import { LineInput } from '../../../ui/LineInput'
 
@@ -37,7 +29,7 @@ const SHOW_QUESTIONS = 5
  * are stored, so the page never fills up with empty boxes.
  */
 export function LoreLayout(props: EntryProps) {
-  const { doc, entity, type, connections } = props
+  const { doc, entity } = props
   const { perform } = useActions()
   const store = useWorkspaceStore()
   const [focusId, setFocusId] = useState<string | null>(null)
@@ -101,33 +93,31 @@ export function LoreLayout(props: EntryProps) {
     })
   }
 
-  return (
-    <div className={styles.twoCol}>
-      <div className={`${styles.main} ${styles.sheet}`}>
-        <div className={styles.loreTop}>
-          <Eyebrow type={type} />
-          {kind && (
-            <select
-              className={styles.kindSelect}
-              value={kind}
-              aria-label="Kind of lore"
-              onChange={(e) => setKind(e.target.value as LoreKind)}
-            >
-              {LORE_KINDS.map((k) => (
-                <option key={k} value={k}>
-                  {k}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
-        <TitleEditor {...props} />
-        <SummaryEditor {...props} placeholder="In one line, what is it?" />
-        <TagsEditor entity={entity} />
+  const kindPicker = kind ? (
+    <select
+      className={styles.kindSelect}
+      value={kind}
+      aria-label="Kind of lore"
+      onChange={(e) => setKind(e.target.value as LoreKind)}
+    >
+      {LORE_KINDS.map((k) => (
+        <option key={k} value={k}>
+          {k}
+        </option>
+      ))}
+    </select>
+  ) : undefined
 
+  return (
+    <>
+      <EntryBanner
+        props={props}
+        actions={kindPicker}
+        summaryPlaceholder="In one line, what is it?"
+      />
+      <EntryFrame side={<EntrySide props={props} />}>
         {!kind ? (
-          <section className={styles.kindPicker} aria-labelledby={`kind-${entity.id}`}>
-            <h2 id={`kind-${entity.id}`}>What kind of lore is this?</h2>
+          <Block title="What kind of lore is this?" className={styles.kindPicker}>
             <p className={styles.muted}>We’ll suggest good questions to help you build it out.</p>
             <div className={styles.kindChoices}>
               {LORE_KINDS.map((k) => (
@@ -141,12 +131,11 @@ export function LoreLayout(props: EntryProps) {
                 </button>
               ))}
             </div>
-          </section>
+          </Block>
         ) : (
           <>
             {kind === 'Magic or technology' && (
-              <section className={styles.loreRules} aria-label="Rules">
-                <h2 className={styles.loreHeading}>The rules</h2>
+              <Block title="The rules" className={styles.loreRules}>
                 <p className={styles.muted}>
                   One rule per line. Tab to add exceptions under a rule.
                 </p>
@@ -157,11 +146,11 @@ export function LoreLayout(props: EntryProps) {
                   numbered
                   placeholder="Magic always takes something in return…"
                 />
-              </section>
+              </Block>
             )}
 
             {answers.length > 0 && (
-              <div className={styles.answers}>
+              <Block className={styles.answers}>
                 {answers.map((field) => {
                   const prompt = promptFor(kind, field.label)
                   const labelId = `q-${field.id}`
@@ -193,13 +182,13 @@ export function LoreLayout(props: EntryProps) {
                     </section>
                   )
                 })}
-              </div>
+              </Block>
             )}
 
-            <section className={styles.questions} aria-labelledby={`qs-${entity.id}`}>
-              <h2 id={`qs-${entity.id}`} className={styles.loreHeading}>
-                {answers.length === 0 ? 'Start with a question' : 'Questions to explore'}
-              </h2>
+            <Block
+              title={answers.length === 0 ? 'Start with a question' : 'Questions to explore'}
+              className={styles.questions}
+            >
               <ul className={styles.questionList}>
                 {visibleOpen.map((p) => (
                   <li key={p.key}>
@@ -235,14 +224,10 @@ export function LoreLayout(props: EntryProps) {
                   />
                 </li>
               </ul>
-            </section>
+            </Block>
           </>
         )}
-      </div>
-      <aside className={styles.aside}>
-        <ConnectionsCard doc={doc} connections={connections} mentions={props.mentions} />
-        <AboutCard doc={doc} entity={entity} type={type} />
-      </aside>
-    </div>
+      </EntryFrame>
+    </>
   )
 }

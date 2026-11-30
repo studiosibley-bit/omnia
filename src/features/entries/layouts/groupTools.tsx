@@ -8,7 +8,7 @@ import { useActions } from '../../../state/react'
 import { StoredImage } from '../../../ui/ImageSlot'
 import { initials } from '../display'
 import { EntityPicker } from '../EntityPicker'
-import { Card, catStyle, EntryLink } from '../parts'
+import { Block, Card, catStyle, EntryLink } from '../parts'
 import styles from './layouts.module.css'
 
 const MEMBER = /member/i
@@ -36,10 +36,7 @@ export function Roster({ doc, group }: { doc: SpaceDoc; group: Entity }) {
     )
 
   return (
-    <section className={styles.toolSection} aria-label="Members">
-      <h2 className={styles.toolHeading}>
-        Members <span className={styles.count}>{members.length}</span>
-      </h2>
+    <Block title="Members" count={members.length}>
       {leader && (
         <div className={styles.rosterRow}>
           <Avatar doc={doc} entity={leader} />
@@ -105,7 +102,7 @@ export function Roster({ doc, group }: { doc: SpaceDoc; group: Entity }) {
           </button>
         }
       />
-    </section>
+    </Block>
   )
 }
 

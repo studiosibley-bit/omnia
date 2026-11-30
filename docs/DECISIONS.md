@@ -469,3 +469,11 @@ Source, Topic.
   banner is the picture slot: hover it for "Add image" (or drop a picture on it); a picture shows
   faded behind the banner, darker on the text side so the title stays readable. Without one, the
   banner keeps its tinted look. Same idea as a space's Overview banner.
+
+### D42 — One design system (2026-11-29)
+
+- Rules written down in docs/DESIGN-SYSTEM.md (spacing, type, surfaces, page frame, lists, adding,
+  empty states). Every entry type now uses one frame: banner (picture, type, name, summary, tags)
+  → sheet (the type's tool, then Details) + side column (Connections → extras → Mentioned in →
+  About). The bubble map and the left section links are gone; connections are a grouped list that
+  scrolls inside its panel. Overview rows fill edge to edge with equal-height panels.

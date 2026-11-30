@@ -11,6 +11,10 @@ describe('relationship words', () => {
     // Words we don't know the other side of still read correctly.
     expect(roleOfOther('pastor of', 'in')).toBe('pastor')
     expect(roleOfOther('pastor of', 'out', 'Ben Sibley')).toBe('Ben is their pastor')
+    expect(roleOfOther('lives at', 'in')).toBe('lives at')
+    expect(roleOfOther('lives at', 'out', 'Maren Ashvale')).toBe('Maren lives at')
+    expect(roleOfOther('sister of', 'out', 'Maren', false)).toBe('sister')
+    expect(roleOfOther('meets at', 'out', 'The Order of the Lamp')).toBe('Order meets at')
     expect(roleOfOther('sibling', 'in')).toBe('sibling')
     expect(roleOfOther('Coworker', 'out')).toBe('coworker')
   })

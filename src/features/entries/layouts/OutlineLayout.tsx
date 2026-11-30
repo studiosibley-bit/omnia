@@ -11,16 +11,8 @@ import { Button } from '../../../ui/Button'
 import { toast } from '../../../ui/toast'
 import type { OutlineEditorHandle } from '../../outline/OutlineEditor'
 import { OutlineField } from '../../outline/OutlineField'
-import {
-  ConnectionsCard,
-  entryPath,
-  Eyebrow,
-  FieldList,
-  isSection,
-  TagsEditor,
-  TitleEditor,
-  type EntryProps,
-} from '../parts'
+import { EntryBanner, EntryFrame, EntrySide } from '../frame'
+import { Block, entryPath, FieldList, isSection, type EntryProps } from '../parts'
 import styles from './layouts.module.css'
 
 const MOD = typeof navigator !== 'undefined' && /mac/i.test(navigator.platform) ? '⌘' : 'Ctrl+'
@@ -30,7 +22,7 @@ const MOD = typeof navigator !== 'undefined' && /mac/i.test(navigator.platform) 
  * type straight into — Workflowy-style, with zooming into any bullet.
  */
 export function OutlineLayout(props: EntryProps) {
-  const { doc, entity, type, connections } = props
+  const { doc, entity, type } = props
   const { perform } = useActions()
   const navigate = useNavigate()
   const editor = useRef<OutlineEditorHandle>(null)
@@ -62,88 +54,83 @@ export function OutlineLayout(props: EntryProps) {
     }
   }
 
-  return (
-    <div className={styles.outlinePage}>
-      <div className={styles.outlineTop}>
-        <Eyebrow type={type} />
-        {isIdea && projectType && (
-          <Button size="sm" variant="secondary" onClick={turnIntoProject}>
-            <FolderKanban size={14} aria-hidden="true" /> Turn into a project
-          </Button>
-        )}
-      </div>
-
-      {zoomed ? (
-        <>
-          <nav className={styles.zoomTrail} aria-label="Zoomed into">
-            <button type="button" onClick={() => setZoomId(null)}>
-              {entity.title || 'Untitled'}
+  const zoomHeader = zoomed ? (
+    <>
+      <nav className={styles.zoomTrail} aria-label="Zoomed into">
+        <button type="button" onClick={() => setZoomId(null)}>
+          {entity.title || 'Untitled'}
+        </button>
+        {trail.map((n) => (
+          <Fragment key={n.id}>
+            <span aria-hidden="true">›</span>
+            <button type="button" onClick={() => setZoomId(n.id)}>
+              {n.text.trim() || 'Untitled bullet'}
             </button>
-            {trail.map((n) => (
-              <Fragment key={n.id}>
-                <span aria-hidden="true">›</span>
-                <button type="button" onClick={() => setZoomId(n.id)}>
-                  {n.text.trim() || 'Untitled bullet'}
-                </button>
-              </Fragment>
-            ))}
-          </nav>
-          <AutoTextarea
-            singleLine
-            className={styles.zoomTitle}
-            value={zoomed.text}
-            aria-label="Bullet"
-            placeholder="Untitled bullet"
-            onEnter={() => editor.current?.focusStart()}
-            onChange={(text) =>
-              body &&
-              perform(
-                'Type',
-                (ctx, d) =>
-                  setFieldValue(d!, entity.id, body.id, setText(outline, zoomed.id, text), ctx),
-                { coalesceKey: `outline-text:${zoomed.id}` },
-              )
-            }
-          />
-        </>
-      ) : (
-        <>
-          <TitleEditor {...props} onEnter={() => editor.current?.focusStart()} />
-          <TagsEditor entity={entity} />
-        </>
-      )}
+          </Fragment>
+        ))}
+      </nav>
+      <AutoTextarea
+        singleLine
+        className={styles.zoomTitle}
+        value={zoomed.text}
+        aria-label="Bullet"
+        placeholder="Untitled bullet"
+        onEnter={() => editor.current?.focusStart()}
+        onChange={(text) =>
+          body &&
+          perform(
+            'Type',
+            (ctx, d) =>
+              setFieldValue(d!, entity.id, body.id, setText(outline, zoomed.id, text), ctx),
+            { coalesceKey: `outline-text:${zoomed.id}` },
+          )
+        }
+      />
+    </>
+  ) : undefined
 
-      {!zoomed && facts.length > 0 && (
-        <FieldList doc={doc} entity={entity} fields={facts} variant="facts" />
-      )}
-
-      <div className={styles.outlineBody}>
-        <OutlineField
-          ref={editor}
-          entity={entity}
-          field={body}
-          label={zoomed ? `Bullets inside ${zoomed.text}` : `${entity.title || 'Untitled'} bullets`}
-          zoomId={zoom}
-          onZoom={setZoomId}
-          numbered={type?.presetKey === 'rule'}
-          placeholder={isIdea ? 'What’s the idea? Just start typing…' : 'Start typing…'}
-          onExitTop={() => props.titleRef.current?.focus()}
-        />
-      </div>
-
-      <p className={styles.outlineTips}>
-        <kbd>Enter</kbd> new bullet · <kbd>Tab</kbd> indent · <kbd>⇧ Tab</kbd> outdent ·{' '}
-        <kbd>{MOD}↑</kbd> collapse · <kbd>{MOD}Enter</kbd> done · click a dot to zoom in
-      </p>
-
-      {!zoomed && sections.length > 0 && (
-        <FieldList doc={doc} entity={entity} fields={sections} variant="sections" />
-      )}
-      {!zoomed && (connections.length > 0 || props.mentions.length > 0) && (
-        <div className={styles.outlineFooter}>
-          <ConnectionsCard doc={doc} connections={connections} mentions={props.mentions} />
-        </div>
-      )}
-    </div>
+  return (
+    <>
+      <EntryBanner
+        props={props}
+        summary={false}
+        onTitleEnter={() => editor.current?.focusStart()}
+        actions={
+          isIdea && projectType ? (
+            <Button size="sm" variant="secondary" onClick={turnIntoProject}>
+              <FolderKanban size={14} aria-hidden="true" /> Turn into a project
+            </Button>
+          ) : undefined
+        }
+      >
+        {zoomHeader}
+      </EntryBanner>
+      <EntryFrame side={<EntrySide props={props} />}>
+        <Block>
+          <div className={styles.outlineBody}>
+            <OutlineField
+              ref={editor}
+              entity={entity}
+              field={body}
+              label={
+                zoomed ? `Bullets inside ${zoomed.text}` : `${entity.title || 'Untitled'} bullets`
+              }
+              zoomId={zoom}
+              onZoom={setZoomId}
+              numbered={type?.presetKey === 'rule'}
+              placeholder={isIdea ? 'What’s the idea? Just start typing…' : 'Start typing…'}
+              onExitTop={() => props.titleRef.current?.focus()}
+            />
+          </div>
+          <p className={styles.outlineTips}>
+            <kbd>Enter</kbd> new bullet · <kbd>Tab</kbd> indent · <kbd>⇧ Tab</kbd> outdent ·{' '}
+            <kbd>{MOD}↑</kbd> collapse · <kbd>{MOD}Enter</kbd> done · click a dot to zoom in
+          </p>
+        </Block>
+        {!zoomed && (facts.length > 0 || sections.length > 0) && (
+          <FieldList doc={doc} entity={entity} fields={[...facts, ...sections]} title="Details" />
+        )}
+      </EntryFrame>
+    </>
   )
 }

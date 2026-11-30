@@ -44,7 +44,7 @@ function renderAt(store: ReturnType<typeof createWorkspaceStore>, path: string) 
 }
 
 describe('page layouts', () => {
-  it('Profile: fact sheet, reading sections and a relationship map', async () => {
+  it('Profile: banner, Details and a tidy connections list', async () => {
     const user = userEvent.setup()
     const { store, space, s, make } = await setup('story')
     const maren = make('character', 'Maren Ashvale')
@@ -60,11 +60,19 @@ describe('page layouts', () => {
     // Every field is a labelled row under one "Details" heading.
     expect(screen.getByRole('heading', { name: 'Details' })).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Appearance' })).toBeInTheDocument()
-    expect(screen.getByRole('navigation', { name: 'Sections' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Occupation' })).toBeInTheDocument()
-    const map = screen.getByRole('heading', { name: 'Relationships' }).closest('section')!
-    expect(within(map).getByRole('button', { name: /Ilse Ashvale/ })).toBeInTheDocument()
-    expect(within(map).getByText('sister of')).toBeInTheDocument()
+    const panel = screen.getByRole('heading', { name: 'Connections' }).closest('section')!
+    const row = within(panel)
+      .getByRole('link', { name: /Ilse Ashvale/ })
+      .closest('li')!
+    expect(within(row).getByText('sister')).toBeInTheDocument()
+    // Side panels come in the agreed order.
+    const side = screen.getByRole('complementary', { name: 'About this entry' })
+    const headings = within(side)
+      .getAllByRole('heading', { level: 2 })
+      .map((h) => h.textContent)
+    expect(headings[0]).toBe('Connections')
+    expect(headings.at(-1)).toBe('About')
   })
 
   it('Place: shows where it sits and lets you add a place inside', async () => {

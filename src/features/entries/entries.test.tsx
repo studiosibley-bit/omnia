@@ -147,9 +147,9 @@ describe('entries', () => {
     const card = (await screen.findByRole('heading', { name: 'Who & what is here' })).closest(
       'section',
     )!
-    expect(within(card).getByText('Linked from')).toBeInTheDocument()
-    expect(within(card).getByRole('link', { name: /Maren/ })).toBeInTheDocument()
-    expect(within(card).getByText('lives at')).toBeInTheDocument()
+    // Maren shows here, with how she's connected (she lives at the Gullet Light).
+    const row = within(card).getByRole('link', { name: /Maren/ }).closest('li')!
+    expect(within(row).getByText('lives at')).toBeInTheDocument()
   })
 
   it('moves an entry to the trash and back with undo', async () => {

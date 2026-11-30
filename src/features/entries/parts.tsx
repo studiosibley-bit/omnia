@@ -3,7 +3,7 @@
  * arrangement and emphasis; these pieces own editing behaviour, so a title or
  * a field works identically whichever layout it appears in.
  */
-import { ArrowDown, ArrowLeft, ArrowUp, Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Ellipsis, Pencil, Plus, Trash2, X } from 'lucide-react'
 import {
   createContext,
   useContext,
@@ -21,6 +21,8 @@ import { mapsWithEntity } from '../../core/maps'
 import { plainText } from '../../core/mentions'
 import { scenesWithEntity } from '../../core/plans'
 import { isOutline } from '../../core/outline'
+import { entityTypesInOrder } from '../../core/doc'
+import { GROUP_LABELS, relationGroup, roleOfOther, type RelationGroup } from '../../core/relations'
 import { displayValue } from './display'
 import type { Entity, EntityType, Field } from '../../core/model/types'
 import {
@@ -28,18 +30,23 @@ import {
   finishEntityTitle,
   moveField,
   removeField,
+  removeLink,
   restoreEntity,
   trashEntity,
   updateEntity,
   updateField,
 } from '../../core/ops'
 import { useActions, useWorkspaceStore } from '../../state/react'
+import type { ReactNode } from 'react'
 import { AutoTextarea } from '../../ui/AutoTextarea'
 import { Button } from '../../ui/Button'
 import { timeAgo } from '../../ui/format'
 import { EntityIcon } from '../../ui/icons'
 import { Menu } from '../../ui/Menu'
 import { Panel } from '../../ui/Panel'
+import { StoredImage } from '../../ui/ImageSlot'
+import { AddRelationship } from './AddRelationship'
+import { initials } from './display'
 import { toast } from '../../ui/toast'
 import { FieldDialog, type FieldDraft } from './FieldDialog'
 import { FieldEditor } from './FieldEditor'
@@ -310,13 +317,8 @@ export function FieldList({
   }
 
   if (title && shown.length === 0 && hidden.length === 0 && !showAdd) return null
-  const Wrap = title ? 'section' : 'div'
-  return (
-    <Wrap
-      className={title ? styles.fieldBlock : styles.fieldGroup}
-      {...(title ? { 'aria-label': title } : {})}
-    >
-      {title && <h2 className={styles.fieldBlockHeading}>{title}</h2>}
+  const content = (
+    <>
       {shown.length > 0 && (
         <div className={styles.rows}>
           {shown.map((field) => {
@@ -384,7 +386,12 @@ export function FieldList({
         typeName={doc.entityTypes[entity.typeId]?.pluralName}
         onSave={save}
       />
-    </Wrap>
+    </>
+  )
+  return title ? (
+    <Block title={title}>{content}</Block>
+  ) : (
+    <div className={styles.fieldGroup}>{content}</div>
   )
 }
 
@@ -439,6 +446,149 @@ function FieldMenu({
         },
       ]}
     />
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Blocks: the parts of a page's main sheet (docs/DESIGN-SYSTEM.md)    */
+/* ------------------------------------------------------------------ */
+
+/** One part of the main sheet — a heading, then content; a line separates blocks. */
+export function Block({
+  title,
+  count,
+  action,
+  children,
+  className,
+}: {
+  title?: string
+  count?: number
+  action?: ReactNode
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <section className={`${styles.block} ${className ?? ''}`} aria-label={title}>
+      {(title || action) && (
+        <header className={styles.blockHead}>
+          {title && <h2 className={styles.blockTitle}>{title}</h2>}
+          {count !== undefined && count > 0 && <span className={styles.blockCount}>{count}</span>}
+          {action && <div className={styles.blockAction}>{action}</div>}
+        </header>
+      )}
+      {children}
+    </section>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Side panels, always in this order: Connections → extras →           */
+/* Mentioned in → About                                                */
+/* ------------------------------------------------------------------ */
+
+const PEOPLE_ORDER: RelationGroup[] = ['family', 'friends', 'work', 'other']
+
+/**
+ * What this entry is connected to, as tidy rows: avatar · name · what they
+ * are to it. People group by Family / Friends / Work; everything else by the
+ * kind of entry. Long lists scroll inside the panel.
+ */
+export function ConnectionsPanel({
+  doc,
+  entity,
+  connections,
+  title,
+  empty,
+}: {
+  doc: SpaceDoc
+  entity: Entity
+  connections: Connection[]
+  title?: string
+  empty?: string
+}) {
+  const { perform, undo } = useActions()
+  const type = doc.entityTypes[entity.typeId]
+  const isPerson = type?.presetKey === 'person'
+  const heading = title ?? (isPerson ? 'People in their life' : 'Connections')
+
+  const groups: Array<{ key: string; label: string; items: Connection[] }> = isPerson
+    ? PEOPLE_ORDER.map((g) => ({
+        key: g,
+        label: GROUP_LABELS[g],
+        items: connections.filter((c) => relationGroup(c.link.kind) === g),
+      }))
+    : entityTypesInOrder(doc).map((t) => ({
+        key: t.id,
+        label: t.pluralName,
+        items: connections.filter((c) => c.other.typeId === t.id),
+      }))
+  const shown = groups.filter((g) => g.items.length > 0)
+
+  return (
+    <Card title={heading} action={<AddRelationship doc={doc} entity={entity} />}>
+      {connections.length === 0 ? (
+        <p className={styles.cardEmpty}>
+          {empty ??
+            (isPerson
+              ? 'Connect family, friends and people from work — use “Add”. They’ll show here, and this person shows on theirs.'
+              : 'Nothing connected yet. Use “Add”, or type @ in any text to mention another entry — it shows on both pages.')}
+        </p>
+      ) : (
+        <div className={styles.connScroll}>
+          {shown.map((g) => (
+            <div key={g.key} className={styles.connGroup}>
+              {(shown.length > 1 || isPerson) && <h3 className={styles.connHeading}>{g.label}</h3>}
+              <ul className={styles.connRows}>
+                {g.items.map(({ link, other, direction }) => (
+                  <li key={link.id} className={styles.connRow}>
+                    <span className={styles.connAvatar} aria-hidden="true">
+                      <StoredImage
+                        id={other.imageIds[0]}
+                        alt=""
+                        fallback={<>{initials(other.title)}</>}
+                      />
+                    </span>
+                    <EntryLink doc={doc} entity={other} className={styles.connName} />
+                    <span className={styles.connRole}>
+                      {link.fieldId
+                        ? link.kind // a field pointing at them ("Leader", "Part of")
+                        : roleOfOther(link.kind, direction, entity.title, link.directed)}
+                    </span>
+                    {!link.fieldId && (
+                      <button
+                        type="button"
+                        className={styles.connRemove}
+                        aria-label={`Remove ${other.title} (${link.kind})`}
+                        onClick={() => {
+                          perform('Remove connection', (_ctx, d) => removeLink(d!, link.id))
+                          toast(`Removed ${other.title || 'connection'}`, {
+                            action: { label: 'Undo', run: () => undo() },
+                          })
+                        }}
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  )
+}
+
+/** Entries whose text @-mentions this one (only shown when there are some). */
+export function MentionsPanel({ doc, mentions }: { doc: SpaceDoc; mentions: Entity[] }) {
+  if (mentions.length === 0) return null
+  return (
+    <Card title="Mentioned in">
+      <div className={styles.connScroll}>
+        <MentionList doc={doc} entries={mentions} heading={false} />
+      </div>
+    </Card>
   )
 }
 
@@ -574,33 +724,35 @@ export function AboutCard({ doc, entity, type }: Pick<EntryProps, 'doc' | 'entit
   const { perform } = useActions()
   const stories = Object.values(doc.projects).filter((p) => p.deletedAt === undefined)
   return (
-    <div className={styles.aboutBox}>
-      {stories.length > 0 && (
-        <label className={styles.belongs}>
-          <span>Belongs to</span>
-          <select
-            value={entity.containerId}
-            onChange={(e) =>
-              perform('Move to story', (ctx, d) =>
-                updateEntity(d!, entity.id, { containerId: e.target.value }, ctx),
-              )
-            }
-          >
-            <option value={doc.space.id}>Shared world</option>
-            {stories.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.title || 'Untitled story'}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <p className={styles.about}>
-        <Link to={listPath(doc, entity)}>{typeName(type)}</Link> · created{' '}
-        {timeAgo(entity.createdAt)} · edited {timeAgo(entity.updatedAt)}
-      </p>
-      <OnMaps doc={doc} entity={entity} />
-    </div>
+    <Card title="About">
+      <div className={styles.aboutBox}>
+        {stories.length > 0 && (
+          <label className={styles.belongs}>
+            <span>Belongs to</span>
+            <select
+              value={entity.containerId}
+              onChange={(e) =>
+                perform('Move to story', (ctx, d) =>
+                  updateEntity(d!, entity.id, { containerId: e.target.value }, ctx),
+                )
+              }
+            >
+              <option value={doc.space.id}>Shared world</option>
+              {stories.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title || 'Untitled story'}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <p className={styles.about}>
+          <Link to={listPath(doc, entity)}>{typeName(type)}</Link> · created{' '}
+          {timeAgo(entity.createdAt)} · edited {timeAgo(entity.updatedAt)}
+        </p>
+        <OnMaps doc={doc} entity={entity} />
+      </div>
+    </Card>
   )
 }
 

@@ -174,7 +174,8 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  /* The cards share the row between them, so it's always filled edge to edge. */
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
   gap: var(--gap);
 }
 
@@ -243,17 +244,20 @@
   background: var(--cat);
 }
 
-/* ---------- Bottom panels ---------- */
+/* ---------- Bottom panels: one row, equal heights (DESIGN-SYSTEM §3) ---------- */
 .activity {
   grid-column: 1 / span 5;
+  align-self: stretch;
 }
 
 .focus {
   grid-column: 6 / span 4;
+  align-self: stretch;
 }
 
 .notes {
   grid-column: 10 / span 3;
+  align-self: stretch;
 }
 
 .rows {

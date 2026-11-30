@@ -5,18 +5,8 @@ import type { SpaceDoc } from '../../../core/doc'
 import type { Entity, FieldKey } from '../../../core/model/types'
 import { createLinkedEntity, setFieldByKey } from '../../../core/ops'
 import { useActions } from '../../../state/react'
-import {
-  AboutCard,
-  ConnectionsCard,
-  EntryLink,
-  Eyebrow,
-  FieldList,
-  isSection,
-  SummaryEditor,
-  TagsEditor,
-  TitleEditor,
-  type EntryProps,
-} from '../parts'
+import { EntryBanner, EntryFrame, EntrySide } from '../frame'
+import { Block, EntryLink, FieldList, type EntryProps } from '../parts'
 import styles from './layouts.module.css'
 import { LineInput } from '../../../ui/LineInput'
 
@@ -30,7 +20,6 @@ const DONE_DEF = { key: 'done', label: 'Done', kind: 'checkbox' } as const
 export function ChecklistLayout(props: EntryProps) {
   const { doc, entity, type, connections } = props
   const hasDone = !!fieldByKey(entity, 'done') || type?.fieldDefs.some((d) => d.key === 'done')
-  const done = isDone(entity)
   const taskType = Object.values(doc.entityTypes).find(
     (t) => t.presetKey === 'task' && t.deletedAt === undefined,
   )
@@ -40,36 +29,22 @@ export function ChecklistLayout(props: EntryProps) {
   const taskIds = new Set(showTasks ? projectProgress(doc, entity.id).tasks.map((t) => t.id) : [])
   const others = connections.filter((c) => !taskIds.has(c.other.id))
 
+  // Status, due date, priority and project come first in Details.
   const meta = META_KEYS.map((k) => fieldByKey(entity, k)).filter((f) => f !== undefined)
   const metaIds = new Set(meta.map((f) => f.id))
   const rest = entity.fields.filter((f) => !metaIds.has(f.id) && f.key !== 'done')
 
   return (
-    <div className={styles.twoCol}>
-      <div className={`${styles.main} ${styles.sheet}`}>
-        <Eyebrow type={type} />
-        <div className={styles.taskTitle} data-done={done || undefined}>
-          {hasDone && <DoneToggle entity={entity} big />}
-          <TitleEditor {...props} />
-        </div>
-        <SummaryEditor {...props} />
-        {meta.length > 0 && <FieldList doc={doc} entity={entity} fields={meta} variant="facts" />}
+    <>
+      <EntryBanner
+        props={props}
+        titleStart={hasDone ? <DoneToggle entity={entity} big /> : undefined}
+      />
+      <EntryFrame side={<EntrySide props={props} connections={others} />}>
         {showTasks && taskType && <TaskPanel doc={doc} project={entity} taskTypeId={taskType.id} />}
-        <TagsEditor entity={entity} />
-        <FieldList doc={doc} entity={entity} fields={rest.filter((f) => !isSection(f))} />
-        <FieldList
-          doc={doc}
-          entity={entity}
-          fields={rest.filter(isSection)}
-          variant="sections"
-          showAdd
-        />
-      </div>
-      <aside className={styles.aside}>
-        <ConnectionsCard doc={doc} connections={others} mentions={props.mentions} />
-        <AboutCard doc={doc} entity={entity} type={type} />
-      </aside>
-    </div>
+        <FieldList doc={doc} entity={entity} fields={[...meta, ...rest]} title="Details" showAdd />
+      </EntryFrame>
+    </>
   )
 }
 
@@ -119,15 +94,16 @@ function TaskPanel({
   }
 
   return (
-    <section className={styles.tasks} aria-labelledby={`tasks-${project.id}`}>
-      <header className={styles.tasksHeader}>
-        <h2 id={`tasks-${project.id}`}>Tasks</h2>
-        {total > 0 && (
+    <Block
+      title="Tasks"
+      action={
+        total > 0 ? (
           <span className={styles.muted}>
             {done} of {total} done
           </span>
-        )}
-      </header>
+        ) : undefined
+      }
+    >
       {total > 0 && (
         <div
           className={styles.progress}
@@ -158,6 +134,6 @@ function TaskPanel({
           />
         </li>
       </ul>
-    </section>
+    </Block>
   )
 }

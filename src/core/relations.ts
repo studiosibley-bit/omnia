@@ -61,15 +61,26 @@ const ROLES: Record<string, { target: string; source: string }> = {
  * What the other entry is to this one, in plain words.
  * `direction` is from this entry's side: 'out' = this entry → other.
  */
-export function roleOfOther(kind: string, direction: 'in' | 'out', selfName = 'This'): string {
+export function roleOfOther(
+  kind: string,
+  direction: 'in' | 'out',
+  selfName = 'This',
+  directed = true,
+): string {
   const k = kind.trim().toLowerCase()
-  if (isMutualKind(k)) return k
+  const stem = k.replace(/ of$/, '')
+  // Two-way links read the same from both sides ("sister of" → "sister").
+  if (isMutualKind(k) || !directed) return stem
   const role = ROLES[k]
   if (role) return direction === 'out' ? role.target : role.source
-  // A word we don't know the other side of ("pastor of"): say it plainly.
-  const stem = k.replace(/ of$/, '')
-  const self = selfName.trim().split(/\s+/)[0] || 'This'
-  return direction === 'in' ? stem : `${self} is their ${stem}`
+  // A word we don't know the other side of: say it plainly, from this side.
+  //   "Ben — pastor of → Ana":  Ana's page "pastor";  Ben's page "Ben is their pastor"
+  //   "Maren — lives at → Light": Light's page "lives at"; Maren's page "Maren lives at"
+  // A short name: "Maren Ashvale" → "Maren", "The Order of the Lamp" → "Order".
+  const words = selfName.trim().split(/\s+/)
+  const self = (/^(the|a|an)$/i.test(words[0] ?? '') ? words[1] : words[0]) || 'This'
+  if (direction === 'in') return k.endsWith(' of') ? stem : k
+  return k.endsWith(' of') ? `${self} is their ${stem}` : `${self} ${k}`
 }
 
 /** Roles offered when connecting people: "Ben is Ana's …". */

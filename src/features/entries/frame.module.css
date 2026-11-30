@@ -1,0 +1,133 @@
+/* The entry page frame (docs/DESIGN-SYSTEM.md §4). */
+
+/* ---------- Banner ---------- */
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-5);
+  margin-bottom: var(--gap);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background:
+    radial-gradient(
+      100% 140% at 0% 0%,
+      color-mix(in srgb, var(--cat) 20%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      70% 120% at 100% 100%,
+      color-mix(in srgb, var(--cat) 8%, transparent),
+      transparent 60%
+    ),
+    var(--color-surface);
+}
+
+/* A cover picture sits faded behind the banner, darker on the text side. */
+.cover {
+  display: block;
+}
+
+.cover img {
+  opacity: 0.55;
+}
+
+.cover[data-has-image]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    var(--color-surface) 15%,
+    color-mix(in srgb, var(--color-surface) 55%, transparent) 60%,
+    color-mix(in srgb, var(--color-surface) 20%, transparent)
+  );
+}
+
+.portrait {
+  flex: none;
+  width: 7rem;
+  height: 7rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+}
+
+.portraitInitials {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.bannerText {
+  flex: 1;
+  min-width: 0;
+}
+
+.bannerTop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h-sm);
+}
+
+.bannerActions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.titleRow > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.subtitle {
+  margin-top: var(--space-1);
+  font-size: var(--text-md);
+  font-weight: 500;
+  color: var(--cat);
+}
+
+/* ---------- Sheet + side column ---------- */
+.frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: var(--gap);
+  align-items: start;
+}
+
+.sheet {
+  min-width: 0;
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.side {
+  min-width: 0;
+  display: grid;
+  gap: var(--gap);
+}
+
+@media (max-width: 64rem) {
+  .frame {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 40rem) {
+  .banner {
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+}
