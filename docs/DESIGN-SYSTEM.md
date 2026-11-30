@@ -88,6 +88,8 @@ Text is never hidden behind a card, panel, line or button.
 - Long text wraps or ends in "…" with the full text on hover — it never runs under something else.
 - Overlays on a canvas (legend, zoom) keep a 12 px margin from the edge and each other; the
   canvas's content is fitted inside what they leave free.
+- Nothing pokes out of its panel. A list laid out as a grid uses `minmax(0, 1fr)` columns, so a
+  long title shortens instead of pushing what's beside it (a time, a button) past the edge.
 - Rows of tabs or chips wrap onto a second line instead of scrolling out of sight.
 - Short names under avatars get two lines before they're cut.
 - A ring of cards (the relationship map) takes the canvas's shape, so it can be shown as large as

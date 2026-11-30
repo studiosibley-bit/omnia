@@ -265,6 +265,9 @@
   margin: 0;
   padding: 0;
   display: grid;
+  /* One column no wider than the panel, so long titles shorten with "…"
+     instead of pushing the time out of the panel (DESIGN-SYSTEM §8). */
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .row {
