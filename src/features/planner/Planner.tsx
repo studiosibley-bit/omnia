@@ -29,7 +29,8 @@ import { TextField } from '../../ui/TextField'
 import { toast } from '../../ui/toast'
 import { PlanBoard } from './PlanBoard'
 import { PlanOutline } from './PlanOutline'
-import { ManuscriptView, StoryboardView } from './PlanViews'
+import { StoryboardView } from './PlanViews'
+import { ManuscriptView } from './ManuscriptView'
 import { StoryMapView } from './StoryMapView'
 import { PlanTimeline, type TimelineOrder } from './PlanTimeline'
 import { CluesView } from './PlanTools'
@@ -100,9 +101,7 @@ export function Planner({
   const showPanel =
     !element &&
     scene &&
-    ['outline', 'board', 'timeline', 'map', 'storyboard', 'manuscript', 'arcs', 'threads'].includes(
-      view,
-    )
+    ['outline', 'board', 'timeline', 'map', 'storyboard', 'arcs', 'threads'].includes(view)
   const props = { doc, plan, edit, onOpenScene: openScene }
 
   return (
@@ -218,10 +217,12 @@ export function Planner({
           {!element && view === 'manuscript' && (
             <ManuscriptView
               doc={doc}
+              story={story}
               plan={plan}
               edit={edit}
-              selectedId={scene?.id ?? null}
-              onSelect={select}
+              checksOpen={params.get('checks') === '1'}
+              onChecks={(open) => update({ checks: open ? '1' : null })}
+              onOpenElement={openElement}
             />
           )}
           {element && (

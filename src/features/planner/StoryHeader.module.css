@@ -319,3 +319,20 @@
   font-size: var(--text-xs);
   white-space: nowrap;
 }
+
+.checkLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-cat-amber);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.checkLink:hover {
+  text-decoration: underline;
+}

@@ -27,6 +27,7 @@ import { toast } from '../../ui/toast'
 import { pickFile, saveFile, today } from '../../ui/download'
 import { backupDue, ImportError, safeName } from '../../core/exchange'
 import { buildSampleWorld } from '../../core/sample'
+import { buildShowcaseWorld } from '../../core/showcase'
 import { NewSpaceDialog } from './NewSpaceDialog'
 import { RenameSpaceDialog } from '../space/RenameSpaceDialog'
 import styles from './LibraryPage.module.css'
@@ -76,6 +77,14 @@ export function LibraryPage() {
     }
   }
 
+  function openShowcase() {
+    const r = perform('Create example story', (ctx) => buildShowcaseWorld(ctx))
+    if (r) {
+      toast('Here’s a full example story — every tool filled in. Change anything you like.')
+      navigate(`/space/${r.space.id}`)
+    }
+  }
+
   async function importNow() {
     const file = await pickFile('.storyworld,.zip')
     if (!file) return
@@ -120,6 +129,18 @@ export function LibraryPage() {
               </p>
             </div>
             <div className={styles.headerActions}>
+              <Menu
+                align="end"
+                trigger={
+                  <Button variant="ghost">
+                    <Sparkles size={15} aria-hidden="true" /> Examples
+                  </Button>
+                }
+                items={[
+                  { label: 'Full example story (everything filled in)', onSelect: openShowcase },
+                  { label: 'Small sample world', onSelect: openSample },
+                ]}
+              />
               <Button variant="ghost" onClick={importNow}>
                 <Upload size={15} aria-hidden="true" /> Import
               </Button>

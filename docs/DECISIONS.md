@@ -758,3 +758,42 @@ Each story can have its own map, built on the mind map (the user's choice in pha
 Also fixed on every map: the selected card's toolbar and the map's tools now share one strip
 across the top, so the toolbar moves under the tools when space is short instead of covering
 them (it hid "Make it an entry" on narrower boards).
+
+## D55 — Story planner, phase 8: the manuscript, continuity checks, and a full example (2026-12-01)
+
+(Phase 7, storyboards, was skipped at the user's request; the simple Storyboard tab stays.)
+
+**Manuscript tab**
+- **Contents** down the side (acts, chapters, scenes with word counts) — click to jump.
+- **Words and a goal** for the whole story (`plan.wordGoal`), with a progress bar.
+- **Write / Read**: Write is a box per scene; Read shows the story as one book — act and chapter
+  headings, "* * *" between scenes in a chapter, and a note where a scene isn't written yet.
+- **Versions** for each scene (`PlanNode.revisions`, up to 30): one is kept automatically when you
+  come back to a scene after 30 minutes (a new writing session), and "Keep this version" keeps one
+  now. Restoring keeps what was there as a version first, so nothing is lost. A scene that's still
+  an idea becomes "drafted" once it has words.
+- **Export**: web page (opens in Word or Pages; with or without scene titles), Markdown, plain
+  text.
+
+**Continuity checks** (`core/continuity.ts`; the Continuity button in the Manuscript, and "N
+continuity checks" under Progress in the header): worked out from the scenes.
+- To fix: a clue paid off before it's planted, or paid off but never planted; someone in two
+  different places at the same story time; a scene pointing at a deleted entry.
+- Worth a look: a clue never paid off; a time with nothing to order by; a step of a character's
+  journey in a scene they're not in; scenes with no point of view or place while the rest have
+  one; a subplot in no scenes, or not seen after the first 60% of the story; parts with no
+  scenes yet.
+
+**Timeline gaps** compare the first number that differs, so "2018, day 1" → "2018, day 4" reads
+"3 days later".
+
+**Full example story** (Library → Examples → Full example story): *Wrenfield* / *The Glass
+Orchard* — 7 characters, 6 places, a guild, lore, events and a note, all connected; 3 acts, 9
+chapters, 18 scenes with every field, times (a flashback, same-night scenes), 3 subplots, 4
+clues, 3 character arcs with their journeys, connections between parts, the story's own fields
+(Mood, Stakes), drafted prose with versions, a word goal, and a plot board with what-ifs. One
+open clue and one two-places-at-once are left in on purpose, for the continuity checks.
+
+Also fixed: the sidebar scrolled sideways when a name was long (names now shorten, full name on
+hover); the overview's character-arc placeholder portrait filled the whole panel, hiding the
+journey and checklist; the arcs panel stacks when narrow.

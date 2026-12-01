@@ -270,6 +270,9 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
       ...(n.purpose ? { purpose: text(n.purpose) } : {}),
       ...(n.conflict ? { conflict: text(n.conflict) } : {}),
       ...(n.draft ? { draft: text(n.draft) } : {}),
+      ...(n.revisions
+        ? { revisions: n.revisions.map((r) => ({ ...r, text: text(r.text ?? '') })) }
+        : {}),
       ...(n.imageIds ? { imageIds: n.imageIds.map(ref) } : {}),
       ...(n.extra
         ? { extra: Object.fromEntries(Object.entries(n.extra).map(([k, v]) => [k, text(v)])) }

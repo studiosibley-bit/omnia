@@ -53,6 +53,7 @@
 
 /* ---------- Panels ---------- */
 .panel {
+  container-type: inline-size;
   min-width: 0;
   min-height: 0;
   display: grid;
@@ -852,6 +853,8 @@
 }
 
 .arcPortrait {
+  /* The placeholder cover fills its box — this box, not the panel. */
+  position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
   margin-bottom: var(--space-1);
@@ -939,13 +942,26 @@
   color: var(--color-text-faint);
 }
 
-@container hub (max-width: 30rem) {
+/* A narrow arcs panel: a small portrait beside the name, the journey underneath. */
+@container (max-width: 26rem) {
   .arc {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .arcWho {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    column-gap: var(--space-3);
+    align-items: center;
+  }
+
   .arcPortrait {
-    width: 7rem;
+    grid-row: span 3;
+    width: 3.5rem;
+    margin: 0;
+  }
+
+  .arcInitials {
+    font-size: var(--text-md);
   }
 }
 

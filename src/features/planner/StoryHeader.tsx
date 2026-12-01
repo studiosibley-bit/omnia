@@ -7,8 +7,10 @@
  * Genre, themes and conflict belong to the plan (a variation can try others);
  * the title, logline, format and cover belong to the story.
  */
-import { BarChart3, BookOpen, Ellipsis, Pencil, Trash2 } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { BarChart3, BookOpen, Ellipsis, Pencil, ShieldAlert, Trash2 } from 'lucide-react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
+import { continuityIssues } from '../../core/continuity'
 import type { SpaceDoc } from '../../core/doc'
 import { plainText } from '../../core/mentions'
 import type { Project, ProjectKind, StoryPlan } from '../../core/model/types'
@@ -211,6 +213,8 @@ function PlanCells({ plan, part }: { plan: StoryPlan; part: 'before' | 'after' }
 
 function ProgressCell({ doc, plan }: { doc: SpaceDoc; plan: StoryPlan }) {
   const [open, setOpen] = useState(false)
+  const [, setParams] = useSearchParams()
+  const issues = useMemo(() => continuityIssues(doc, plan), [doc, plan])
   const stats = storyStats(plan)
   const pct = storyProgress(stats)
   return (
@@ -237,6 +241,27 @@ function ProgressCell({ doc, plan }: { doc: SpaceDoc; plan: StoryPlan }) {
       <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
         <BarChart3 size={14} aria-hidden="true" /> View analytics
       </Button>
+      {issues.length > 0 && (
+        <button
+          type="button"
+          className={styles.checkLink}
+          onClick={() =>
+            setParams(
+              (p) => {
+                const next = new URLSearchParams(p)
+                next.set('view', 'manuscript')
+                next.set('checks', '1')
+                next.delete('el')
+                return next
+              },
+              { replace: true },
+            )
+          }
+        >
+          <ShieldAlert size={13} aria-hidden="true" />
+          {issues.length} continuity {issues.length === 1 ? 'check' : 'checks'}
+        </button>
+      )}
       <AnalyticsDialog doc={doc} plan={plan} open={open} onOpenChange={setOpen} />
     </div>
   )

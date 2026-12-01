@@ -358,6 +358,7 @@ export type PlanChanges = Partial<
     | 'themes'
     | 'conflict'
     | 'fields'
+    | 'wordGoal'
   >
 >
 

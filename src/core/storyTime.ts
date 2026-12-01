@@ -68,26 +68,29 @@ const UNITS: Record<string, string> = {
   age: 'ages',
 }
 
-/** The word just before a time's first number ("Day 3" → "day"). */
-function leadWord(label: string): string | null {
-  const first = label.search(/\d/)
-  if (first < 0) return null
-  const m = /([A-Za-z]+)\W*$/.exec(label.slice(0, first))
-  return m?.[1] ? m[1].toLowerCase() : null
+/** The word just before a time's i-th number ("Year 412, day 3", 1 → "day"). */
+function wordBefore(label: string, index: number): string | null {
+  const matches = [...label.matchAll(/\d+/g)]
+  const m = matches[index]
+  if (!m || m.index === undefined) return null
+  const start = index > 0 ? matches[index - 1]!.index! + matches[index - 1]![0].length : 0
+  const w = /([A-Za-z]+)\W*$/.exec(label.slice(start, m.index))
+  return w?.[1] ? w[1].toLowerCase() : null
 }
 
 /**
  * How much time passes between two moments, when the jump is worth noting:
- * "6 days later" when both are counted in the same unit, "Time passes" when
- * the first number jumps by more than one. Null for the next step along.
+ * compared at the first number that differs — "6 days later" when both count
+ * it in the same unit ("Year 412, day 3" → "Year 412, day 9"), "Time passes"
+ * when it jumps by more than one otherwise. Null for the next step along.
  */
 export function gapBetween(fromLabel: string, from: number[], toLabel: string, to: number[]) {
-  const a = Math.floor(from[0] ?? 0)
-  const b = Math.floor(to[0] ?? 0)
-  const jump = b - a
+  const i = from.findIndex((v, k) => to[k] !== undefined && Math.floor(v) !== Math.floor(to[k]!))
+  if (i < 0) return null
+  const jump = Math.floor(to[i]!) - Math.floor(from[i]!)
   if (jump <= 1) return null
-  const word = leadWord(fromLabel)
-  if (word && word === leadWord(toLabel) && UNITS[word]) return `${jump} ${UNITS[word]} later`
+  const word = wordBefore(fromLabel, i)
+  if (word && word === wordBefore(toLabel, i) && UNITS[word]) return `${jump} ${UNITS[word]} later`
   return 'Time passes'
 }
 

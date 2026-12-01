@@ -351,6 +351,10 @@ export interface PlanNode extends OutlineNode {
   keyEvent?: boolean
   /** The scene's prose — the manuscript is every scene's draft, read in order (D52). */
   draft?: string
+  /** When the draft was last written to (ms) — a long gap starts a new session (D55). */
+  draftAt?: number
+  /** Earlier versions of the draft, oldest first (D55). */
+  revisions?: DraftRevision[]
   /* The element's own workspace (D50) — any line, scene or unit. All optional. */
   description?: string
   /** What this part does for the story (why it's here). */
@@ -362,6 +366,16 @@ export interface PlanNode extends OutlineNode {
   extra?: Record<ID, string>
   /** Connections to other parts of the plan: "causes", "foreshadows"… (by line id). */
   links?: PlanLink[]
+}
+
+/** A saved version of a scene's draft (D55). */
+export interface DraftRevision {
+  id: ID
+  /** When it was kept (ms). */
+  at: number
+  text: string
+  /** "Before restoring", or a name the writer gave it. */
+  note?: string
 }
 
 export interface PlanLink {
@@ -459,6 +473,8 @@ export interface StoryPlan extends Meta {
   /** The main conflict: who wants what, and what stands in the way. */
   conflict?: string /** Extra fields shown on every part of the plan (D50). */
   fields?: PlanField[]
+  /** How long the whole manuscript should be, in words (D55). */
+  wordGoal?: number
 }
 
 /* ------------------------------------------------------------------ */

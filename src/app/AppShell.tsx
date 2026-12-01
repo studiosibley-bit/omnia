@@ -199,7 +199,9 @@ function MapsNav({ doc }: { doc: SpaceDoc }) {
             ) : (
               <LayoutDashboard size={17} strokeWidth={1.75} aria-hidden="true" />
             )}
-            <span className={styles.navLabel}>{m.title || 'Untitled map'}</span>
+            <span className={styles.navLabel} title={m.title}>
+              {m.title || 'Untitled map'}
+            </span>
           </NavLink>
         </li>
       ))}
@@ -233,7 +235,9 @@ function StoriesNav({ doc }: { doc: SpaceDoc }) {
         <li key={p.id}>
           <NavLink to={`${base}/story/${p.id}`} className={styles.navItem}>
             <BookOpen size={17} strokeWidth={1.75} aria-hidden="true" />
-            <span className={styles.navLabel}>{p.title || 'Untitled story'}</span>
+            <span className={styles.navLabel} title={p.title}>
+              {p.title || 'Untitled story'}
+            </span>
           </NavLink>
         </li>
       ))}
@@ -275,7 +279,9 @@ function TypeNavLink({
         data-active={entryType === typeId || undefined}
       >
         <EntityIcon name={icon} size={17} strokeWidth={1.75} className={styles.typeIcon} />
-        <span className={styles.navLabel}>{label}</span>
+        <span className={styles.navLabel} title={typeof label === 'string' ? label : undefined}>
+          {label}
+        </span>
         {count > 0 && <span className={styles.navCount}>{count}</span>}
       </NavLink>
       <button

@@ -41,6 +41,10 @@ describe('gapBetween', () => {
   it('says how long when both are counted the same way', () => {
     expect(gapBetween('Day 3', [3], 'Day 9', [9])).toBe('6 days later')
     expect(gapBetween('Year 412', [412], 'Year 420', [420])).toBe('8 years later')
+    expect(gapBetween('2018, day 1', [2018, 1], '2018, day 4, night', [2018, 4.9])).toBe(
+      '3 days later',
+    )
+    expect(gapBetween('1998, midsummer', [1998], '2018, day 1', [2018, 1])).toBe('Time passes')
   })
   it('notes a jump it cannot name, and nothing for the next step', () => {
     expect(gapBetween('412', [412], '420', [420])).toBe('Time passes')
