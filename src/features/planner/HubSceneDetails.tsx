@@ -1,0 +1,270 @@
+/**
+ * The overview's Scene Details panel (D52, from the mockup): Title, Summary,
+ * Location, Time, Characters, Purpose, Notes — for whichever scene is picked
+ * anywhere on the overview. Everything saves as you type; "Open full scene"
+ * opens the scene's whole workspace (threads, clues, turning points, pictures…).
+ */
+import {
+  CalendarClock,
+  Check,
+  Diamond,
+  Ellipsis,
+  MapPin,
+  Maximize2,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react'
+import { useMemo, type ReactNode } from 'react'
+import { Link } from 'react-router'
+import type { SpaceDoc } from '../../core/doc'
+import { plainText } from '../../core/mentions'
+import type { ID, PlanNode, SceneStatus, StoryPlan } from '../../core/model/types'
+import { detachNode, scenesInOrder, setNodeFields } from '../../core/plans'
+import { useActions } from '../../state/react'
+import { Button } from '../../ui/Button'
+import { StoredImage } from '../../ui/ImageSlot'
+import { LineInput } from '../../ui/LineInput'
+import { Menu } from '../../ui/Menu'
+import { toast } from '../../ui/toast'
+import { initials } from '../entries/display'
+import { EntryLink, entryPath } from '../entries/parts'
+import { MentionTextarea } from '../mentions/MentionTextarea'
+import { Pick } from './SceneDetails'
+import type { PlanEdit } from './usePlanEdit'
+import styles from './Hub.module.css'
+
+const STATUS: Array<{ value: SceneStatus; label: string }> = [
+  { value: 'idea', label: 'Idea' },
+  { value: 'drafted', label: 'Drafted' },
+  { value: 'done', label: 'Done' },
+]
+
+export function HubSceneDetails({
+  doc,
+  plan,
+  scene,
+  edit,
+  onOpen,
+  onCleared,
+}: {
+  doc: SpaceDoc
+  plan: StoryPlan
+  scene: PlanNode | undefined
+  edit: PlanEdit
+  onOpen: (id: ID) => void
+  /** The scene was deleted. */
+  onCleared: () => void
+}) {
+  const { undo } = useActions()
+  const ref = useMemo(
+    () => (scene ? scenesInOrder(plan.outline).find((r) => r.scene.id === scene.id) : undefined),
+    [plan.outline, scene],
+  )
+
+  if (!scene) {
+    return (
+      <div className={styles.detailsBody}>
+        <p className={styles.muted}>
+          No scenes yet. Add one with “Add scene” below, or in the outline.
+        </p>
+      </div>
+    )
+  }
+
+  const set = (label: string, changes: Partial<PlanNode>, key?: string) =>
+    edit(label, (p) => ({ outline: setNodeFields(p.outline, scene.id, changes) }), key)
+  const place = scene.placeId ? doc.entities[scene.placeId] : undefined
+  const cast = (scene.cast ?? []).map((id) => doc.entities[id]).filter((e) => e && !e.deletedAt)
+  const where = [ref?.act?.text, ref?.group?.text]
+    .filter(Boolean)
+    .map((t) => plainText(t!))
+    .join(' › ')
+
+  return (
+    <div className={styles.detailsBody}>
+      <p className={styles.detailsWhere} title={where}>
+        Scene {ref?.number}
+        {where && ` · ${where}`}
+      </p>
+
+      <Field label="Title">
+        <MentionTextarea
+          className={styles.input}
+          value={scene.text}
+          aria-label="Scene title"
+          placeholder="What happens?"
+          singleLine
+          onChange={(text) =>
+            set('Edit scene', { text: text.replace(/\n/g, ' ') }, `scene-text:${scene.id}`)
+          }
+        />
+      </Field>
+
+      <Field label="Summary">
+        <MentionTextarea
+          className={styles.input}
+          value={scene.summary ?? ''}
+          aria-label="Summary"
+          placeholder="A few lines — @mention anyone"
+          onChange={(summary) => set('Edit summary', { summary }, `scene-summary:${scene.id}`)}
+        />
+      </Field>
+
+      <Field label="Location">
+        {place ? (
+          <span className={styles.valueRow}>
+            <MapPin size={14} aria-hidden="true" />
+            <EntryLink doc={doc} entity={place} className={styles.valueText} />
+            <button
+              type="button"
+              className={styles.clear}
+              aria-label="Clear location"
+              onClick={() => set('Clear place', { placeId: null })}
+            >
+              <X size={12} />
+            </button>
+          </span>
+        ) : (
+          <Pick
+            doc={doc}
+            label="Choose a place"
+            prefer="location"
+            onPick={(placeId) => set('Scene place', { placeId })}
+            trigger={
+              <button type="button" className={styles.pickRow}>
+                <MapPin size={14} aria-hidden="true" /> Choose a place…
+              </button>
+            }
+          />
+        )}
+      </Field>
+
+      <Field label="Time">
+        <span className={styles.valueRow} data-input>
+          <CalendarClock size={14} aria-hidden="true" />
+          <LineInput
+            className={styles.lineBare}
+            value={scene.when ?? ''}
+            aria-label="When it happens in the story"
+            placeholder="e.g. Day 3, evening"
+            onChange={(when) => set('Scene time', { when }, `when:${scene.id}`)}
+          />
+        </span>
+      </Field>
+
+      <Field label="Characters">
+        <div className={styles.avatars}>
+          {cast.map((e) => (
+            <span key={e!.id} className={styles.avatarWrap}>
+              <Link
+                to={entryPath(doc, e!.id)}
+                className={styles.avatar}
+                aria-label={e!.title || 'Untitled'}
+                title={e!.title}
+              >
+                <StoredImage id={e!.imageIds[0]} alt="" fallback={<>{initials(e!.title)}</>} />
+              </Link>
+              <button
+                type="button"
+                className={styles.avatarX}
+                aria-label={`Remove ${e!.title} from the scene`}
+                onClick={() =>
+                  set('Remove from scene', {
+                    cast: (scene.cast ?? []).filter((x) => x !== e!.id),
+                  })
+                }
+              >
+                <X size={10} />
+              </button>
+            </span>
+          ))}
+          <Pick
+            doc={doc}
+            label="Add someone to the scene"
+            prefer="character"
+            exclude={new Set(scene.cast ?? [])}
+            onPick={(id) => set('Add to scene', { cast: [...(scene.cast ?? []), id] })}
+            trigger={
+              <button
+                type="button"
+                className={styles.avatarAdd}
+                aria-label="Add someone to the scene"
+              >
+                <Plus size={16} />
+              </button>
+            }
+          />
+        </div>
+      </Field>
+
+      <Field label="Purpose">
+        <MentionTextarea
+          className={styles.input}
+          value={scene.purpose ?? ''}
+          aria-label="Purpose"
+          placeholder="What does this scene do for the story?"
+          onChange={(purpose) => set('Edit purpose', { purpose }, `purpose:${scene.id}`)}
+        />
+      </Field>
+
+      <Field label="Notes">
+        <MentionTextarea
+          className={`${styles.input} ${styles.notes}`}
+          value={scene.description ?? ''}
+          aria-label="Notes"
+          placeholder="Add any additional notes…"
+          onChange={(description) => set('Edit notes', { description }, `description:${scene.id}`)}
+        />
+      </Field>
+
+      <div className={styles.detailsFoot}>
+        <Button variant="primary" onClick={() => onOpen(scene.id)} className={styles.grow}>
+          <Maximize2 size={14} aria-hidden="true" /> Open full scene
+        </Button>
+        <Menu
+          align="end"
+          trigger={
+            <Button variant="secondary" iconOnly aria-label="More for this scene">
+              <Ellipsis size={16} />
+            </Button>
+          }
+          items={[
+            ...STATUS.map((s) => ({
+              label: `Progress: ${s.label}`,
+              icon: (scene.status ?? 'idea') === s.value ? Check : undefined,
+              onSelect: () => set('Scene progress', { status: s.value }),
+            })),
+            {
+              label: scene.keyEvent ? 'Not a key event' : 'Mark as a key event',
+              icon: Diamond,
+              onSelect: () => set('Key event', { keyEvent: !scene.keyEvent }),
+            },
+            {
+              label: 'Delete scene',
+              icon: Trash2,
+              danger: true,
+              onSelect: () => {
+                edit('Delete scene', (p) => ({ outline: detachNode(p.outline, scene.id).outline }))
+                onCleared()
+                toast(`Deleted “${plainText(scene.text) || 'Untitled scene'}”`, {
+                  action: { label: 'Undo', run: () => undo() },
+                })
+              },
+            },
+          ]}
+        />
+      </div>
+    </div>
+  )
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className={styles.field}>
+      <span className={styles.fieldLabel}>{label}</span>
+      {children}
+    </div>
+  )
+}
+

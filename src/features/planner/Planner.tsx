@@ -6,7 +6,7 @@
  * Selecting a scene anywhere opens its details beside it. The version menu
  * tries alternatives without touching the original.
  */
-import { Check, Copy, GitBranch, Pencil, Trash2 } from 'lucide-react'
+import { Check, Copy, GitBranch, LayoutDashboard, Pencil, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
@@ -29,6 +29,9 @@ import { TextField } from '../../ui/TextField'
 import { toast } from '../../ui/toast'
 import { PlanBoard } from './PlanBoard'
 import { PlanOutline } from './PlanOutline'
+import { ManuscriptView, StoryboardView } from './PlanViews'
+import { StoryMap } from './StoryMap'
+import { PlanTimeline, type TimelineOrder } from './PlanTimeline'
 import { ArcsView, CluesView, ThreadsView } from './PlanTools'
 import { ElementWorkspace } from './ElementWorkspace'
 import { SceneDetails } from './SceneDetails'
@@ -37,13 +40,17 @@ import { StructureMenu } from './StructureMenu'
 import { usePlanEdit } from './usePlanEdit'
 import styles from './Planner.module.css'
 
+// The tabs, as in the mockup (D52). Older links still work: ?view=clues shows Subplots.
 const VIEWS = [
   ['overview', 'Overview'],
   ['outline', 'Outline'],
-  ['board', 'Board'],
-  ['arcs', 'Arcs'],
-  ['threads', 'Threads'],
-  ['clues', 'Clues'],
+  ['map', 'Story Map'],
+  ['timeline', 'Timeline'],
+  ['arcs', 'Characters'],
+  ['threads', 'Subplots'],
+  ['board', 'Scenes'],
+  ['storyboard', 'Storyboard'],
+  ['manuscript', 'Manuscript'],
 ] as const
 type View = (typeof VIEWS)[number][0]
 
@@ -61,9 +68,8 @@ export function Planner({
 }) {
   const [params, setParams] = useSearchParams()
   const edit = usePlanEdit(plan.id)
-  const view: View = VIEWS.some(([v]) => v === params.get('view'))
-    ? (params.get('view') as View)
-    : 'overview'
+  const asked = params.get('view') === 'clues' ? 'threads' : params.get('view')
+  const view: View = VIEWS.some(([v]) => v === asked) ? (asked as View) : 'overview'
   const sceneId = params.get('scene')
   const scene = sceneId ? owningScene(plan.outline.nodes, sceneId) : undefined
   // A part's own workspace (D50): ?el=<line id>, over whichever view you came from.
@@ -88,7 +94,12 @@ export function Planner({
   const openScene = (id: ID) => update({ view: 'outline', scene: id })
 
   const openClues = clueStatus(plan).filter((c) => c.state !== 'paid off').length
-  const showPanel = !element && scene && (view === 'outline' || view === 'board')
+  const order: TimelineOrder = params.get('order') === 'story' ? 'story' : 'told'
+  const setOrder = (o: TimelineOrder) => update({ order: o === 'story' ? o : null })
+  const showPanel =
+    !element &&
+    scene &&
+    ['outline', 'board', 'timeline', 'map', 'storyboard', 'manuscript'].includes(view)
   const props = { doc, plan, edit, onOpenScene: openScene }
 
   return (
@@ -104,12 +115,14 @@ export function Planner({
               className={styles.tab}
               onClick={() => update({ view: v === 'overview' ? null : v, el: null })}
             >
+              {v === 'overview' && <LayoutDashboard size={14} aria-hidden="true" />}
               {label}
-              {v === 'threads' && plan.threads.length > 0 && (
-                <span className={styles.tabCount}>{plan.threads.length}</span>
-              )}
-              {v === 'clues' && openClues > 0 && (
-                <span className={styles.tabCount} data-alert>
+              {v === 'threads' && openClues > 0 && (
+                <span
+                  className={styles.tabCount}
+                  data-alert
+                  title={`${openClues} clue${openClues === 1 ? '' : 's'} still open`}
+                >
                   {openClues}
                 </span>
               )}
@@ -117,7 +130,7 @@ export function Planner({
           ))}
         </div>
         <div className={styles.barActions}>
-          <StructureMenu plan={plan} storyTitle={story.title} />
+          {view !== 'overview' && <StructureMenu plan={plan} storyTitle={story.title} />}
           <VersionMenu doc={doc} story={story} plan={plan} />
         </div>
       </div>
@@ -147,9 +160,53 @@ export function Planner({
               onSelect={select}
             />
           )}
+          {!element && view === 'timeline' && (
+            <PlanTimeline
+              doc={doc}
+              plan={plan}
+              edit={edit}
+              order={order}
+              onOrder={setOrder}
+              selectedId={scene?.id ?? null}
+              onSelect={select}
+            />
+          )}
           {!element && view === 'arcs' && <ArcsView {...props} />}
-          {!element && view === 'threads' && <ThreadsView {...props} />}
-          {!element && view === 'clues' && <CluesView {...props} />}
+          {!element && view === 'threads' && (
+            <div className={styles.stacked}>
+              <ThreadsView {...props} />
+              <h2 className={styles.stackedHead}>Clues</h2>
+              <CluesView {...props} />
+            </div>
+          )}
+          {!element && view === 'map' && (
+            <StoryMap
+              plan={plan}
+              title={story.title}
+              selectedId={scene?.id ?? null}
+              onSelect={select}
+              onOpenElement={openElement}
+              tall
+            />
+          )}
+          {!element && view === 'storyboard' && (
+            <StoryboardView
+              doc={doc}
+              plan={plan}
+              edit={edit}
+              selectedId={scene?.id ?? null}
+              onSelect={select}
+            />
+          )}
+          {!element && view === 'manuscript' && (
+            <ManuscriptView
+              doc={doc}
+              plan={plan}
+              edit={edit}
+              selectedId={scene?.id ?? null}
+              onSelect={select}
+            />
+          )}
           {element && (
             <ElementWorkspace
               doc={doc}
@@ -164,9 +221,15 @@ export function Planner({
             <StoryDashboard
               doc={doc}
               plan={plan}
+              storyTitle={story.title}
               edit={edit}
-              onView={(v) => update({ view: v })}
+              onView={(v) => update({ view: v, el: null })}
               after={overview}
+              selectedId={scene?.id ?? null}
+              onSelect={select}
+              onOpenElement={openElement}
+              order={order}
+              onOrder={setOrder}
             />
           )}
         </div>

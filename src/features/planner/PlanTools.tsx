@@ -22,6 +22,7 @@ import {
   type ClueState,
 } from '../../core/plans'
 import { AutoTextarea } from '../../ui/AutoTextarea'
+import { LineInput } from '../../ui/LineInput'
 import { Button } from '../../ui/Button'
 import { EntityPicker } from '../entries/EntityPicker'
 import { EntryLink } from '../entries/parts'
@@ -188,6 +189,21 @@ export function ThreadsView({ plan, edit, onOpenScene }: ToolProps) {
                 <Trash2 size={14} />
               </Button>
             </header>
+            <LineInput
+              className={styles.threadDesc}
+              value={t.description ?? ''}
+              aria-label={`What ${t.name || 'this subplot'} is about`}
+              placeholder="What’s this subplot about? One line."
+              onChange={(description) =>
+                edit(
+                  'Describe subplot',
+                  (p) => ({
+                    threads: p.threads.map((x) => (x.id === t.id ? { ...x, description } : x)),
+                  }),
+                  `thread-desc:${t.id}`,
+                )
+              }
+            />
             {scenes.length === 0 ? (
               <p className={styles.muted}>No scenes yet.</p>
             ) : (

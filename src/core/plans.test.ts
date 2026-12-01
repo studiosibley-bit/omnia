@@ -390,3 +390,15 @@ describe('each part’s workspace', () => {
     expect(plans.scenesWithin(s.plan().outline.nodes[0]!).map((n) => n.id)).toEqual(['x'])
   })
 })
+
+describe('progress and words (D52)', () => {
+  it('counts a done scene fully and a drafted one half', () => {
+    expect(plans.storyProgress({ scenes: 4, byStatus: { done: 2, drafted: 1, idea: 1 } })).toBe(63)
+    expect(plans.storyProgress({ scenes: 0, byStatus: { done: 0, drafted: 0, idea: 0 } })).toBe(0)
+  })
+  it('counts words, with mentions as their name', () => {
+    expect(plans.wordCount('  It was @[Maren Ashvale](e1) again. ')).toBe(5)
+    expect(plans.wordCount('')).toBe(0)
+    expect(plans.wordCount(undefined)).toBe(0)
+  })
+})

@@ -696,6 +696,25 @@ export function storyStats(plan: StoryPlan): StoryStats {
   }
 }
 
+/** How far along the story is, 0–100: a finished scene counts fully, a drafted one half. */
+export function storyProgress(stats: Pick<StoryStats, 'scenes' | 'byStatus'>): number {
+  if (!stats.scenes) return 0
+  return Math.round(((stats.byStatus.done + stats.byStatus.drafted / 2) / stats.scenes) * 100)
+}
+
+/** Words in a piece of writing (mentions count as their name). */
+export function wordCount(text: string | null | undefined): number {
+  const plain = (text ?? '').replace(/@\[([^\]]*)\]\([^)]*\)/g, '$1').trim()
+  return plain ? plain.split(/\s+/).length : 0
+}
+
+/** The colour each top-level part of the plan is shown in (map, timeline, outline). */
+export const PART_COLORS = ['blue', 'green', 'amber', 'violet', 'rose', 'teal', 'orange'] as const
+
+export function partColor(index: number) {
+  return PART_COLORS[index % PART_COLORS.length]!
+}
+
 /* ------------------------------------------------------------------ */
 /* Each part's own workspace (D50)                                     */
 /* ------------------------------------------------------------------ */

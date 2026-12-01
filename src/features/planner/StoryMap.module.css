@@ -1,0 +1,277 @@
+/* The story map (D52). */
+.map {
+  height: 100%;
+  min-height: 18rem;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.map[data-tall] {
+  height: calc(100dvh - var(--topbar-height) - 16rem);
+  min-height: 28rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.modes {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+}
+
+.mode {
+  height: 26px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.mode[aria-checked='true'] {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+.zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.zoom input {
+  width: 6rem;
+  accent-color: var(--color-accent);
+}
+
+.tool {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.tool:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+/* The canvas, with its legend underneath — the legend never sits on the drawing. */
+.body {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+
+.view {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  place-items: start center;
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-sunken);
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-text-faint) 35%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 18px 18px;
+}
+
+.canvasSize {
+  position: relative;
+}
+
+.canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  color: var(--color-text-faint);
+}
+
+.lines {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.root,
+.part,
+.leaf {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1px;
+  /* Room at the top for the markers, so they never sit on the words. */
+  padding: 10px var(--space-2) var(--space-1);
+  border-radius: var(--radius-md);
+  font: inherit;
+  text-align: center;
+  color: var(--color-text);
+  overflow: hidden;
+}
+
+.root {
+  border: 1.5px solid var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface));
+}
+
+.part,
+.leaf {
+  border: 1.5px solid var(--c);
+  background: color-mix(in srgb, var(--c) 16%, var(--color-surface));
+  cursor: pointer;
+}
+
+.leaf {
+  border-width: 1px;
+  background: color-mix(in srgb, var(--c) 10%, var(--color-surface));
+}
+
+.part:hover,
+.leaf:hover {
+  background: color-mix(in srgb, var(--c) 26%, var(--color-surface));
+}
+
+.part[data-selected],
+.leaf[data-selected] {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.nodeTitle {
+  max-width: 100%;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.root .nodeTitle,
+.part .nodeTitle {
+  font-size: var(--text-base);
+  font-weight: 600;
+  -webkit-line-clamp: 1;
+}
+
+.nodeSub {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.marks {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.star,
+.diamond {
+  font-style: normal;
+  font-size: 10px;
+  line-height: 1;
+}
+
+.star {
+  color: var(--color-cat-amber);
+}
+
+.diamond {
+  color: var(--color-text-muted);
+}
+
+/* Grid: each part is a column. */
+.gridView {
+  min-width: 0;
+  overflow: auto;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(9rem, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.column {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.column > .part,
+.column > .leaf {
+  position: relative;
+  min-height: 3rem;
+}
+
+.legend {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--text-xs);
+}
+
+.legendHead {
+  font-weight: 600;
+}
+
+.legend dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.legendRoot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-text-faint);
+  font-size: var(--text-sm);
+}

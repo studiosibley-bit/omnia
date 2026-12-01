@@ -1,37 +1,22 @@
-import { Ellipsis, Globe, Trash2 } from 'lucide-react'
+import { Globe } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { entityTypesInOrder, liveEntities } from '../../core/doc'
-import type { ProjectKind } from '../../core/model/types'
-import { trashProject, updateProject } from '../../core/ops'
+import { trashProject } from '../../core/ops'
 import { useActions, useWorkspace } from '../../state/react'
-import { AutoTextarea } from '../../ui/AutoTextarea'
-import { Button } from '../../ui/Button'
 import { ConfirmDialog } from '../../ui/Dialog'
 import { plural } from '../../ui/format'
 import { EntityIcon } from '../../ui/icons'
-import { Menu } from '../../ui/Menu'
 import { Panel } from '../../ui/Panel'
 import { toast } from '../../ui/toast'
 import { EntryLink } from '../entries/parts'
 import { MentionProvider } from '../mentions/MentionContext'
-import { MentionTextarea } from '../mentions/MentionTextarea'
 import { Planner } from '../planner/Planner'
 import { StartPlanning } from '../planner/StartPlanning'
+import { StoryHeader } from '../planner/StoryHeader'
 import { currentPlan } from '../../core/plans'
 import { NotFound } from './SpaceLayout'
 import styles from './StoryPage.module.css'
-
-export const STORY_KINDS: Array<[ProjectKind, string]> = [
-  ['novel', 'Novel'],
-  ['short-story', 'Short story'],
-  ['series', 'Series'],
-  ['screenplay', 'Screenplay'],
-  ['film', 'Film'],
-  ['comic', 'Comic'],
-  ['game', 'Game'],
-  ['other', 'Other'],
-]
 
 /**
  * One story (book, film, series…) inside a shared world. Characters and places
@@ -107,66 +92,10 @@ export function StoryPage() {
     </div>
   )
 
-  const edit = (changes: Parameters<typeof updateProject>[2], key: string) =>
-    perform('Edit story', (ctx, d) => updateProject(d!, story.id, changes, ctx), {
-      coalesceKey: `${key}:${story.id}`,
-    })
-
   return (
     <MentionProvider doc={doc}>
       <div className={styles.page}>
-        <div className={styles.sheet}>
-          <div className={styles.top}>
-            <p className={styles.eyebrow}>Story</p>
-            <select
-              className={styles.kind}
-              value={story.kind}
-              aria-label="Kind of story"
-              onChange={(e) =>
-                perform('Edit story', (ctx, d) =>
-                  updateProject(d!, story.id, { kind: e.target.value as ProjectKind }, ctx),
-                )
-              }
-            >
-              {STORY_KINDS.map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <Menu
-              trigger={
-                <Button variant="ghost" size="sm" iconOnly aria-label="Story options">
-                  <Ellipsis size={16} />
-                </Button>
-              }
-              items={[
-                {
-                  label: 'Remove story…',
-                  icon: Trash2,
-                  danger: true,
-                  opensDialog: true,
-                  onSelect: () => setConfirm(true),
-                },
-              ]}
-            />
-          </div>
-          <AutoTextarea
-            singleLine
-            className={styles.title}
-            value={story.title}
-            aria-label="Story title"
-            placeholder="Untitled story"
-            onChange={(title) => edit({ title }, 'title')}
-          />
-          <MentionTextarea
-            className={styles.description}
-            value={story.description}
-            aria-label="What it’s about"
-            placeholder="What’s it about? A sentence or two — @mention who it follows."
-            onChange={(description) => edit({ description }, 'description')}
-          />
-        </div>
+        <StoryHeader doc={doc} story={story} plan={plan} onRemove={() => setConfirm(true)} />
 
         {plan ? (
           <Planner doc={doc} story={story} plan={plan} overview={panels} />

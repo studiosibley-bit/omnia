@@ -3,7 +3,7 @@
  * own (Episode, Level…), and save its shape as a template for other stories.
  */
 import { LayoutTemplate, Plus, Rows3, X } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { newId } from '../../core/ids'
 import type { PlanUnit, StoryPlan } from '../../core/model/types'
 import {
@@ -22,16 +22,27 @@ import { TextField } from '../../ui/TextField'
 import { toast } from '../../ui/toast'
 import styles from './Planner.module.css'
 
-export function StructureMenu({ plan, storyTitle }: { plan: StoryPlan; storyTitle: string }) {
+export function StructureMenu({
+  plan,
+  storyTitle,
+  trigger,
+}: {
+  plan: StoryPlan
+  storyTitle: string
+  /** Replaces the "Structure" button (the overview's outline panel uses its own). */
+  trigger?: ReactNode
+}) {
   const [dialog, setDialog] = useState<'units' | 'save' | null>(null)
   return (
     <>
       <Menu
         align="end"
         trigger={
-          <Button variant="ghost" size="sm" aria-label="Structure">
-            <Rows3 size={14} aria-hidden="true" /> Structure
-          </Button>
+          trigger ?? (
+            <Button variant="ghost" size="sm" aria-label="Structure">
+              <Rows3 size={14} aria-hidden="true" /> Structure
+            </Button>
+          )
         }
         items={[
           {

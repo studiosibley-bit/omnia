@@ -12,6 +12,8 @@ import { newId } from '../../core/ids'
 import { plainText } from '../../core/mentions'
 import type { ID, PlanNode, SceneStatus, StoryPlan } from '../../core/model/types'
 import { addThread, sceneEntityIds, scenesInOrder, setNodeFields } from '../../core/plans'
+import { sameTimeAs, storyTimeline } from '../../core/storyTime'
+import { LineInput } from '../../ui/LineInput'
 import { Button } from '../../ui/Button'
 import { Menu } from '../../ui/Menu'
 import { Segmented } from '../../ui/Segmented'
@@ -50,6 +52,9 @@ export function SceneDetails({
     () => scenesInOrder(plan.outline).find((r) => r.scene.id === scene.id),
     [plan.outline, scene.id],
   )
+  const timeline = useMemo(() => storyTimeline(plan), [plan])
+  const timed = timeline.told.find((t) => t.ref.scene.id === scene.id)
+  const together = sameTimeAs(timeline, scene)
   const set = (label: string, changes: Partial<PlanNode>, key?: string) =>
     edit(label, (p) => ({ outline: setNodeFields(p.outline, scene.id, changes) }), key)
 
@@ -115,6 +120,29 @@ export function SceneDetails({
         value={scene.status ?? 'idea'}
         onChange={(status) => set('Scene progress', { status })}
       />
+
+      <Field label="When in the story">
+        <LineInput
+          value={scene.when ?? ''}
+          placeholder="e.g. Day 3, evening"
+          aria-label="When it happens in the story"
+          onChange={(when) => set('Scene time', { when }, `when:${scene.id}`)}
+        />
+        {timed?.goesBackBefore && (
+          <p className={styles.muted}>
+            A flashback — it happens before scene {timed.goesBackBefore.number}, which is told
+            first.
+          </p>
+        )}
+        {together.length > 0 && (
+          <p className={styles.muted}>
+            At the same time as {together.map((r) => `scene ${r.number}`).join(', ')}.
+          </p>
+        )}
+        {scene.when?.trim() && !timed?.key && (
+          <p className={styles.muted}>Add a number (a day, a year) to place it on the timeline.</p>
+        )}
+      </Field>
 
       {!embedded && (
         <Field label="Summary">
@@ -209,7 +237,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function Chip({ children, onRemove }: { children: ReactNode; onRemove: () => void }) {
+export function Chip({ children, onRemove }: { children: ReactNode; onRemove: () => void }) {
   return (
     <span className={styles.chip}>
       {children}
@@ -220,15 +248,18 @@ function Chip({ children, onRemove }: { children: ReactNode; onRemove: () => voi
   )
 }
 
-function Pick({
+export function Pick({
   doc,
   label,
   onPick,
   exclude = new Set(),
   prefer,
+  trigger,
 }: {
   doc: SpaceDoc
   label: string
+  /** Replaces the "+ label" chip. */
+  trigger?: ReactNode
   onPick: (id: ID) => void
   exclude?: ReadonlySet<ID>
   /** The kind offered first for a new name ('character', 'location'). */
@@ -252,9 +283,11 @@ function Pick({
       }}
       label={label}
       trigger={
-        <button type="button" className={styles.addChip}>
-          <Plus size={12} aria-hidden="true" /> {label}
-        </button>
+        trigger ?? (
+          <button type="button" className={styles.addChip}>
+            <Plus size={12} aria-hidden="true" /> {label}
+          </button>
+        )
       }
     />
   )

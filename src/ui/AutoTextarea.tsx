@@ -29,6 +29,22 @@ export const AutoTextarea = forwardRef<HTMLTextAreaElement, Props>(function Auto
     el.style.height = `${el.scrollHeight}px`
   }, [value])
 
+  // When the box gets narrower or wider (a window resize, a panel opening), its
+  // text wraps differently — measure again so no line is ever cut off.
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    let width = el.clientWidth
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth === width) return
+      width = el.clientWidth
+      el.style.height = 'auto'
+      el.style.height = `${el.scrollHeight}px`
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
   return (
     <textarea
       ref={ref}

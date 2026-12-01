@@ -68,6 +68,8 @@ export interface Project extends Meta {
   description: string
   /** The plan version currently in use (Stage 3); other versions are alternatives. */
   planId?: ID | null
+  /** The story's cover picture, beside its title (D52). */
+  coverImageId?: ID | null
 }
 
 /* ------------------------------------------------------------------ */
@@ -336,6 +338,12 @@ export interface PlanNode extends OutlineNode {
   /** Thread ids (subplots) this scene belongs to. */
   threads?: ID[]
   status?: SceneStatus
+  /** When it happens in the story's world, as typed ("Day 3, evening"). See core/storyTime (D51). */
+  when?: string
+  /** A key event in the story (marked ◆ on the map and timeline). */
+  keyEvent?: boolean
+  /** The scene's prose — the manuscript is every scene's draft, read in order (D52). */
+  draft?: string
   /* The element's own workspace (D50) — any line, scene or unit. All optional. */
   description?: string
   /** What this part does for the story (why it's here). */
@@ -365,6 +373,8 @@ export interface PlanThread {
   id: ID
   name: string
   color: CatColor
+  /** One line on what the subplot is ("A hidden organization pulls the strings"). */
+  description?: string
 }
 
 /** Something planted in one scene and paid off in another. */

@@ -635,3 +635,77 @@ workspace (`?el=<line>`, over the view you came from, "← Outline" and the path
   scenes involve, worked out from them.
 - Open from: the ⤢ button beside any unit in the outline (on hover), or **Open workspace** in a
   scene's details.
+
+## D51 — Story planner, phase 4: story time, the Timeline, and the Overview as a hub (2026-12-01)
+
+**Story time.** A scene can say when it happens in the story's world (`PlanNode.when`, typed
+freely: "Day 3, evening", "Spring 412", "14:00"). It's ordered by the numbers in it, left to right
+("Year 412, day 3" before "Year 412, day 9"); dawn/morning/noon/afternoon/evening/night count as
+part of the last number; "BC" makes a year negative. A time with nothing to order by ("Long ago")
+is kept but not placed. Worked out, never typed (`core/storyTime.ts`):
+- **Chronological order**, with scenes at the same time side by side ("at the same time").
+- **Flashbacks**: a scene told after something that happens later ("Flashback · before scene 4").
+- **Gaps**: "6 days later" when both times count in the same unit (day, week, month, year…),
+  "Time passes" when the first number jumps by more than one.
+
+**Timeline view** (new tab): **Narrative order** (as told, grouped by act; type each scene's time
+on its card) or **Chronological** (by story time, gaps between, "Told as scene N", and the scenes
+not placed yet below). Picking a scene opens its details beside it, as in Outline and Board.
+Scene details gain **When in the story**, with notes for flashbacks and same-time scenes.
+
+**The Overview becomes a hub** (from the user's mockup): every tool in a small panel that opens
+its full view (⤢), all reading the same plan:
+- The story (premise and conflict side by side, synopsis across) · At a glance · Progress.
+- **Story outline**: acts, chapters, beats fold open and closed, with summaries and "1 / 3 scenes
+  done" visible without opening anything; ⤢ on a unit opens its workspace.
+- **Scene details** in the side column for whichever scene you pick (outline, timeline, arcs,
+  subplots) — it follows you down the page.
+- **Timeline** (narrative / chronological switch), **Character arcs** and **Subplots & clues**,
+  each with a line from the first scene to the last marking where their scenes fall.
+- Cast, Places, then the story's other panels.
+Story map and storyboard panels join the hub when those phases land, so it never shows a panel
+that doesn't work yet.
+
+Also fixed: the story page and the planner grew to their content's width on narrow windows
+(page grids now use `minmax(0, 1fr)`), the planner's tab row now wraps instead of hiding tabs
+behind Structure, and the search box's label shortens instead of spilling out.
+
+## D52 — The story overview, laid out as the user's mockup (2026-12-01)
+
+The user asked for the overview to match their mockup exactly — layout and features — in the
+app's own colours and design system. Supersedes D51's hub layout.
+
+**Header band** (every tab): cover picture · title ✎ · the logline in italics · **Genre** ·
+**Format** · **Themes** · **Main conflict** · **Progress** (a finished scene counts fully, a
+drafted one half) with **View analytics** (progress by part, words drafted, scenes placed in time,
+point-of-view share). The story gains `coverImageId` (exported with the space).
+
+**Tabs**: Overview · Outline · Story Map · Timeline · Characters (arcs) · Subplots (subplots, then
+clues) · Scenes (the board) · Storyboard · Manuscript. Old links (`?view=clues`) still work.
+
+**The hub** (five columns when wide, two when middling, one on a phone):
+- **Story Outline**: the structure menu ("Act structure"), list / grid, acts with their colour and
+  "done / scenes", chapters and beats with summaries, scenes with a status circle (click to move
+  it along: idea → drafted → done), "›" opens a part's workspace, "+ Add Act".
+- **Story Map**: drawn from the outline — main plot, acts as "Confrontation (Act 2)", what each
+  holds — in Grid or Flow, with zoom, fit and a legend (subplot dots, ★ turning points, ◆ key
+  events). It never shrinks past easy reading; a wide plot scrolls. ⤢ opens the full map tab.
+- **Scene Details**: Title, Summary, Location, Time, Characters (faces, + to add), Purpose, Notes;
+  "Open full scene" (instead of a Save button — everything saves as you type) and ⋯ (progress,
+  key event, delete with undo). Shows the picked scene, or the first one.
+- **Timeline**: act bands, a line with a dot per scene, cards with each scene's first picture,
+  Narrative / Chronological, zoom, find, ⤢.
+- **Character Arcs**: one character at a time (‹ › for others): portrait, name, role, a rising line
+  of their turning points along the story, and the turning points as a checklist (ticked once the
+  scene is done).
+- **Subplots**: each with its one-line description (new, typed in Subplots) and progress.
+- **Storyboards**: every scene picture in story order; + adds one to the open scene.
+- **Quick Actions**: Add Scene, Add Character (also put in the open scene), Create Mind Map, View
+  Full Map.
+Premise & synopsis, cast & places and the story's other panels follow below.
+
+**New views**: Story Map (full size), Storyboard (each scene's pictures, in order), Manuscript
+(each scene's draft — `PlanNode.draft` — read in order, with word counts). Phases 6–8 deepen these.
+
+Also: text boxes measure their height again when their width changes, so a narrower layout
+never cuts a line off (this affected boxes across the app).

@@ -61,6 +61,7 @@ interface SpaceFile {
 export function referencedImageIds(doc: SpaceDoc): ID[] {
   const ids = new Set<ID>()
   if (doc.space.coverImageId) ids.add(doc.space.coverImageId)
+  for (const p of Object.values(doc.projects)) if (p.coverImageId) ids.add(p.coverImageId)
   for (const e of Object.values(doc.entities)) for (const id of e.imageIds) ids.add(id)
   // Pictures on parts of story plans (D50).
   const walk = (nodes: PlanNode[]) =>
@@ -268,6 +269,7 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
       ...(n.description ? { description: text(n.description) } : {}),
       ...(n.purpose ? { purpose: text(n.purpose) } : {}),
       ...(n.conflict ? { conflict: text(n.conflict) } : {}),
+      ...(n.draft ? { draft: text(n.draft) } : {}),
       ...(n.imageIds ? { imageIds: n.imageIds.map(ref) } : {}),
       ...(n.extra
         ? { extra: Object.fromEntries(Object.entries(n.extra).map(([k, v]) => [k, text(v)])) }
@@ -293,6 +295,7 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
       id: ref(p.id),
       spaceId,
       ...(p.planId ? { planId: ref(p.planId) } : {}),
+      ...(p.coverImageId ? { coverImageId: ref(p.coverImageId) } : {}),
     })),
     entityTypes: data.entityTypes.map((t) => ({ ...t, id: ref(t.id), spaceId })),
     entities: data.entities.map((e) => ({
