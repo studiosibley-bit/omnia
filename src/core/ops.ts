@@ -6,6 +6,7 @@
  * workspace store applies the patches, records them for undo and saves them.
  */
 import { applyPatches, isLive, type SpaceDoc } from './doc'
+import { mentionedIds } from './mentions'
 import { isOutline, toBulletText } from './outline'
 import type {
   Entity,
@@ -351,13 +352,28 @@ export function createEntity(
     spaceId: doc.space.id,
     containerId,
     typeId: type.id,
-    title: cleanTitle(input.title, `Untitled ${type.name.toLowerCase()}`),
+    // Names stay plain text: "Call @Ana" is named "Call Ana" and connected to Ana.
+    title: cleanTitle(plainMentions(input.title), `Untitled ${type.name.toLowerCase()}`),
     summary: input.summary ?? '',
     fields: type.fieldDefs.map((d) => fieldFromDef(d, ctx)),
     tags: [],
     imageIds: [],
   }
-  return { entity, patches: [{ table: 'entities', id: entity.id, before: null, after: entity }] }
+  const patches: Patch[] = [{ table: 'entities', id: entity.id, before: null, after: entity }]
+  let after = applyPatches(doc, patches)
+  for (const id of new Set(mentionedIds(input.title))) {
+    const other = after.entities[id]
+    if (!other || other.deletedAt !== undefined) continue
+    const link = addLink(after, { fromId: entity.id, toId: id, kind: 'involves' }, ctx)
+    patches.push(...link.patches)
+    after = applyPatches(after, link.patches)
+  }
+  return { entity, patches }
+}
+
+/** "Call @[Ana](id)" → "Call Ana". */
+function plainMentions(title: string): string {
+  return title.replace(/@\[([^\]\n]*)\]\([A-Za-z0-9_-]+\)/g, '$1')
 }
 
 /**

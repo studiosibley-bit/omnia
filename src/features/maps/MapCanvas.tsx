@@ -15,9 +15,7 @@ import {
   Background,
   BackgroundVariant,
   MarkerType,
-  NodeToolbar,
   Panel,
-  Position,
   ReactFlow,
   useReactFlow,
   type Connection,
@@ -196,6 +194,20 @@ export function MapCanvas({ map }: { map: MindMap }) {
     for (const n of all) get(n)
     return out
   }, [all, byId, isTop])
+
+  // Fit once more when the cards have their real sizes: the first fit uses
+  // guessed sizes, so wide cards could open cut off at the edge.
+  const fittedFor = useRef<ID | null>(null)
+  useEffect(() => {
+    if (fittedFor.current === map.id || placed.size === 0) return
+    for (const id of placed.keys()) if (!sizes.has(id)) return
+    // Wait for the layout to settle (sizes move cards); a newer change resets the wait.
+    const t = setTimeout(() => {
+      fittedFor.current = map.id
+      void flow.fitView({ padding: 0.3, maxZoom: 1 })
+    }, 120)
+    return () => clearTimeout(t)
+  }, [placed, sizes, flow, map.id])
 
   /* ---------- Cards and lines for the canvas ---------- */
 
@@ -472,7 +484,16 @@ export function MapCanvas({ map }: { map: MindMap }) {
     if (ghost?.id === id) {
       const g = ghost
       setGhost(null)
-      if (empty) return select(g.parentId ?? g.connectFrom)
+      if (empty) {
+        // Tab on a new, empty card indents it: it becomes the first branch of
+        // the card above it (like an outline), instead of being thrown away.
+        const above = g.after ? d.mapNodes[g.after] : undefined
+        if (how === 'tab' && branches && above && above.deletedAt === undefined) {
+          select(above.id)
+          return newChild(above)
+        }
+        return select(g.parentId ?? g.connectFrom)
+      }
       if (mention && alreadyOnMap(mention)) return
       const r = perform('Add card', (ctx, doc0) => {
         const a = addNode(
@@ -957,8 +978,14 @@ export function MapCanvas({ map }: { map: MindMap }) {
             />
 
             {solo && (
-              <NodeToolbar nodeId={solo.id} isVisible position={Position.Top} offset={10}>
+              // A fixed bar at the top, not floating over the card: floating, it
+              // covered neighbouring cards' words (DESIGN-SYSTEM §8).
+              <Panel position="top-center" className={styles.cardBar}>
                 <div className={`${styles.toolbar} nodrag nopan`} role="toolbar" aria-label="Card">
+                  <span className={styles.toolbarName} title={cardLabel(doc, solo)}>
+                    {cardLabel(doc, solo) || 'Untitled'}
+                  </span>
+                  <span className={styles.toolbarRule} aria-hidden="true" />
                   <div className={styles.swatches}>
                     {CAT_COLORS.map((c) => (
                       <button
@@ -1017,7 +1044,7 @@ export function MapCanvas({ map }: { map: MindMap }) {
                     </Button>
                   )}
                 </div>
-              </NodeToolbar>
+              </Panel>
             )}
 
             <Panel position="top-right" className={styles.panel}>

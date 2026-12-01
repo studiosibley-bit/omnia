@@ -161,3 +161,11 @@
 .workspaceLink:hover {
   border-color: var(--color-accent);
 }
+
+/* Row lists (tree, timeline, notes, checklist) on one sheet, like entry pages. */
+.sheet {
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}

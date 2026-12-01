@@ -13,7 +13,7 @@ import { appendScene, moveNodeTo, scenesInOrder } from '../../core/plans'
 import { initials } from '../entries/display'
 import type { PlanEdit } from './usePlanEdit'
 import styles from './Planner.module.css'
-import { LineInput } from '../../ui/LineInput'
+import { MentionLine } from '../mentions/MentionLine'
 
 interface Card {
   scene: PlanNode
@@ -298,7 +298,7 @@ function AddScene({ onAdd }: { onAdd: (title: string) => ID }) {
     )
   }
   return (
-    <LineInput
+    <MentionLine
       className={styles.addInput}
       autoFocus
       value={title}

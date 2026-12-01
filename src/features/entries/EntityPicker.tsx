@@ -2,7 +2,7 @@ import { Command } from 'cmdk'
 import { Popover } from 'radix-ui'
 import { useMemo, useState, type ReactNode } from 'react'
 import { entityTypesInOrder, liveEntities, type SpaceDoc } from '../../core/doc'
-import type { ID } from '../../core/model/types'
+import type { EntityType, ID } from '../../core/model/types'
 import { EntityIcon } from '../../ui/icons'
 import styles from './EntityPicker.module.css'
 import { matchScore } from './match'
@@ -19,6 +19,7 @@ export function EntityPicker({
   onPick,
   onCreate,
   createLabel,
+  createTypes,
   trigger,
   label,
 }: {
@@ -26,7 +27,9 @@ export function EntityPicker({
   exclude: ReadonlySet<ID>
   onPick: (id: ID) => void
   /** Offer "Create “text”" for a name that isn't there yet. */
-  onCreate?: (title: string) => void
+  onCreate?: (title: string, typeId?: ID) => void
+  /** Offer one "Create “text” as <kind>" per kind (people first, usually). */
+  createTypes?: EntityType[]
   /** e.g. "as Character" */
   createLabel?: string
   trigger: ReactNode
@@ -65,7 +68,7 @@ export function EntityPicker({
             label={label}
             className={styles.command}
             filter={(value, query, keywords) =>
-              value === CREATE ? 0.01 : matchScore(titles.get(value) ?? '', query, keywords)
+              value.startsWith(CREATE) ? 0.01 : matchScore(titles.get(value) ?? '', query, keywords)
             }
           >
             <Command.Input
@@ -102,21 +105,43 @@ export function EntityPicker({
                   ))}
                 </Command.Group>
               ))}
-              {onCreate && search.trim() && (
-                <Command.Item
-                  value={CREATE}
-                  className={styles.item}
-                  onSelect={() => {
-                    onCreate(search.trim())
-                    close()
-                  }}
-                >
-                  <span className={styles.create}>
-                    Create “{search.trim()}”{' '}
-                    {createLabel && <span className={styles.as}>{createLabel}</span>}
-                  </span>
-                </Command.Item>
-              )}
+              {onCreate &&
+                search.trim() &&
+                // An entry with exactly this name already exists: pick it, don't duplicate it.
+                ![...titles.values()].some(
+                  (t) => t.trim().toLowerCase() === search.trim().toLowerCase(),
+                ) &&
+                (createTypes ? (
+                  createTypes.map((t) => (
+                    <Command.Item
+                      key={t.id}
+                      value={`${CREATE}${t.id}`}
+                      className={styles.item}
+                      onSelect={() => {
+                        onCreate(search.trim(), t.id)
+                        close()
+                      }}
+                    >
+                      <span className={styles.create}>
+                        Create “{search.trim()}” <span className={styles.as}>as {t.name}</span>
+                      </span>
+                    </Command.Item>
+                  ))
+                ) : (
+                  <Command.Item
+                    value={CREATE}
+                    className={styles.item}
+                    onSelect={() => {
+                      onCreate(search.trim())
+                      close()
+                    }}
+                  >
+                    <span className={styles.create}>
+                      Create “{search.trim()}”{' '}
+                      {createLabel && <span className={styles.as}>{createLabel}</span>}
+                    </span>
+                  </Command.Item>
+                ))}
             </Command.List>
           </Command>
         </Popover.Content>

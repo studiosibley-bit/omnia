@@ -9,7 +9,7 @@
  * on both entries' pages. Any other line is a MapEdge that lives on the map.
  */
 import { isLive, type SpaceDoc } from './doc'
-import { plainText } from './mentions'
+import { mentionedIds, plainText } from './mentions'
 import type { CatColor, Entity, ID, Link, MapEdge, MapNode, MapStyle, MindMap } from './model/types'
 import { addLink, cleanTitle, createEntity, OpError, type OpContext } from './ops'
 import type { Patch } from './patch'
@@ -78,11 +78,14 @@ export function cardLabel(doc: SpaceDoc, node: MapNode): string {
   return plainText(node.text)
 }
 
-/** Maps an entry appears on. */
+/** Maps an entry appears on — as a card of its own, or @-mentioned in a card. */
 export function mapsWithEntity(doc: SpaceDoc, entityId: ID): MindMap[] {
   const ids = new Set(
     Object.values(doc.mapNodes)
-      .filter((n) => n.entityId === entityId && isLive(n))
+      .filter(
+        (n) =>
+          isLive(n) && (n.entityId === entityId || mentionedIds(n.text ?? '').includes(entityId)),
+      )
       .map((n) => n.mapId),
   )
   return liveMaps(doc).filter((m) => ids.has(m.id))

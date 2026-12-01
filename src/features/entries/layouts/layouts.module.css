@@ -617,3 +617,20 @@
 }
 
 /* ---------- Narrower windows ---------- */
+
+/* Sub-topics: name, and a ✕ on hover. */
+.subList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.subList li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2rem;
+  overflow-wrap: anywhere;
+}

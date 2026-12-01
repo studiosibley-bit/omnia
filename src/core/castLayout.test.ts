@@ -28,3 +28,16 @@ describe('relationship map layout', () => {
     expect(networkLayout(ids, edges, 'a')).toEqual(p)
   })
 })
+
+describe('bundled focus layout', () => {
+  it('gives a shared box one place in the ring, further out the bigger it is', async () => {
+    const { bundledFocusLayout } = await import('./castLayout')
+    const p = bundledFocusLayout('me', [
+      { key: 'bundle:helping', size: 3 },
+      { key: 'solo', size: 1 },
+    ])
+    const box = p.get('bundle:helping')!
+    const solo = p.get('solo')!
+    expect(Math.hypot(box.x, box.y)).toBeGreaterThan(Math.hypot(solo.x, solo.y))
+  })
+})

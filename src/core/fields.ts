@@ -1,5 +1,5 @@
 import { isLive, type SpaceDoc } from './doc'
-import { linkIndex } from './graph'
+import { connectionsOf, linkIndex } from './graph'
 import { isoToDay } from './realDates'
 import type { Entity, Field, FieldKey, FieldValue, FictionalDate, ID } from './model/types'
 
@@ -53,15 +53,49 @@ export function referrersByKey(doc: SpaceDoc, entityId: ID, key: FieldKey): Enti
  * The Tidelands › Saltmere › (this). Safe against loops (A part of B part of A).
  */
 export function ancestors(doc: SpaceDoc, entityId: ID, key: FieldKey = 'partOf'): Entity[] {
+  const up =
+    key === 'partOf' ? (id: ID) => parentOf(doc, id) : (id: ID) => refsByKey(doc, id, key)[0]
   const chain: Entity[] = []
   const seen = new Set<ID>([entityId])
-  let current = refsByKey(doc, entityId, key)[0]
+  let current = up(entityId)
   while (current && !seen.has(current.id) && chain.length < 50) {
     chain.unshift(current)
     seen.add(current.id)
-    current = refsByKey(doc, current.id, key)[0]
+    current = up(current.id)
   }
   return chain
+}
+
+/**
+ * What this sits inside: its Part of field, or else a plain "part of"
+ * connection to one of the same kind (both mean the same hierarchy, D44).
+ */
+export function parentOf(doc: SpaceDoc, entityId: ID): Entity | undefined {
+  const field = refsByKey(doc, entityId, 'partOf')[0]
+  if (field) return field
+  const self = doc.entities[entityId]
+  return connectionsOf(doc, entityId).find(
+    (c) =>
+      c.link.fromId === entityId &&
+      c.link.kind.trim().toLowerCase() === 'part of' &&
+      c.other.typeId === self?.typeId,
+  )?.other
+}
+
+/** What sits inside this one (sub-topics, places within), either way of saying it. */
+export function childrenOfEntry(doc: SpaceDoc, entityId: ID): Entity[] {
+  const self = doc.entities[entityId]
+  const out = new Map<ID, Entity>()
+  for (const e of referrersByKey(doc, entityId, 'partOf')) out.set(e.id, e)
+  for (const c of connectionsOf(doc, entityId)) {
+    if (
+      c.link.toId === entityId &&
+      c.link.kind.trim().toLowerCase() === 'part of' &&
+      c.other.typeId === self?.typeId
+    )
+      out.set(c.other.id, c.other)
+  }
+  return [...out.values()]
 }
 
 /** Tasks linked to a project, and how many are done. */

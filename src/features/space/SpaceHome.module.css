@@ -175,7 +175,7 @@
   padding: 0;
   display: grid;
   /* The cards share the row between them, so it's always filled edge to edge. */
-  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
   gap: var(--gap);
 }
 

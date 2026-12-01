@@ -27,8 +27,8 @@ import { Menu } from '../../../ui/Menu'
 import { displayValue, initials } from '../display'
 import { DoneToggle } from '../layouts/ChecklistLayout'
 import { entryPath } from '../parts'
+import { MentionLine } from '../../mentions/MentionLine'
 import styles from './views.module.css'
-import { LineInput } from '../../../ui/LineInput'
 
 export interface ViewProps {
   doc: SpaceDoc
@@ -68,7 +68,7 @@ export function QuickAdd({
   return (
     <div className={styles.quickAdd}>
       <Plus size={15} aria-hidden="true" />
-      <LineInput
+      <MentionLine
         value={draft}
         placeholder={placeholder}
         aria-label={placeholder}

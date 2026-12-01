@@ -165,7 +165,11 @@ export function activeQuery(
   if (!m) return null
   const query = m[1]!
   if (query.startsWith(' ') || query.split(' ').length > 4) return null
-  return { start: caret - query.length - 1, query }
+  const start = caret - query.length - 1
+  // The "@" belongs to a mention already made (its label starts with "@"):
+  // that's finished, not something being typed — don't offer it again.
+  if (spans.some((s) => start >= s.start && start < s.end)) return null
+  return { start, query }
 }
 
 /** Replace the typed "@query" (start..caret) with a mention and a trailing space. */

@@ -9,7 +9,7 @@ import { useActions } from '../../state/react'
 import { timeAgo } from '../../ui/format'
 import { MentionTextarea } from '../mentions/MentionTextarea'
 import styles from './ItemList.module.css'
-import { LineInput } from '../../ui/LineInput'
+import { MentionLine } from '../mentions/MentionLine'
 
 type Variant = 'log' | 'check' | 'quote'
 
@@ -135,7 +135,7 @@ export function ItemList({
     <div className={styles.list}>
       <div className={styles.add}>
         <Plus size={15} aria-hidden="true" />
-        <LineInput
+        <MentionLine
           value={draft}
           onChange={setDraft}
           onEnter={add}

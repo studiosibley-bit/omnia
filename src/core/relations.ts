@@ -29,6 +29,9 @@ const MUTUAL = new Set([
   'ally',
   'allies',
   'related to',
+  'see also',
+  'contrasts with',
+  'same as',
 ])
 
 /** Relationships that read the same from both sides. */
@@ -161,40 +164,89 @@ export const GROUP_LABELS: Record<RelationGroup, string> = {
   other: 'Other',
 }
 
-/** Kinds offered when connecting someone, by kind of entry. */
-export const RELATION_SUGGESTIONS: Record<'person' | 'story', string[]> = {
-  person: [
-    'family',
-    'parent of',
-    'child of',
-    'sibling',
-    'partner',
-    'spouse',
-    'grandparent of',
-    'cousin',
-    'friend',
-    'neighbour',
-    'coworker',
-    'boss of',
-    'works for',
-    'client of',
-    'teacher of',
-  ],
-  story: [
-    'friend',
-    'family',
-    'sibling',
-    'parent of',
-    'child of',
-    'partner',
-    'rival',
-    'enemy',
-    'ally',
-    'mentor of',
-    'member of',
-    'leader of',
-    'works for',
-  ],
+/** Kinds offered when connecting things, by kind of entry or space. */
+export const RELATION_SUGGESTIONS: Record<'person' | 'story' | 'research' | 'planning', string[]> =
+  {
+    person: [
+      'family',
+      'parent of',
+      'child of',
+      'sibling',
+      'partner',
+      'spouse',
+      'grandparent of',
+      'cousin',
+      'friend',
+      'neighbour',
+      'coworker',
+      'boss of',
+      'works for',
+      'client of',
+      'teacher of',
+    ],
+    story: [
+      'friend',
+      'family',
+      'sibling',
+      'parent of',
+      'child of',
+      'partner',
+      'rival',
+      'enemy',
+      'ally',
+      'mentor of',
+      'member of',
+      'leader of',
+      'works for',
+    ],
+    // Research & notes: how ideas and sources connect.
+    research: [
+      'related to',
+      'part of',
+      'example of',
+      'see also',
+      'source for',
+      'supports',
+      'contradicts',
+      'contrasts with',
+      'leads to',
+      'caused by',
+      'based on',
+      'same as',
+    ],
+    // Planning: how projects, tasks and ideas connect.
+    planning: [
+      'related to',
+      'part of',
+      'depends on',
+      'blocks',
+      'follow-up to',
+      'for',
+      'idea for',
+      'same as',
+    ],
+  }
+
+/** The wording the "add a connection" dialog uses, by kind of space. */
+export const CONNECTION_WORDS: Record<
+  'story' | 'research' | 'planning',
+  { title: string; question: string; example: string }
+> = {
+  story: {
+    title: 'relationship',
+    question: 'how are they related?',
+    example: 'sister, rival, mentor of',
+  },
+  research: {
+    title: 'connection',
+    question: 'how are they connected?',
+    example: 'part of, source for',
+  },
+  planning: {
+    title: 'connection',
+    question: 'how are they connected?',
+    example: 'part of, depends on',
+  },
 }
 
 /* ------------------------------------------------------------------ */
@@ -240,3 +292,122 @@ export function relationCategory(kind: string): RelationCategory {
 }
 
 export const RELATION_STATUSES = ['Active', 'Strained', 'Over', 'Unknown']
+
+/* ------------------------------------------------------------------ */
+/* Connection categories for research & planning maps (D44)           */
+/* ------------------------------------------------------------------ */
+
+export type IdeaCategory =
+  'structure' | 'evidence' | 'cause' | 'work' | 'related' | 'mentions' | 'other'
+
+export const IDEA_CATEGORIES: Array<{ key: IdeaCategory; label: string; color: string }> = [
+  { key: 'structure', label: 'Part of', color: 'violet' },
+  { key: 'evidence', label: 'Evidence & sources', color: 'blue' },
+  { key: 'cause', label: 'Cause & order', color: 'orange' },
+  { key: 'work', label: 'Work', color: 'green' },
+  { key: 'related', label: 'Related', color: 'teal' },
+  { key: 'mentions', label: 'Mentions', color: 'amber' },
+  { key: 'other', label: 'Other', color: 'rose' },
+]
+
+const IDEA_WORDS: Array<[IdeaCategory, RegExp]> = [
+  ['mentions', /^mentions$/],
+  [
+    'structure',
+    /\b(part of|member of|contains|within|inside|belongs|sub-?topic|chapter of|section of)\b/,
+  ],
+  [
+    'evidence',
+    /\b(supports?|contradicts?|source|cites?|based on|evidence|proves?|quotes?|refutes?|reference|according)\b/,
+  ],
+  [
+    'cause',
+    /\b(leads? to|caused? by|causes|depends? on|blocks?|follow-?up|before|after|results? in|because)\b/,
+  ],
+  ['work', /\b(for|assigned|owner|owns|project|task|works?|helps?|responsible)\b/],
+  ['related', /\b(related|see also|same as|contrasts?|example|similar|like|compare|versus|vs)\b/],
+]
+
+/** Which colour family a research/planning connection belongs to. */
+export function ideaCategory(kind: string): IdeaCategory {
+  const k = kind.trim().toLowerCase()
+  for (const [cat, re] of IDEA_WORDS) if (re.test(k)) return cat
+  // People's relationships (parent of, friend…) in a planning space.
+  if (relationCategory(k) !== 'other' || PERSON_ROLES.some((r) => k.startsWith(r))) return 'related'
+  return 'other'
+}
+
+/** How a research/planning connection reads from the other end. */
+const IDEA_INVERSE: Record<string, string> = {
+  'part of': 'contains',
+  'member of': 'has member',
+  supports: 'supported by',
+  contradicts: 'contradicted by',
+  'source for': 'source',
+  'based on': 'basis for',
+  'leads to': 'comes from',
+  'caused by': 'causes',
+  'depends on': 'needed by',
+  blocks: 'blocked by',
+  'follow-up to': 'followed by',
+  'example of': 'has example',
+  'idea for': 'has idea',
+  for: 'has',
+  involves: 'involved in',
+}
+
+/**
+ * What the other entry is to this one, for research & planning maps (shown
+ * after its name). 'in' = other → this, so the kind describes the other as is
+ * ("Zebras · part of" on Zoo Animals). 'out' = this → other, so it's turned
+ * around ("Zoo Animals · contains" on Zebras).
+ */
+export function ideaRoleOfOther(kind: string, direction: 'in' | 'out', directed = true): string {
+  const k = kind.trim().toLowerCase()
+  if (!directed || isMutualKind(k) || direction === 'in') return k
+  // A word we don't know the other side of ("helping out") reads as typed.
+  return IDEA_INVERSE[k] ?? k
+}
+
+/**
+ * The right wording for a connection row: people and story worlds read as
+ * roles ("mentor", "Ben is their doctor"); research and planning entries as
+ * connections ("part of", "contains").
+ */
+export function connectionRole(
+  kind: string,
+  direction: 'in' | 'out',
+  selfName: string,
+  directed: boolean,
+  asIdeas: boolean,
+): string {
+  return asIdeas
+    ? ideaRoleOfOther(kind, direction, directed)
+    : roleOfOther(kind, direction, selfName, directed)
+}
+
+/* ------------------------------------------------------------------ */
+/* Hierarchy: "part of" between two of the same kind (D44)            */
+/* ------------------------------------------------------------------ */
+
+/** "Part of" between two entries of the same kind makes one the parent. */
+export const isHierarchy = (kind: string, sameType: boolean) =>
+  sameType && kind.trim().toLowerCase() === 'part of'
+
+/**
+ * What the other entry is in the hierarchy, from this one's side:
+ * 'in' (other → part of → this) = a "sub-topic"; 'out' = the "parent topic".
+ */
+export function hierarchyRole(direction: 'in' | 'out', typeName: string): string {
+  const t = typeName.trim().toLowerCase()
+  return direction === 'in' ? `sub-${t}` : `parent ${t}`
+}
+
+/**
+ * The label on a hierarchy line: "sub-topic of", or "parent topic of" when
+ * it's read from the parent's side (the parent is the one selected).
+ */
+export const hierarchyLabel = (typeName: string, fromParent = false) =>
+  fromParent
+    ? `parent ${typeName.trim().toLowerCase()} of`
+    : `sub-${typeName.trim().toLowerCase()} of`

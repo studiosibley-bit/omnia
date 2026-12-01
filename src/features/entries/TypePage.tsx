@@ -29,6 +29,8 @@ import styles from './TypePage.module.css'
 // The characters workspace uses the canvas library; load it only when needed.
 const CastWorkspace = lazy(() => import('../cast/CastWorkspace'))
 
+const ROW_VIEWS = new Set<ListView>(['checklist', 'documents', 'tree', 'timeline'])
+
 const VIEWS: Record<ListView, (p: ViewProps) => React.ReactNode> = {
   gallery: GalleryView,
   table: TableView,
@@ -80,10 +82,14 @@ export function TypePage() {
     )
   }
 
-  // Characters open in the workspace: directory, relationship map and details
-  // together (D43). The cards are still one click away.
-  const isCast = type.presetKey === 'character'
-  if (isCast && params.get('view') !== 'cards') {
+  // Characters, research Topics and planning Projects open on their map:
+  // directory, map and details together (D43, D44). The usual list view is
+  // still one click away.
+  const hasMap =
+    type.presetKey === 'character' ||
+    (doc.space.kind === 'research' && type.presetKey === 'topic') ||
+    (doc.space.kind === 'planning' && type.presetKey === 'project')
+  if (hasMap && params.get('view') !== 'cards') {
     return (
       <Suspense fallback={null}>
         <CastWorkspace type={type} />
@@ -131,9 +137,9 @@ export function TypePage() {
               />
             </label>
           )}
-          {isCast && (
+          {hasMap && (
             <Link to="?" className={styles.workspaceLink}>
-              Relationship map
+              {type.presetKey === 'character' ? 'Relationship map' : 'Connections map'}
             </Link>
           )}
           <Button variant="primary" onClick={create}>
@@ -181,7 +187,9 @@ export function TypePage() {
           </div>
         </div>
       ) : (
-        <>
+        // Lists of rows sit on one sheet, like every other page (DESIGN-SYSTEM §1:
+        // nothing loose on the page); cards, boards and tables are their own surfaces.
+        <div className={ROW_VIEWS.has(view) ? styles.sheet : undefined}>
           {!inlineAdd && (
             <div className={styles.addRow}>
               <QuickAdd placeholder={`Add ${aName} — type a name, press Enter`} onAdd={quickAdd} />
@@ -192,7 +200,7 @@ export function TypePage() {
           ) : (
             <View doc={doc} type={type} entries={visible} />
           )}
-        </>
+        </div>
       )}
     </div>
   )

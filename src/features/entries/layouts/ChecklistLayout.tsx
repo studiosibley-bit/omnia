@@ -5,10 +5,11 @@ import type { SpaceDoc } from '../../../core/doc'
 import type { Entity, FieldKey } from '../../../core/model/types'
 import { createLinkedEntity, setFieldByKey } from '../../../core/ops'
 import { useActions } from '../../../state/react'
+import { viaTasks } from '../../../core/graph'
 import { EntryBanner, EntryFrame, EntrySide } from '../frame'
 import { Block, EntryLink, FieldList, type EntryProps } from '../parts'
+import { MentionLine } from '../../mentions/MentionLine'
 import styles from './layouts.module.css'
-import { LineInput } from '../../../ui/LineInput'
 
 const META_KEYS: FieldKey[] = ['status', 'due', 'priority', 'project']
 const DONE_DEF = { key: 'done', label: 'Done', kind: 'checkbox' } as const
@@ -27,7 +28,11 @@ export function ChecklistLayout(props: EntryProps) {
 
   // Tasks are listed in the Tasks panel, so leave them out of Connections.
   const taskIds = new Set(showTasks ? projectProgress(doc, entity.id).tasks.map((t) => t.id) : [])
-  const others = connections.filter((c) => !taskIds.has(c.other.id))
+  // …but what's connected to its tasks (an idea for one) shows here too.
+  const others = [
+    ...connections.filter((c) => !taskIds.has(c.other.id)),
+    ...(showTasks && taskType ? viaTasks(doc, entity.id, taskType.id) : []),
+  ]
 
   // Status, due date, priority and project come first in Details.
   const meta = META_KEYS.map((k) => fieldByKey(entity, k)).filter((f) => f !== undefined)
@@ -125,7 +130,7 @@ function TaskPanel({
         ))}
         <li className={styles.addTask}>
           <Plus size={15} aria-hidden="true" />
-          <LineInput
+          <MentionLine
             value={draft}
             onChange={setDraft}
             onEnter={addTask}

@@ -1,5 +1,6 @@
 import { isLive, type SpaceDoc } from './doc'
 import { mentionedIds } from './mentions'
+import { ideaRoleOfOther } from './relations'
 import type { Entity, ID, Link, OutlineNode } from './model/types'
 import { isOutline } from './outline'
 
@@ -118,4 +119,39 @@ export function mentionIndex(doc: SpaceDoc): ReadonlyMap<ID, readonly Entity[]> 
 /** Live entries that mention this one, most recently edited first. */
 export function mentionedIn(doc: SpaceDoc, entityId: ID): Entity[] {
   return [...(mentionIndex(doc).get(entityId) ?? [])].sort((a, b) => b.updatedAt - a.updatedAt)
+}
+
+/**
+ * Planning (D44): what's connected to a project through its tasks — an idea
+ * for one of its tasks, someone helping with one — as if connected to the
+ * project itself ("idea for a task"). Things already connected directly, and
+ * other tasks, are left out.
+ */
+export function viaTasks(doc: SpaceDoc, projectId: ID, taskTypeId: ID): Connection[] {
+  const direct = connectionsOf(doc, projectId)
+  const tasks = direct.filter((c) => c.other.typeId === taskTypeId).map((c) => c.other)
+  const seen = new Set<ID>([projectId, ...direct.map((c) => c.other.id)])
+  const out: Connection[] = []
+  for (const task of tasks) {
+    for (const c of connectionsOf(doc, task.id)) {
+      if (seen.has(c.other.id) || c.other.typeId === taskTypeId) continue
+      seen.add(c.other.id)
+      // What it is to the task, read from its side ("idea for"), + "a task".
+      const reason = ideaRoleOfOther(c.link.kind, c.direction, c.link.directed)
+      out.push({
+        link: {
+          ...c.link,
+          id: `via:${c.other.id}:${c.link.id}`,
+          fromId: c.other.id,
+          toId: projectId,
+          kind: `${reason} a task`,
+          directed: true,
+          fieldId: 'via',
+        },
+        other: c.other,
+        direction: 'in',
+      })
+    }
+  }
+  return out
 }

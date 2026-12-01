@@ -109,3 +109,14 @@ describe('mentionedIn', () => {
     expect(mentionedIn(doc, maren.id).map((e) => e.title)).toEqual(['Ideas'])
   })
 })
+
+describe('a finished mention', () => {
+  it('is not offered again while you keep typing after it', () => {
+    // "my friend @Dana is" — "@Dana" is already a mention (shown with its "@").
+    const spans = [{ start: 10, end: 15, id: 'dana', label: 'Dana' }]
+    expect(m.activeQuery('my friend @Dana ', 16, spans)).toBeNull()
+    expect(m.activeQuery('my friend @Dana is', 18, spans)).toBeNull()
+    // A new "@" after it still works.
+    expect(m.activeQuery('my friend @Dana and @Bo', 23, spans)).toEqual({ start: 20, query: 'Bo' })
+  })
+})

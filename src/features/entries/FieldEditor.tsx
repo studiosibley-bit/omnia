@@ -7,7 +7,7 @@ import type { SpaceDoc } from '../../core/doc'
 import { fieldRefs } from '../../core/graph'
 import type { Entity, EntityType, FictionalDate, Field, FieldValue } from '../../core/model/types'
 import { addLink, createEntity, removeLink, setFieldValue } from '../../core/ops'
-import { applyPatches } from '../../core/doc'
+import { applyPatches, typesForNew } from '../../core/doc'
 import { toast } from '../../ui/toast'
 import { useActions } from '../../state/react'
 import { AutoTextarea } from '../../ui/AutoTextarea'
@@ -228,28 +228,28 @@ function RefEditor({ doc, entity, field }: { doc: SpaceDoc; entity: Entity; fiel
             addLink(d!, { fromId: entity.id, toId, kind: field.label, fieldId: field.id }, ctx),
           )
         }
-        onCreate={
-          createType
-            ? (title) => {
-                perform(`Create ${title}`, (ctx, d) => {
-                  const made = createEntity(d!, { typeId: createType.id, title }, ctx)
-                  const link = addLink(
-                    applyPatches(d!, made.patches),
-                    {
-                      fromId: entity.id,
-                      toId: made.entity.id,
-                      kind: field.label,
-                      fieldId: field.id,
-                    },
-                    ctx,
-                  )
-                  return [...made.patches, ...link.patches]
-                })
-                toast(`Created “${title}” as a ${createType.name.toLowerCase()}`)
-              }
-            : undefined
-        }
-        createLabel={createType ? `as ${createType.name}` : undefined}
+        // Any kind of entry can be made right here — the field's own kind
+        // first ("Project" → a project), then people, then the rest.
+        createTypes={typesForNew(doc, createType?.id)}
+        onCreate={(title, typeId) => {
+          const t = doc.entityTypes[typeId ?? createType?.id ?? '']
+          if (!t) return
+          perform(`Create ${title}`, (ctx, d) => {
+            const made = createEntity(d!, { typeId: t.id, title }, ctx)
+            const link = addLink(
+              applyPatches(d!, made.patches),
+              {
+                fromId: entity.id,
+                toId: made.entity.id,
+                kind: field.label,
+                fieldId: field.id,
+              },
+              ctx,
+            )
+            return [...made.patches, ...link.patches]
+          })
+          toast(`Created “${title}” as a ${t.name.toLowerCase()}`)
+        }}
         trigger={
           <button type="button" className={styles.refAdd}>
             <Plus size={13} aria-hidden="true" /> {refs.length === 0 ? 'Choose…' : 'Add'}

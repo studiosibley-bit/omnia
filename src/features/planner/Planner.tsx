@@ -21,7 +21,6 @@ import {
   updatePlan,
 } from '../../core/plans'
 import { useActions } from '../../state/react'
-import { AutoTextarea } from '../../ui/AutoTextarea'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
 import { Menu } from '../../ui/Menu'
@@ -142,29 +141,32 @@ export function Planner({
           {view === 'clues' && <CluesView {...props} />}
           {view === 'overview' && (
             <div className={styles.overview}>
-              <label className={styles.overviewField}>
-                <span className={styles.fieldLabel}>Premise</span>
-                <AutoTextarea
-                  className={styles.detailsText}
-                  value={plan.premise}
-                  placeholder="What if…? The idea the whole story grows from."
-                  onChange={(premise) =>
-                    edit('Edit premise', () => ({ premise }), `premise:${plan.id}`)
-                  }
-                />
-              </label>
-              <label className={styles.overviewField}>
-                <span className={styles.fieldLabel}>Synopsis</span>
-                <MentionTextarea
-                  className={styles.detailsText}
-                  value={plan.synopsis}
-                  aria-label="Synopsis"
-                  placeholder="The whole story in a few paragraphs, beginning to end."
-                  onChange={(synopsis) =>
-                    edit('Edit synopsis', () => ({ synopsis }), `synopsis:${plan.id}`)
-                  }
-                />
-              </label>
+              {/* Premise and synopsis share one sheet, headed like every other block. */}
+              <section className={styles.overviewSheet}>
+                <label className={styles.overviewField}>
+                  <span className={styles.overviewHeading}>Premise</span>
+                  <MentionTextarea
+                    className={styles.detailsText}
+                    value={plan.premise}
+                    placeholder="What if…? The idea the whole story grows from."
+                    onChange={(premise) =>
+                      edit('Edit premise', () => ({ premise }), `premise:${plan.id}`)
+                    }
+                  />
+                </label>
+                <label className={styles.overviewField}>
+                  <span className={styles.overviewHeading}>Synopsis</span>
+                  <MentionTextarea
+                    className={styles.detailsText}
+                    value={plan.synopsis}
+                    aria-label="Synopsis"
+                    placeholder="The whole story in a few paragraphs, beginning to end."
+                    onChange={(synopsis) =>
+                      edit('Edit synopsis', () => ({ synopsis }), `synopsis:${plan.id}`)
+                    }
+                  />
+                </label>
+              </section>
               {overview}
             </div>
           )}

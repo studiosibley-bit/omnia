@@ -1,15 +1,17 @@
 /**
  * One card on a map: plain words, or an entry from the space. Double-click
- * (or just start typing) to edit; "@" turns a card into an entry.
+ * (or just start typing) to edit; "@" mentions (or creates) an entry, and an
+ * @name on a card opens that entry with a single click.
  */
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react'
 import { ArrowUpRight, Minus } from 'lucide-react'
 import { memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { plainText } from '../../core/mentions'
+import { plainText, toShown } from '../../core/mentions'
 import type { CatColor, ID, MapStyle } from '../../core/model/types'
 import { AutoTextarea } from '../../ui/AutoTextarea'
 import { StoredImage } from '../../ui/ImageSlot'
 import { EntityIcon } from '../../ui/icons'
+import { useMentions } from '../mentions/MentionContext'
 import { MentionTextarea } from '../mentions/MentionTextarea'
 import { useMapActions, type FinishHow } from './mapActions'
 import styles from './MapCanvas.module.css'
@@ -43,6 +45,51 @@ export interface CardData extends Record<string, unknown> {
 export type CardNodeType = Node<CardData, 'card'>
 
 const MENTION_ONLY = /^\s*@\[[^\]\n]*\]\([A-Za-z0-9_-]+\)\s*$/
+
+/**
+ * A card's words, with each @name a link: one click opens that entry (the
+ * rest of the card still selects / drags / double-clicks to edit as before).
+ */
+function CardText({ stored }: { stored: string }) {
+  const api = useMentions()
+  const actions = useMapActions()
+  const { text, spans } = toShown(stored, api.titleOf)
+  const parts: React.ReactNode[] = []
+  let at = 0
+  for (const sp of spans) {
+    if (sp.start > at) parts.push(text.slice(at, sp.start))
+    const label = text.slice(sp.start, sp.end)
+    parts.push(
+      api.isLive(sp.id) ? (
+        <button
+          key={`${sp.id}-${sp.start}`}
+          type="button"
+          className={`${styles.mentionLink} nodrag`}
+          title={`Open ${label.replace(/^@/, '')}`}
+          aria-label={`Open ${label.replace(/^@/, '')}`}
+          onClick={(e) => {
+            e.stopPropagation()
+            actions.openEntry(sp.id)
+          }}
+          onDoubleClick={(e) => e.stopPropagation()}
+        >
+          {label}
+        </button>
+      ) : (
+        <span
+          key={`${sp.id}-${sp.start}`}
+          className={styles.mentionGone}
+          title="This entry was deleted"
+        >
+          {label}
+        </span>
+      ),
+    )
+    at = sp.end
+  }
+  if (at < text.length) parts.push(text.slice(at))
+  return <>{parts}</>
+}
 
 export const CardNode = memo(function CardNode({ id, data, selected }: NodeProps<CardNodeType>) {
   const actions = useMapActions()
@@ -96,7 +143,15 @@ export const CardNode = memo(function CardNode({ id, data, selected }: NodeProps
         <CardEditor id={id} data={data} />
       ) : (
         <span className={styles.label} data-empty={!data.label || undefined}>
-          {data.label || (isCentre ? 'Main idea' : 'Empty card')}
+          {entity ? (
+            data.label
+          ) : data.label ? (
+            <CardText stored={data.stored} />
+          ) : isCentre ? (
+            'Main idea'
+          ) : (
+            'Empty card'
+          )}
         </span>
       )}
       {entity && !entity.missing && !data.editing && (

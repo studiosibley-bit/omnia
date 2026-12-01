@@ -82,8 +82,11 @@ export const MentionTextarea = forwardRef<HTMLTextAreaElement, Props>(function M
 
   function updateQuery(text: string, caret: number, spans: readonly MentionSpan[]) {
     const q = activeQuery(text, caret, spans)
+    // Only a different search starts the list from the top again. (onSelect
+    // also fires on arrow keys; resetting then made ↓ / ↑ do nothing.)
+    const same = q && query && q.start === query.start && q.query === query.query
     setQuery(q)
-    setActive(0)
+    if (!same) setActive(0)
   }
 
   function handleChange(nextShown: string) {
@@ -235,11 +238,20 @@ function Suggestions({
   const pointer = useRef<{ x: number; y: number } | null>(null)
   return createPortal(
     <ul
-      className={styles.popup}
+      className={`${styles.popup} nodrag nopan nowheel`}
       role="listbox"
       aria-label="Mention an entry"
-      style={{ left: pos.left, top: pos.top }}
-      onMouseDown={(e) => e.preventDefault() /* keep focus in the text box */}
+      style={{ left: pos.left, top: pos.top, bottom: pos.bottom }}
+      // Keep focus in the text box, and keep these clicks to the list: it's
+      // drawn outside, but React passes its events up to whatever holds the
+      // text box (a map card would take the click and stop editing).
+      onMouseDown={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
     >
       {options.map((o, i) => (
         <li
@@ -282,7 +294,10 @@ function Suggestions({
 }
 
 /** Where on screen a character position in a textarea is (mirror-element technique). */
-function caretPosition(el: HTMLTextAreaElement, index: number): { left: number; top: number } {
+function caretPosition(
+  el: HTMLTextAreaElement,
+  index: number,
+): { left: number; top?: number; bottom?: number } {
   const rect = el.getBoundingClientRect()
   const style = getComputedStyle(el)
   const mirror = document.createElement('div')
@@ -314,12 +329,16 @@ function caretPosition(el: HTMLTextAreaElement, index: number): { left: number; 
   marker.textContent = '​'
   mirror.appendChild(marker)
   document.body.appendChild(mirror)
-  const lineHeight = parseFloat(style.lineHeight) || 20
-  const left = rect.left + marker.offsetLeft
-  const top = rect.top + marker.offsetTop + lineHeight + 4
+  // The text box may be drawn smaller or larger than its own size (a zoomed map).
+  const scale = el.offsetHeight ? rect.height / el.offsetHeight : 1
+  const lineHeight = (parseFloat(style.lineHeight) || 20) * scale
+  const left = rect.left + marker.offsetLeft * scale
+  const lineTop = rect.top + marker.offsetTop * scale
   mirror.remove()
-  return {
-    left: Math.min(left, window.innerWidth - 300),
-    top: Math.min(top, window.innerHeight - 260),
-  }
+  const below = lineTop + lineHeight + 4
+  // Never over the words being typed (DESIGN-SYSTEM §8): below the line if
+  // there's room, otherwise above it.
+  return below + 260 <= window.innerHeight
+    ? { left: Math.min(left, window.innerWidth - 300), top: below }
+    : { left: Math.min(left, window.innerWidth - 300), bottom: window.innerHeight - lineTop + 4 }
 }

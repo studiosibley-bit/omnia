@@ -1,11 +1,17 @@
 import { Command } from 'cmdk'
 import { Plus } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
-import { applyPatches, liveEntities, type SpaceDoc } from '../../core/doc'
+import { applyPatches, entityTypesInOrder, liveEntities, type SpaceDoc } from '../../core/doc'
 import { linkKinds } from '../../core/graph'
 import type { Entity, ID } from '../../core/model/types'
 import { addLink, createEntity } from '../../core/ops'
-import { isMutualKind, PERSON_ROLES, RELATION_SUGGESTIONS, roleToLink } from '../../core/relations'
+import {
+  CONNECTION_WORDS,
+  isMutualKind,
+  PERSON_ROLES,
+  RELATION_SUGGESTIONS,
+  roleToLink,
+} from '../../core/relations'
 import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
@@ -20,7 +26,8 @@ import styles from './AddRelationship.module.css'
 export function AddRelationship({ doc, entity }: { doc: SpaceDoc; entity: Entity }) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
-  const [target, setTarget] = useState<{ id: ID | null; title: string } | null>(null)
+  /** id null = a new entry, made with just a name, of `typeId`. */
+  const [target, setTarget] = useState<{ id: ID | null; title: string; typeId?: ID } | null>(null)
   const [kind, setKind] = useState('')
   const { perform } = useActions()
   const kindInput = useRef<HTMLInputElement>(null)
@@ -37,11 +44,28 @@ export function AddRelationship({ doc, entity }: { doc: SpaceDoc; entity: Entity
   }, [doc, entity.id, search])
 
   const ownType = doc.entityTypes[entity.typeId]
+  // A new name can become any kind of entry: people first (the usual case —
+  // "Grandma"), then this entry's own kind, then the rest in sidebar order.
+  const createTypes = useMemo(() => {
+    const all = entityTypesInOrder(doc)
+    const people = all.filter((t) => t.presetKey === 'person' || t.presetKey === 'character')
+    const own = all.filter((t) => t.id === entity.typeId && !people.includes(t))
+    return [...people, ...own, ...all.filter((t) => !people.includes(t) && !own.includes(t))]
+  }, [doc, entity.typeId])
   /** People say who someone *is* to them: "Ben is Ana's doctor". */
   const personal = ownType?.presetKey === 'person'
+  // Suggestions and wording fit the space: a story's "rival, mentor of" make
+  // no sense between two research topics.
+  const spaceKind = doc.space.kind ?? 'story'
+  const words = CONNECTION_WORDS[spaceKind] ?? CONNECTION_WORDS.story
   const kinds = personal
     ? PERSON_ROLES
-    : [...new Set([...RELATION_SUGGESTIONS.story, ...linkKinds(doc)])].slice(0, 18)
+    : [
+        ...new Set([
+          ...(RELATION_SUGGESTIONS[spaceKind] ?? RELATION_SUGGESTIONS.story),
+          ...linkKinds(doc),
+        ]),
+      ].slice(0, 18)
 
   function reset() {
     setSearch('')
@@ -59,16 +83,27 @@ export function AddRelationship({ doc, entity }: { doc: SpaceDoc; entity: Entity
       const patches = []
       let toId = target.id
       if (!toId) {
-        // A new person/group, of the same type as this entry.
-        const made = createEntity(doc2, { typeId: entity.typeId, title: target.title }, ctx)
+        // A new entry with just a name (details can be added on its page later).
+        const made = createEntity(
+          doc2,
+          { typeId: target.typeId ?? entity.typeId, title: target.title },
+          ctx,
+        )
         patches.push(...made.patches)
         doc2 = applyPatches(doc2, made.patches)
         toId = made.entity.id
       }
+      // "Part of" another of the same kind (a topic in a topic, a place in a
+      // place) is the hierarchy: it fills this entry's Part of field, so it
+      // shows as a sub-topic everywhere.
+      const partOf = entity.fields.find((f) => f.key === 'partOf')
+      const sameKind = doc2.entities[toId]?.typeId === entity.typeId
       const link = asRole
         ? // "Ben is Ana's doctor" → Ben — doctor of → Ana
           addLink(doc2, { fromId: toId, toId: entity.id, ...asRole }, ctx)
-        : addLink(doc2, { fromId: entity.id, toId, kind: k, directed: !mutual }, ctx)
+        : partOf && sameKind && k.toLowerCase() === 'part of'
+          ? addLink(doc2, { fromId: entity.id, toId, kind: partOf.label, fieldId: partOf.id }, ctx)
+          : addLink(doc2, { fromId: entity.id, toId, kind: k, directed: !mutual }, ctx)
       return [...patches, ...link.patches]
     })
     setOpen(false)
@@ -88,7 +123,7 @@ export function AddRelationship({ doc, entity }: { doc: SpaceDoc; entity: Entity
           setOpen(o)
           if (!o) reset()
         }}
-        title="Add a relationship"
+        title={personal ? 'Add a relationship' : `Add a ${words.title}`}
         onSubmit={save}
         footer={
           <>
@@ -96,7 +131,7 @@ export function AddRelationship({ doc, entity }: { doc: SpaceDoc; entity: Entity
               Cancel
             </Button>
             <Button variant="primary" type="submit" disabled={!target || !kind.trim()}>
-              Add relationship
+              {personal ? 'Add relationship' : `Add ${words.title}`}
             </Button>
           </>
         }
@@ -133,19 +168,21 @@ export function AddRelationship({ doc, entity }: { doc: SpaceDoc; entity: Entity
                   )
                 })}
                 {search.trim() &&
-                  !people.some((p) => p.title.toLowerCase() === search.trim().toLowerCase()) && (
+                  !people.some((p) => p.title.toLowerCase() === search.trim().toLowerCase()) &&
+                  createTypes.map((t) => (
                     <Command.Item
-                      value="__new"
+                      key={t.id}
+                      value={`__new:${t.id}`}
                       className={styles.item}
-                      onSelect={() => setTarget({ id: null, title: search.trim() })}
+                      onSelect={() => setTarget({ id: null, title: search.trim(), typeId: t.id })}
                     >
                       <Plus size={15} className={styles.itemMeta} />
                       <span className={styles.itemTitle}>
                         Create “{search.trim()}”{' '}
-                        <span className={styles.itemMeta}>as {ownType?.name ?? 'entry'}</span>
+                        <span className={styles.itemMeta}>as {t.name}</span>
                       </span>
                     </Command.Item>
-                  )}
+                  ))}
               </Command.List>
             </Command>
           </div>
@@ -164,7 +201,7 @@ export function AddRelationship({ doc, entity }: { doc: SpaceDoc; entity: Entity
                 <span className={styles.dot} aria-hidden="true">
                   ·
                 </span>
-                <em>{kind.trim() || 'how are they related?'}</em>
+                <em>{kind.trim() || words.question}</em>
                 <span className={styles.dot} aria-hidden="true">
                   ·
                 </span>
@@ -181,7 +218,7 @@ export function AddRelationship({ doc, entity }: { doc: SpaceDoc; entity: Entity
               placeholder={
                 personal
                   ? `What are they to ${name}? e.g. sister, doctor, coworker`
-                  : 'How are they related? e.g. sister, rival, mentor of'
+                  : `${words.question[0]!.toUpperCase()}${words.question.slice(1)} e.g. ${words.example}`
               }
               aria-label="Relationship"
               autoFocus

@@ -453,3 +453,45 @@
   outline: 2px solid var(--color-focus);
   outline-offset: 1px;
 }
+
+/* The selected card's tools: one bar at the top of the canvas. */
+.cardBar {
+  margin-top: var(--space-3);
+  max-width: calc(100% - 26rem); /* clear of the Add entry / zoom panel on the right */
+}
+
+.toolbarName {
+  max-width: 12rem;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+/* An @name on a card: a link — one click opens the entry. */
+.mentionLink {
+  display: inline;
+  padding: 0 2px;
+  margin: 0 -2px;
+  border: 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  color: var(--color-accent);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.mentionLink:hover {
+  text-decoration-color: currentColor;
+  background: color-mix(in srgb, var(--color-accent) 26%, transparent);
+}
+
+.mentionGone {
+  color: var(--color-text-faint);
+  text-decoration: line-through;
+}

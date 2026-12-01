@@ -148,3 +148,29 @@
   margin: 0 var(--space-2);
   color: var(--color-text-faint);
 }
+
+/* ✕ beside a row (sub-topics): shows on hover. */
+.remove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-faint);
+  cursor: pointer;
+  opacity: 0;
+}
+
+li:hover > .remove,
+.remove:focus-visible {
+  opacity: 1;
+}
+
+.remove:hover {
+  color: var(--color-danger);
+}

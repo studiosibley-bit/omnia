@@ -22,7 +22,14 @@ import { mentionedIds, plainText } from '../../core/mentions'
 import { scenesWithEntity } from '../../core/plans'
 import { isOutline } from '../../core/outline'
 import { entityTypesInOrder } from '../../core/doc'
-import { GROUP_LABELS, relationGroup, roleOfOther, type RelationGroup } from '../../core/relations'
+import {
+  connectionRole,
+  hierarchyRole,
+  isHierarchy,
+  GROUP_LABELS,
+  relationGroup,
+  type RelationGroup,
+} from '../../core/relations'
 import { displayValue } from './display'
 import type { Entity, EntityType, Field } from '../../core/model/types'
 import {
@@ -519,6 +526,13 @@ export function ConnectionsPanel({
   title?: string
   empty?: string
 }) {
+  // Research & planning entries read as connections ("part of", "contains");
+  // people (and everything in a story world) as roles ("mentor", "doctor").
+  const personish = (e: Entity) =>
+    ['person', 'character'].includes(doc.entityTypes[e.typeId]?.presetKey ?? '')
+  const ideas = (other: Entity) =>
+    (doc.space.kind ?? 'story') !== 'story' && !(personish(entity) && personish(other))
+
   const { perform, undo } = useActions()
   const type = doc.entityTypes[entity.typeId]
   const isPerson = type?.presetKey === 'person'
@@ -537,6 +551,42 @@ export function ConnectionsPanel({
       }))
   const shown = groups.filter((g) => g.items.length > 0)
 
+  const roleText = ({ link, other, direction }: Connection) =>
+    // Same-kind "part of" is a hierarchy: "sub-topic" / "parent topic".
+    isHierarchy(link.kind, other.typeId === entity.typeId) && type
+      ? hierarchyRole(direction, type.name)
+      : link.fieldId && !ideas(other)
+        ? link.kind // a field pointing at them ("Leader", "Part of")
+        : connectionRole(link.kind, direction, entity.title, link.directed, ideas(other))
+
+  const row = (c: Connection, withRole: boolean) => {
+    const { link, other } = c
+    return (
+      <li key={link.id} className={styles.connRow}>
+        <span className={styles.connAvatar} aria-hidden="true">
+          <StoredImage id={other.imageIds[0]} alt="" fallback={<>{initials(other.title)}</>} />
+        </span>
+        <EntryLink doc={doc} entity={other} className={styles.connName} />
+        {withRole && <span className={styles.connRole}>{roleText(c)}</span>}
+        {!link.fieldId && (
+          <button
+            type="button"
+            className={styles.connRemove}
+            aria-label={`Remove ${other.title} (${link.kind})`}
+            onClick={() => {
+              perform('Remove connection', (_ctx, d) => removeLink(d!, link.id))
+              toast(`Removed ${other.title || 'connection'}`, {
+                action: { label: 'Undo', run: () => undo() },
+              })
+            }}
+          >
+            <X size={13} />
+          </button>
+        )}
+      </li>
+    )
+  }
+
   return (
     <Card title={heading} action={<AddRelationship doc={doc} entity={entity} />}>
       {connections.length === 0 ? (
@@ -552,38 +602,8 @@ export function ConnectionsPanel({
             <div key={g.key} className={styles.connGroup}>
               {(shown.length > 1 || isPerson) && <h3 className={styles.connHeading}>{g.label}</h3>}
               <ul className={styles.connRows}>
-                {g.items.map(({ link, other, direction }) => (
-                  <li key={link.id} className={styles.connRow}>
-                    <span className={styles.connAvatar} aria-hidden="true">
-                      <StoredImage
-                        id={other.imageIds[0]}
-                        alt=""
-                        fallback={<>{initials(other.title)}</>}
-                      />
-                    </span>
-                    <EntryLink doc={doc} entity={other} className={styles.connName} />
-                    <span className={styles.connRole}>
-                      {link.fieldId
-                        ? link.kind // a field pointing at them ("Leader", "Part of")
-                        : roleOfOther(link.kind, direction, entity.title, link.directed)}
-                    </span>
-                    {!link.fieldId && (
-                      <button
-                        type="button"
-                        className={styles.connRemove}
-                        aria-label={`Remove ${other.title} (${link.kind})`}
-                        onClick={() => {
-                          perform('Remove connection', (_ctx, d) => removeLink(d!, link.id))
-                          toast(`Removed ${other.title || 'connection'}`, {
-                            action: { label: 'Undo', run: () => undo() },
-                          })
-                        }}
-                      >
-                        <X size={13} />
-                      </button>
-                    )}
-                  </li>
-                ))}
+                {/* One row per entry, always; grouping by reason is the map's job. */}
+                {g.items.map((c) => row(c, true))}
               </ul>
             </div>
           ))}

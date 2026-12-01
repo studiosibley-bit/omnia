@@ -66,6 +66,8 @@ On narrow windows the side column moves under the sheet.
 - A row: small avatar or icon · name (link) · what it is, right-aligned and muted · remove (on
   hover).
 - Grouped with small capital labels (FAMILY, WORK, CHARACTERS, PLACES…).
+- One row per entry, always — even when several share a reason (five rivals are five rows).
+  Grouping by reason belongs to the maps, where same-reason entries share one box.
 - A long list scrolls inside its panel (after about eight rows) instead of stretching the page.
 
 ## 6. Adding things

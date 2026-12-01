@@ -4,6 +4,7 @@
  *  - Threads: each subplot's scenes in order
  *  - Clues: what's planted where, what's paid off, and what's still open
  */
+import { MentionTextarea } from '../mentions/MentionTextarea'
 import { AlertTriangle, ArrowRight, CheckCircle2, Circle, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState, type CSSProperties } from 'react'
 import type { SpaceDoc } from '../../core/doc'
@@ -73,7 +74,7 @@ export function ArcsView({ doc, plan, edit, onOpenScene }: ToolProps) {
             <ol className={styles.arcLine}>
               <li className={styles.arcEnd}>
                 <span className={styles.arcLabel}>Starts as</span>
-                <AutoTextarea
+                <MentionTextarea
                   className={styles.arcText}
                   value={arc.start}
                   aria-label={`${who?.title ?? 'Character'} at the start`}
@@ -90,7 +91,7 @@ export function ArcsView({ doc, plan, edit, onOpenScene }: ToolProps) {
                   >
                     Scene {scene.number} · {plainText(scene.scene.text) || 'Untitled'}
                   </button>
-                  <span>{moment.text || 'A turning point'}</span>
+                  <span>{plainText(moment.text) || 'A turning point'}</span>
                 </li>
               ))}
               {moments.length === 0 && (
@@ -100,7 +101,7 @@ export function ArcsView({ doc, plan, edit, onOpenScene }: ToolProps) {
               )}
               <li className={styles.arcEnd}>
                 <span className={styles.arcLabel}>Ends as</span>
-                <AutoTextarea
+                <MentionTextarea
                   className={styles.arcText}
                   value={arc.end}
                   aria-label={`${who?.title ?? 'Character'} at the end`}
@@ -288,7 +289,7 @@ export function CluesView({ plan, edit }: ToolProps) {
             {info.map(({ clue, state }) => (
               <tr key={clue.id}>
                 <td>
-                  <AutoTextarea
+                  <MentionTextarea
                     singleLine
                     className={styles.clueText}
                     value={clue.text}

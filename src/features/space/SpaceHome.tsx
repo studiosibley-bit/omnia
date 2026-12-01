@@ -145,7 +145,10 @@ export function SpaceHome() {
                     <span className={styles.rowIcon}>
                       <EntityIcon name={t?.icon ?? 'StickyNote'} size={14} />
                     </span>
-                    <span className={styles.rowText}>
+                    <span
+                      className={styles.rowText}
+                      title={`${created ? 'Added' : 'Edited'} ${e.title || 'Untitled'}`}
+                    >
                       {created ? 'Added' : 'Edited'} <strong>{e.title || 'Untitled'}</strong>
                     </span>
                     <span className={styles.rowMeta}>{timeAgo(e.updatedAt)}</span>
@@ -241,7 +244,11 @@ function FocusPanel({ doc, live, base }: { doc: SpaceDoc; live: Entity[]; base: 
               return (
                 <li key={t.id} className={styles.taskRow}>
                   <DoneToggle entity={t} />
-                  <Link to={`${base}/entry/${t.id}`} className={styles.rowText}>
+                  <Link
+                    to={`${base}/entry/${t.id}`}
+                    className={styles.rowText}
+                    title={t.title || undefined}
+                  >
                     {t.title || 'Untitled'}
                   </Link>
                   {day !== null ? (
@@ -340,7 +347,11 @@ function NotesPanel({ doc, live, base }: { doc: SpaceDoc; live: Entity[]; base: 
               <li key={n.id}>
                 <Link to={`${base}/entry/${n.id}`} className={styles.note}>
                   <span className={styles.noteTitle}>{n.title || 'Untitled'}</span>
-                  {preview && <span className={styles.notePreview}>{preview}</span>}
+                  {preview && (
+                    <span className={styles.notePreview} title={preview}>
+                      {preview}
+                    </span>
+                  )}
                 </Link>
               </li>
             )

@@ -5,12 +5,13 @@
  */
 import { Plus, X } from 'lucide-react'
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import type { SpaceDoc } from '../../core/doc'
+import { typesForNew, type SpaceDoc } from '../../core/doc'
+import { createEntity } from '../../core/ops'
+import { useActions } from '../../state/react'
 import { newId } from '../../core/ids'
 import { plainText } from '../../core/mentions'
 import type { ID, PlanNode, SceneStatus, StoryPlan } from '../../core/model/types'
 import { addThread, sceneEntityIds, scenesInOrder, setNodeFields } from '../../core/plans'
-import { AutoTextarea } from '../../ui/AutoTextarea'
 import { Button } from '../../ui/Button'
 import { Menu } from '../../ui/Menu'
 import { Segmented } from '../../ui/Segmented'
@@ -113,7 +114,12 @@ export function SceneDetails({
             <EntryLink doc={doc} entity={pov} />
           </Chip>
         ) : (
-          <Pick doc={doc} label="Whose eyes?" onPick={(povId) => set('Point of view', { povId })} />
+          <Pick
+            doc={doc}
+            label="Whose eyes?"
+            prefer="character"
+            onPick={(povId) => set('Point of view', { povId })}
+          />
         )}
       </Field>
 
@@ -126,6 +132,7 @@ export function SceneDetails({
           <Pick
             doc={doc}
             label="Choose a place"
+            prefer="location"
             onPick={(placeId) => set('Scene place', { placeId })}
           />
         )}
@@ -146,6 +153,7 @@ export function SceneDetails({
           <Pick
             doc={doc}
             label="Add"
+            prefer="character"
             exclude={new Set(scene.cast ?? [])}
             onPick={(id) => set('Add to scene', { cast: [...(scene.cast ?? []), id] })}
           />
@@ -197,17 +205,31 @@ function Pick({
   label,
   onPick,
   exclude = new Set(),
+  prefer,
 }: {
   doc: SpaceDoc
   label: string
   onPick: (id: ID) => void
   exclude?: ReadonlySet<ID>
+  /** The kind offered first for a new name ('character', 'location'). */
+  prefer?: string
 }) {
+  const { perform } = useActions()
+  const preferred = Object.values(doc.entityTypes).find((t) => t.presetKey === prefer)
   return (
     <EntityPicker
       doc={doc}
       exclude={exclude}
       onPick={onPick}
+      // Someone or somewhere new can be made right here, details later.
+      createTypes={typesForNew(doc, preferred?.id)}
+      onCreate={(title, typeId) => {
+        if (!typeId) return
+        const made = perform(`Create ${title}`, (ctx, d) =>
+          createEntity(d!, { typeId, title }, ctx),
+        )
+        if (made) onPick(made.entity.id)
+      }}
       label={label}
       trigger={
         <button type="button" className={styles.addChip}>
@@ -306,7 +328,7 @@ function Clues({ plan, scene, edit }: { plan: StoryPlan; scene: PlanNode; edit: 
       {planted.map((c) => (
         <div key={c.id} className={styles.clueRow}>
           <span className={styles.clueTag}>Planted</span>
-          <AutoTextarea
+          <MentionTextarea
             className={styles.clueText}
             value={c.text}
             aria-label="Clue"
@@ -418,7 +440,7 @@ function ArcMoments({
       {here.map(({ arc, moment }) => (
         <div key={moment.id} className={styles.clueRow}>
           <span className={styles.clueTag}>{name(arc.entityId)}</span>
-          <AutoTextarea
+          <MentionTextarea
             className={styles.clueText}
             value={moment.text}
             aria-label={`${name(arc.entityId)}’s turning point`}

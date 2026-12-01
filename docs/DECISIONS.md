@@ -497,3 +497,91 @@ Source, Topic.
 - **Profiles get a picture gallery**: add many at once; the first is the portrait (banner, map,
   directory); any picture can be made the portrait; click to see it large. Changing the portrait
   in the banner no longer replaces the other pictures.
+
+## D44 — Connections map for research Topics and planning Projects (2026-11-29)
+
+The characters workspace (D43) is now one workspace driven by a _scheme_
+(`src/features/cast/schemes.ts`), so other lists can open on a map too:
+
+- **Research & notes → Topics** opens on a **Connections map**. The directory lists **topics
+  only**; the map shows a topic and everything connected to it (sources, notes, sub-topics).
+- **Planning → Projects** works the same: the directory lists **projects only**, and the map shows
+  a project with the people, ideas and notes connected to it. There's no "everything" list —
+  you go as far as the projects and what's in each one.
+- Clicking something connected (a source, a person) **shows it on the right without re-centring**
+  the map, with "← Back to <project>". Clicking another topic/project re-centres. Full network
+  shows every topic/project plus what's connected to them. **Tasks stay
+  off the map**: a project's details list the tasks attached to it (tick them off, or add one —
+  it's created with that project as its Project). Other tasks live in Tasks as before.
+- **Lines** are stored connections plus fields that point at an entry ("Part of", "Project") and
+  **@mentions** (dashed, can't be edited — clicking one centres on whoever wrote the mention).
+- **Colours by kind of connection**: Part of · Evidence & sources · Cause & order · Work ·
+  Related (people's relationships count here) · Mentions · Other.
+- **Wording**: connections read from each side ("Zebras · part of" on Zoo animals; "Zoo animals ·
+  contains" on Zebras). The connection details keep Description and Notes; History, Status and
+  Strength stay for characters.
+- The usual list (board, tree…) is one click away ("See … as a list"), as with Characters.
+- **Same reason, one box** (map, focus view): everything joined to the centre for the same reason
+  ("helping out") shares one box listing them, with one line labelled with the reason. Each name
+  in the box is clickable on its own; the label shows the centre's details, where they're listed
+  together too (DESIGN-SYSTEM §5).
+- Words with no known other side read as typed from both ends ("helping out"), never "this …".
+- **Sub-topics are named as such.** "Part of" between two of the same kind (topic in topic, place
+  in place) is a hierarchy, whether it was set with the Part of field or added as a connection:
+  rows read "sub-topic" / "parent topic", the map line reads "sub-topic of", cards beside the
+  centre say "Sub-topic" / "Parent topic", and the details show the path ("Zoo Animals ›").
+  Adding a "part of" connection to another topic now fills the Part of field.
+- **Sub-topics have their own "+ Add"** (topic page and map details), like Connections: pick
+  topics to sit inside this one (only topics are offered, never this one or what it sits in), or
+  name a new one; ✕ takes one back out (nothing is deleted). It sets the child's Part of field,
+  replacing what it sat in before. In the map details, sub-topics are listed in their own section
+  and the parent is the path above the name, so neither repeats under Connections.
+- **Lists never bundle** (2026-11-30): Connections panels and the map's details list one row per
+  entry, even when several share a reason. Same-reason grouping is only on the map (one box, one
+  line).
+
+## D45 — Quality audit (2026-11-30)
+
+A full pass over every space, page, view and workflow (no new features). Fixed:
+
+- **@-mention list ignored ↓ / ↑**: the selection reset on every key, so the keyboard always picked
+  the first suggestion.
+- **Mind map, Tab on a new empty card** threw it away (and the next words landed on the centre
+  card); it now indents it under the card above, like an outline.
+- **Mind map toolbar** floated over the selected card and covered its neighbours' words; it's now
+  one bar at the top of the canvas, naming the card it acts on.
+- **Mind map opened with wide cards cut off** at the edge (it fitted before cards were measured).
+- **Pickers offered "Create …" for a name that already exists**, inviting duplicates.
+- **Characters / Topics / Projects workspace**: panes fit the space the page has (the map was
+  squeezed at laptop sizes); mode and filters no longer carry over between spaces; a big network
+  (hundreds of people) lays out once and shows only the labels that can be read.
+- **Layout consistency**: row lists (tree, timeline, notes, checklist) sit on a sheet; the story
+  Overview's premise and synopsis are on one sheet with normal headings; boards fit five columns;
+  the Overview's collections fit one row; shortened text always shows in full on hover.
+- **Lists never bundle by reason** — one row per entry; grouping is the map's job.
+- Names sort naturally (Person 2 before Person 10).
+
+## D46 — New people (or anything) from "@" inside a map card (2026-11-30)
+
+Typing "my friend @Charlie" in a mind-map card offers "Create “Charlie” as Person" (people first;
+Character in a story world) and keeps the card as the sentence, with Charlie linked. Fixed on the
+way: after choosing, the list re-opened on the "@Charlie" just made (in every text box, not only
+maps) — a finished mention is never offered again; the list now sits below the line being typed,
+or above it when there's no room, and allows for map zoom (it used to cover the card); an entry's
+page counts maps that mention it ("On a map").
+
+## D47 — "@" everywhere, with Create (2026-11-30)
+
+- The "@" helper (mention or create any kind of entry) now covers every page inside a space, not
+  only entry, story and map pages — so it also works in the Characters / Topics / Projects
+  workspaces, list pages and the Overview.
+- Every free-text box takes "@": map cards, notes, fields, summaries, scene text, premise, arcs,
+  clues, turning points, relationship description / history / notes, list items.
+- "Add" rows take it too (tasks, quick-add on every list, a project's tasks, board scenes, list
+  items). An entry named with a mention gets a plain name and a connection: "Call @Bob" → the
+  task "Call Bob", connected to Bob.
+- Fixed: clicking an option in the "@" list inside a map card ended the edit (the click reached
+  the card) — nothing was created. Enter always worked; now the mouse does too.
+- **@names on map cards are links** (2026-11-30): one click on "@Dana" opens Dana's page; clicking
+  the rest of the card still selects it, double-click still edits. A deleted entry's name shows
+  struck through and doesn't open.

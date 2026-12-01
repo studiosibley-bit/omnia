@@ -240,3 +240,12 @@ describe('map layout', () => {
     expect([p.get('a')!.x, p.get('a')!.y]).toEqual([300, -40])
   })
 })
+
+describe('entries mentioned on a map', () => {
+  it('count as being on that map, like a card of their own', () => {
+    const s = setup()
+    const dana = s.entry('Dana')
+    s.card({ parentId: s.centre!.id, text: `my friend @[Dana](${dana.id}) is helping` })
+    expect(maps.mapsWithEntity(s.doc(), dana.id).map((m) => m.id)).toEqual([s.map.id])
+  })
+})

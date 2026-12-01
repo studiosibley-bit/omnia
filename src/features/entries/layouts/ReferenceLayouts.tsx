@@ -1,7 +1,8 @@
 import { ExternalLink } from 'lucide-react'
 import { useMemo } from 'react'
 import { entityTypesInOrder, isLive } from '../../../core/doc'
-import { ancestors, fieldByKey, referrersByKey } from '../../../core/fields'
+import { ancestors, childrenOfEntry, fieldByKey } from '../../../core/fields'
+import { AddSubentry, RemoveSubentry, useRemoveSubentry } from '../Subtopics'
 import { connectionsOf, mentionedIn } from '../../../core/graph'
 import type { Entity } from '../../../core/model/types'
 import { plural } from '../../../ui/format'
@@ -86,9 +87,8 @@ export function ReferenceLayout(props: EntryProps) {
 export function HubLayout(props: EntryProps) {
   const { doc, entity } = props
   const chain = ancestors(doc, entity.id)
-  const subtopics = referrersByKey(doc, entity.id, 'partOf').filter(
-    (e) => e.typeId === entity.typeId,
-  )
+  const subtopics = childrenOfEntry(doc, entity.id).filter((e) => e.typeId === entity.typeId)
+  const removeSub = useRemoveSubentry(doc, entity)
   const partOf = fieldByKey(entity, 'partOf')
   const facts = entity.fields.filter((f) => !isSection(f) && f.id !== partOf?.id)
   const sections = entity.fields.filter(isSection)
@@ -140,16 +140,17 @@ export function HubLayout(props: EntryProps) {
           <EntrySide
             props={props}
             extras={
-              <Card title="Sub-topics">
+              <Card title="Sub-topics" action={<AddSubentry doc={doc} entity={entity} />}>
                 {subtopics.length === 0 ? (
                   <p className={styles.muted}>
-                    None yet. Set another topic’s “Part of” to this one.
+                    None yet. Use “Add” to choose topics that sit inside this one.
                   </p>
                 ) : (
-                  <ul className={styles.withinList}>
+                  <ul className={styles.subList}>
                     {subtopics.map((t) => (
                       <li key={t.id}>
                         <EntryLink doc={doc} entity={t} />
+                        <RemoveSubentry title={t.title} onClick={() => removeSub(t)} />
                       </li>
                     ))}
                   </ul>

@@ -30,6 +30,30 @@ export function focusLayout(center: ID, around: readonly ID[], aspect = 0.7): Ma
   return out
 }
 
+/**
+ * Focus layout where neighbours that share a reason share one box (D44): each
+ * slot is one card in the ring — a single neighbour, or a box listing several.
+ * Taller boxes sit further out, so the line to them stays longer than its label.
+ */
+export function bundledFocusLayout(
+  center: ID,
+  slots: ReadonlyArray<{ key: string; size: number }>,
+  aspect = 0.7,
+): Map<string, Point> {
+  const ring = focusLayout(
+    center,
+    slots.map((s) => s.key),
+    aspect,
+  )
+  const out = new Map<string, Point>([[center, { x: 0, y: 0 }]])
+  for (const slot of slots) {
+    const p = ring.get(slot.key)!
+    const k = Math.min(1 + 0.2 * (slot.size - 1), 1.8)
+    out.set(slot.key, { x: Math.round(p.x * k), y: Math.round(p.y * k) })
+  }
+  return out
+}
+
 export function networkLayout(
   ids: readonly ID[],
   edges: ReadonlyArray<[ID, ID]>,
@@ -44,7 +68,10 @@ export function networkLayout(
   })
   if (pinned && pos.has(pinned)) pos.set(pinned, { x: 0, y: 0 })
   const ideal = 230
-  for (let step = 0; step < 220; step++) {
+  // Fewer passes for a big cast (the work grows with the square of its size);
+  // it settles well before 220 either way.
+  const steps = n <= 120 ? 220 : Math.max(80, Math.round((220 * 120) / n))
+  for (let step = 0; step < steps; step++) {
     const force = new Map<ID, Point>(ids.map((id) => [id, { x: 0, y: 0 }]))
     for (let i = 0; i < n; i++) {
       for (let j = i + 1; j < n; j++) {
@@ -76,14 +103,14 @@ export function networkLayout(
       force.get(t)!.x += (dx / d) * pull
       force.get(t)!.y += (dy / d) * pull
     }
-    const temp = 40 * (1 - step / 220) + 2
+    const temp = 40 * (1 - step / steps) + 2
     for (const id of ids) {
       if (id === pinned) continue
       const f = force.get(id)!
-      // A gentle pull to the middle keeps loners on screen.
+      // A pull to the middle keeps loners (nothing connected) close by.
       const p = pos.get(id)!
-      f.x -= p.x * 0.02
-      f.y -= p.y * 0.02
+      f.x -= p.x * 0.1
+      f.y -= p.y * 0.1
       const len = Math.sqrt(f.x * f.x + f.y * f.y) || 1
       p.x += (f.x / len) * Math.min(len, temp)
       p.y += (f.y / len) * Math.min(len, temp)

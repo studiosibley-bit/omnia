@@ -112,5 +112,21 @@ export function entityTypesInOrder(doc: SpaceDoc): EntityType[] {
 export function entitiesOfType(doc: SpaceDoc, typeId: ID): Entity[] {
   return liveEntities(doc)
     .filter((e) => e.typeId === typeId)
-    .sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }))
+    .sort((a, b) =>
+      a.title.localeCompare(b.title, undefined, { sensitivity: 'base', numeric: true }),
+    )
+}
+
+/**
+ * Kinds of entry offered for "Create “name” as …" wherever you link to
+ * something new: the preferred kind first (a field's own kind, a scene's
+ * place), then people, then everything else in sidebar order.
+ */
+export function typesForNew(doc: SpaceDoc, preferred?: ID | null): EntityType[] {
+  const all = entityTypesInOrder(doc)
+  const first = all.filter((t) => t.id === preferred)
+  const people = all.filter(
+    (t) => !first.includes(t) && (t.presetKey === 'person' || t.presetKey === 'character'),
+  )
+  return [...first, ...people, ...all.filter((t) => !first.includes(t) && !people.includes(t))]
 }

@@ -90,3 +90,67 @@ describe('Map page', () => {
     expect(cards()).toHaveLength(1)
   })
 })
+
+describe('@ in a map card', () => {
+  it('clicking “Create …” makes the entry and keeps you typing in the card', async () => {
+    const { s, cards, user } = await setup()
+    const centre = (await screen.findAllByText('Plot')).find((el) =>
+      el.closest('.react-flow__node'),
+    )!
+    fireEvent.click(centre)
+    await user.keyboard('{Tab}')
+    const editor = await screen.findByRole('textbox', { name: 'Card text' })
+    await waitFor(() => expect(editor).toHaveFocus())
+    await user.keyboard('my friend @Charlie')
+    const create = await screen.findByRole('option', { name: /Create “Charlie” as Character/ })
+    await user.click(create)
+    // Made, and the card is still being written.
+    await waitFor(() =>
+      expect(Object.values(s().doc!.entities).some((e) => e.title === 'Charlie')).toBe(true),
+    )
+    expect(screen.getByRole('textbox', { name: 'Card text' })).toHaveFocus()
+    await user.keyboard('is coming{Escape}')
+    const charlie = Object.values(s().doc!.entities).find((e) => e.title === 'Charlie')!
+    await waitFor(() =>
+      expect(
+        cards().some((n) => n.text.includes(`(${charlie.id})`) && n.text.endsWith('is coming')),
+      ).toBe(true),
+    )
+  })
+
+  it('Tab on a new, empty card makes it a branch of the card above', async () => {
+    const { cards, user } = await setup()
+    const centre = (await screen.findAllByText('Plot')).find((el) =>
+      el.closest('.react-flow__node'),
+    )!
+    fireEvent.click(centre)
+    await user.keyboard('{Tab}')
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Card text' })).toHaveFocus())
+    await user.keyboard('Plot line{Enter}')
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Card text' })).toHaveFocus())
+    await user.keyboard('{Tab}')
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Card text' })).toHaveFocus())
+    await user.keyboard('Twist{Escape}')
+    await waitFor(() => expect(cards().map((n) => n.text)).toContain('Twist'))
+    const line = cards().find((n) => n.text === 'Plot line')!
+    expect(cards().find((n) => n.text === 'Twist')!.parentId).toBe(line.id)
+  })
+})
+
+describe('an @name on a card', () => {
+  it('opens its entry with one click, without editing the card', async () => {
+    const { s, map, user } = await setup()
+    const maren = Object.values(s().doc!.entities).find((e) => e.title === 'Maren')!
+    const { addNode } = await import('../../core/maps')
+    const centre = Object.values(s().doc!.mapNodes).find((n) => n.mapId === map.id)!
+    s().perform('Card', (ctx, d) =>
+      addNode(
+        d!,
+        { mapId: map.id, parentId: centre.id, text: `tea with @[Maren](${maren.id})` },
+        ctx,
+      ),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Open Maren' }))
+    expect(await screen.findByRole('textbox', { name: 'Character name' })).toHaveValue('Maren')
+  })
+})

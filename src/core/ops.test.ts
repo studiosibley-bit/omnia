@@ -280,3 +280,21 @@ describe('entry titles', () => {
     expect(doc.entities[entity.id]!.title).toBe('a b')
   })
 })
+
+describe('a new entry named with an @-mention', () => {
+  it('gets a plain name and is connected to whoever was mentioned', () => {
+    let { doc, ctx } = testSpace('planning')
+    const bob = ops.createEntity(doc, { typeId: typeByKey(doc, 'person').id, title: 'Bob' }, ctx)
+    doc = applyPatches(doc, bob.patches)
+    const task = ops.createEntity(
+      doc,
+      { typeId: typeByKey(doc, 'task').id, title: `Call @[Bob](${bob.entity.id}) today` },
+      ctx,
+    )
+    doc = applyPatches(doc, task.patches)
+    expect(doc.entities[task.entity.id]!.title).toBe('Call Bob today')
+    expect(connectionsOf(doc, task.entity.id).map((c) => [c.other.title, c.link.kind])).toEqual([
+      ['Bob', 'involves'],
+    ])
+  })
+})

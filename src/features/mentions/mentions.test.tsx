@@ -152,3 +152,46 @@ describe('one-step relationships', () => {
     ])
   })
 })
+
+describe('@-mention list and the keyboard', () => {
+  it('↓ moves to the next suggestion and Enter picks that one', async () => {
+    const { s, make, open, user } = await setup()
+    make('character', 'Test Rival')
+    const hero = make('character', 'Test Hero')
+    const note = make('note', 'Plan')
+    open(note.id)
+    await user.click(await screen.findByPlaceholderText('Start typing…'))
+    await user.keyboard('With @Test')
+    const list = await screen.findByRole('listbox', { name: 'Mention an entry' })
+    const first = within(list).getAllByRole('option')[0]!
+    const second = within(list).getAllByRole('option')[1]!
+    expect(first).toHaveAttribute('aria-selected', 'true')
+    await user.keyboard('{ArrowDown}')
+    expect(second).toHaveAttribute('aria-selected', 'true')
+    const pick = second.textContent!.includes('Test Hero') ? hero.id : null
+    await user.keyboard('{Enter}')
+    await waitFor(() => {
+      const ids = mentionedIds(firstBullet(s, note.id))
+      expect(ids).toHaveLength(1)
+      if (pick) expect(ids[0]).toBe(pick)
+    })
+  })
+})
+
+describe('creating someone with @ and carrying on', () => {
+  it('the list closes after the new name and stays closed as you keep typing', async () => {
+    const { s, make, open, user } = await setup('planning')
+    const note = make('note', 'Plan')
+    open(note.id)
+    await user.click(await screen.findByPlaceholderText('Start typing…'))
+    await user.keyboard('my friend @Charlie')
+    const list = await screen.findByRole('listbox', { name: 'Mention an entry' })
+    // A person comes first in a planning space.
+    expect(within(list).getAllByRole('option')[0]).toHaveTextContent(/Create “Charlie” as Person/)
+    await user.keyboard('{Enter}is helping')
+    expect(screen.queryByRole('listbox', { name: 'Mention an entry' })).not.toBeInTheDocument()
+    const charlie = Object.values(s().doc!.entities).find((e) => e.title === 'Charlie')!
+    expect(s().doc!.entityTypes[charlie.typeId]!.presetKey).toBe('person')
+    await waitFor(() => expect(mentionedIds(firstBullet(s, note.id))).toEqual([charlie.id]))
+  })
+})

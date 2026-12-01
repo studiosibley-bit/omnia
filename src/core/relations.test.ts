@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { isMutualKind, relationCategory, relationGroup, roleOfOther, roleToLink } from './relations'
+import {
+  isMutualKind,
+  RELATION_SUGGESTIONS,
+  relationCategory,
+  relationGroup,
+  roleOfOther,
+  roleToLink,
+} from './relations'
 
 describe('relationship words', () => {
   it('say what the other person is, from either side', () => {
@@ -56,5 +63,15 @@ describe('relationship categories (map colours)', () => {
     expect(relationCategory('mentor of')).toBe('mentorship')
     expect(relationCategory('member of')).toBe('professional')
     expect(relationCategory('lives at')).toBe('other')
+  })
+})
+
+describe('connection suggestions per space kind', () => {
+  it('offers idea words in research and planning, not story ones', () => {
+    expect(RELATION_SUGGESTIONS.research).toContain('example of')
+    expect(RELATION_SUGGESTIONS.research).not.toContain('rival')
+    expect(RELATION_SUGGESTIONS.planning).toContain('depends on')
+    expect(RELATION_SUGGESTIONS.planning).not.toContain('mentor of')
+    expect(isMutualKind('see also')).toBe(true)
   })
 })
