@@ -28,6 +28,7 @@ import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
 import { Panel } from '../../ui/Panel'
 import { toast } from '../../ui/toast'
+import { SongsPanel } from '../songs/Songs'
 import { PictureGrid } from '../entries/Gallery'
 import { Block, EntryLink } from '../entries/parts'
 import { MentionTextarea } from '../mentions/MentionTextarea'
@@ -159,6 +160,11 @@ export function ElementWorkspace({
           ) : (
             <WhoAndWhere doc={doc} node={node} />
           )}
+          <SongsPanel
+            songs={node.songs ?? []}
+            empty={`Songs for this ${kindName.toLowerCase()} — the mood, a character’s theme…`}
+            onChange={(label, songs) => set(label, { songs })}
+          />
         </aside>
       </div>
     </div>

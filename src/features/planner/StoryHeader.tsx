@@ -68,7 +68,7 @@ export function StoryHeader({
     )
 
   return (
-    <header className={styles.head}>
+    <header className={styles.head} data-story-head="">
       <ImageSlot
         className={styles.cover}
         spaceId={doc.space.id}

@@ -31,6 +31,7 @@ import { saveFile, today } from '../../ui/download'
 import { Panel } from '../../ui/Panel'
 import { Segmented } from '../../ui/Segmented'
 import { toast } from '../../ui/toast'
+import { EncouragementSettings } from './EncouragementSettings'
 import styles from './SettingsPage.module.css'
 
 function storage(): Storage | undefined {
@@ -284,6 +285,8 @@ export function SettingsPage() {
           )}
         </div>
       </Panel>
+
+      <EncouragementSettings />
 
       <Panel title="Your data">
         <div className={styles.row}>

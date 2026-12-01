@@ -21,7 +21,11 @@ import {
   TitleEditor,
   type EntryProps,
 } from './parts'
+import { SongsPanel } from '../songs/Songs'
 import styles from './frame.module.css'
+
+/** Kinds of entry that get a playlist panel (D59): people and places. */
+const SONG_TYPES = new Set(['character', 'person', 'location'])
 
 export function EntryBanner({
   props,
@@ -157,6 +161,7 @@ export function EntrySide({
   extras?: ReactNode
 }) {
   const { doc, entity, type, mentions } = props
+  const { perform } = useActions()
   return (
     <>
       <ConnectionsPanel
@@ -167,6 +172,14 @@ export function EntrySide({
         empty={connectionsEmpty}
       />
       {extras}
+      {(SONG_TYPES.has(type?.presetKey ?? '') || (entity.songs?.length ?? 0) > 0) && (
+        <SongsPanel
+          songs={entity.songs ?? []}
+          onChange={(label, songs) =>
+            perform(label, (ctx, d) => updateEntity(d!, entity.id, { songs }, ctx))
+          }
+        />
+      )}
       <MentionsPanel doc={doc} mentions={mentions} />
       <AboutCard doc={doc} entity={entity} type={type} />
     </>

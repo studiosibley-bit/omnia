@@ -51,6 +51,7 @@ import {
   saveThemePreference,
 } from './theme'
 import { SprintButton } from '../features/sprint/Sprint'
+import { IdeaCapture } from '../features/capture/IdeaCapture'
 import { THEME_EVENT } from '../features/settings/SettingsPage'
 import styles from './AppShell.module.css'
 
@@ -118,6 +119,7 @@ export function AppShell() {
         <header className={styles.topbar}>
           <SearchButton />
           <div className={styles.topActions}>
+            <IdeaCapture />
             <SprintButton />
             <BackupNudge />
             <SaveIndicator />

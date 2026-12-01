@@ -185,7 +185,12 @@ export function createProject(
 export function updateProject(
   doc: SpaceDoc,
   id: ID,
-  changes: Partial<Pick<Project, 'title' | 'kind' | 'description' | 'planId' | 'coverImageId'>>,
+  changes: Partial<
+    Pick<
+      Project,
+      'title' | 'kind' | 'description' | 'planId' | 'coverImageId' | 'songs' | 'moodboard'
+    >
+  >,
   ctx: OpContext,
 ): Patch[] {
   const before = must(doc.projects[id], 'Story')
@@ -453,7 +458,18 @@ export function updateEntity(
   doc: SpaceDoc,
   id: ID,
   changes: Partial<
-    Pick<Entity, 'title' | 'summary' | 'tags' | 'containerId' | 'imageIds' | 'typeId'>
+    Pick<
+      Entity,
+      | 'title'
+      | 'summary'
+      | 'tags'
+      | 'containerId'
+      | 'imageIds'
+      | 'typeId'
+      | 'songs'
+      | 'mapImageId'
+      | 'pins'
+    >
   >,
   ctx: OpContext,
 ): Patch[] {

@@ -39,7 +39,7 @@ export function StructureMenu({
         align="end"
         trigger={
           trigger ?? (
-            <Button variant="ghost" size="sm" aria-label="Structure">
+            <Button variant="ghost" size="sm" aria-label="Structure" title="Structure">
               <Rows3 size={14} aria-hidden="true" /> Structure
             </Button>
           )

@@ -61,8 +61,14 @@ interface SpaceFile {
 export function referencedImageIds(doc: SpaceDoc): ID[] {
   const ids = new Set<ID>()
   if (doc.space.coverImageId) ids.add(doc.space.coverImageId)
-  for (const p of Object.values(doc.projects)) if (p.coverImageId) ids.add(p.coverImageId)
-  for (const e of Object.values(doc.entities)) for (const id of e.imageIds) ids.add(id)
+  for (const p of Object.values(doc.projects)) {
+    if (p.coverImageId) ids.add(p.coverImageId)
+    for (const m of p.moodboard ?? []) if (m.imageId) ids.add(m.imageId)
+  }
+  for (const e of Object.values(doc.entities)) {
+    for (const id of e.imageIds) ids.add(id)
+    if (e.mapImageId) ids.add(e.mapImageId)
+  }
   // Pictures on parts of story plans (D50).
   const walk = (nodes: PlanNode[]) =>
     nodes.forEach((n) => {
@@ -299,6 +305,14 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
       spaceId,
       ...(p.planId ? { planId: ref(p.planId) } : {}),
       ...(p.coverImageId ? { coverImageId: ref(p.coverImageId) } : {}),
+      ...(p.moodboard
+        ? {
+            moodboard: p.moodboard.map((m) => ({
+              ...m,
+              ...(m.imageId ? { imageId: ref(m.imageId) } : {}),
+            })),
+          }
+        : {}),
     })),
     entityTypes: data.entityTypes.map((t) => ({ ...t, id: ref(t.id), spaceId })),
     entities: data.entities.map((e) => ({
@@ -310,6 +324,15 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
       summary: text(e.summary ?? ''),
       imageIds: (e.imageIds ?? []).map(ref),
       fields: e.fields.map((f) => ({ ...f, value: value(f.value) })),
+      ...(e.mapImageId ? { mapImageId: ref(e.mapImageId) } : {}),
+      ...(e.pins
+        ? {
+            pins: e.pins.map((p) => ({
+              ...p,
+              ...(p.entityId ? { entityId: ref(p.entityId) } : {}),
+            })),
+          }
+        : {}),
     })),
     links: data.links.map((l) => ({
       ...l,

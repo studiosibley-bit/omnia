@@ -836,4 +836,35 @@ Settings also has **Back up everything**. (`app/palette.ts`, `features/settings/
   previews, note previews — an @mention now reads "Nell Harrow", not "@Nell Harrow". Editors
   still show the @ chip. (`readText` in `core/mentions.ts`.)
 - **The story's tabs stay at the top** while you scroll a long view (outline, board, manuscript);
-  sticky side panels (scene details, the manuscript's contents) sit just under them.
+  sticky side panels (scene details, the manuscript's contents) sit just under them. Once the
+  story's header has scrolled away, the story's name shows at the start of that row (click it
+  to go back to the top), and Structure / Versions shrink to icons so the row stays one line.
+- **Every collection page says "New …"**: the Characters (and Topics, Projects) map page's
+  button now reads "New character" like Locations, Groups, Lore, Events and Notes.
+
+## D59 — Ideas from writers: capture, encouragements, playlists, mood boards, maps with pins (2026-12-01)
+
+From the user's mom's writing group. Already there: word counts and goals, character profiles
+and pictures, scene and chapter summaries, timelines (the story's, and Events), past events,
+sources with links (research spaces, or add the type), and families on the relationship map.
+New:
+- **Quick idea capture** — "Idea" in the top bar (inside a space): jot something from any page;
+  it's saved as a note (first line = title, the rest = bullets; @mentions work), kept with the
+  story you're in if you like. ⌘/Ctrl+Enter saves. (`core/capture.ts`)
+- **Encouragements** — a short line at the top of each story's Overview tab only (a new one each
+  day, ↻ for another; at the user's request not on the space overview or after sprints). Built-in writing encouragements, optional Bible verses
+  (KJV, public domain; off until chosen), and your own favourites — all in Settings, kept on this
+  computer. (`core/encouragement.ts`)
+- **Playlists** — songs (title, artist, a link to listen, why it fits) on characters, people,
+  places (and any entry that has some), on each scene or part's workspace, and on the story; the
+  story's playlist also gathers its scenes' and its people's and places' songs. Links open in the
+  browser; nothing is fetched or played in the app. (`Entity.songs`, `Project.songs`,
+  `PlanNode.songs`)
+- **Mood board** — a story tab: pictures (or drop them on the board), colours and lines of words,
+  with captions, move earlier/later, remove with undo, and a large view. Kept with the story
+  (`Project.moodboard`), its pictures included in exports.
+- **Maps with pins** — on any place's page: add a map picture (historical or drawn) and pin
+  places, events, people, or plain labels; places inside it that aren't pinned are offered first;
+  drag to move, click to open or take off. (`Entity.mapImageId`, `Entity.pins`, carried through
+  export and import.)
+- Idea and Sprint now only show inside a space (a running sprint stays visible).

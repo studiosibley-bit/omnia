@@ -5,6 +5,7 @@ import { createLinkedEntity } from '../../../core/ops'
 import { useActions } from '../../../state/react'
 import { EntryBanner, EntryFrame, EntrySide } from '../frame'
 import { Card, EntryLink, FieldList, isSection, ScenesCard, type EntryProps } from '../parts'
+import { PinMap } from '../PinMap'
 import styles from './layouts.module.css'
 
 /**
@@ -100,6 +101,7 @@ export function PlaceLayout(props: EntryProps) {
           />
         }
       >
+        <PinMap doc={doc} entity={entity} />
         <FieldList
           doc={doc}
           entity={entity}

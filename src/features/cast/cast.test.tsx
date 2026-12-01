@@ -82,7 +82,7 @@ describe('Characters workspace', () => {
     const { s, user } = await setup()
     const dir = await screen.findByRole('region', { name: 'Characters' })
     await user.click(within(dir).getByRole('tab', { name: /Supporting/ }))
-    await user.click(within(dir).getByRole('button', { name: /Add/ }))
+    await user.click(within(dir).getByRole('button', { name: /New character/ }))
     await user.keyboard('Cassian{Enter}')
     const cassian = Object.values(s().doc!.entities).find((e) => e.title === 'Cassian')!
     expect(categoryOf(cassian)).toBe('Supporting')

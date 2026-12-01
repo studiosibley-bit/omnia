@@ -70,6 +70,21 @@ export interface Project extends Meta {
   planId?: ID | null
   /** The story's cover picture, beside its title (D52). */
   coverImageId?: ID | null
+  /** The story's playlist (D59). */
+  songs?: Song[]
+  /** The story's mood board (D59): pictures, colours and words. */
+  moodboard?: MoodItem[]
+}
+
+/** One thing pinned to a mood board (D59). */
+export interface MoodItem {
+  id: ID
+  kind: 'image' | 'color' | 'words'
+  imageId?: ID
+  /** #rrggbb, for a colour. */
+  color?: string
+  /** The words (for "words"), or a caption under a picture or colour. */
+  text?: string
 }
 
 /* ------------------------------------------------------------------ */
@@ -231,6 +246,33 @@ export interface Entity extends Meta {
   fields: Field[]
   tags: string[]
   imageIds: ID[]
+  /** Songs that fit this entry — its playlist (D59). */
+  songs?: Song[]
+  /** A map picture of this place, with pins on it (D59). */
+  mapImageId?: ID | null
+  pins?: MapPin[]
+}
+
+/** A pin on a place's map (D59): where (0–1 across and down) and what. */
+export interface MapPin {
+  id: ID
+  x: number
+  y: number
+  /** The entry it marks — a place, an event, a person… */
+  entityId?: ID
+  /** Or just a label. */
+  label?: string
+}
+
+/** A song on a playlist (D59): a title, and a link to hear it if you have one. */
+export interface Song {
+  id: ID
+  title: string
+  artist?: string
+  /** YouTube, Spotify, Apple Music… any link. */
+  url?: string
+  /** Why it fits. */
+  note?: string
 }
 
 /* ------------------------------------------------------------------ */
@@ -349,6 +391,8 @@ export interface PlanNode extends OutlineNode {
   when?: string
   /** A key event in the story (marked ◆ on the map and timeline). */
   keyEvent?: boolean
+  /** Songs for this part (D59). */
+  songs?: Song[]
   /** The scene's prose — the manuscript is every scene's draft, read in order (D52). */
   draft?: string
   /** When the draft was last written to (ms) — a long gap starts a new session (D55). */

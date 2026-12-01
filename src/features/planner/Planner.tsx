@@ -7,7 +7,7 @@
  * tries alternatives without touching the original.
  */
 import { Check, Copy, GitBranch, LayoutDashboard, Pencil, Trash2 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
 import type { ID, Project, StoryPlan } from '../../core/model/types'
@@ -31,6 +31,7 @@ import { PlanBoard } from './PlanBoard'
 import { PlanOutline } from './PlanOutline'
 import { StoryboardView } from './PlanViews'
 import { ManuscriptView } from './ManuscriptView'
+import { MoodBoard } from './MoodBoard'
 import { StoryMapView } from './StoryMapView'
 import { PlanTimeline, type TimelineOrder } from './PlanTimeline'
 import { CluesView } from './PlanTools'
@@ -52,6 +53,7 @@ const VIEWS = [
   ['threads', 'Subplots'],
   ['board', 'Scenes'],
   ['storyboard', 'Storyboard'],
+  ['mood', 'Mood Board'],
   ['manuscript', 'Manuscript'],
 ] as const
 type View = (typeof VIEWS)[number][0]
@@ -69,6 +71,17 @@ export function Planner({
   overview: ReactNode
 }) {
   const [params, setParams] = useSearchParams()
+  // Once the story's header scrolls away, its name shows in the pinned tab row (D58).
+  const [headerGone, setHeaderGone] = useState(false)
+  useEffect(() => {
+    const head = document.querySelector('[data-story-head]')
+    if (!head || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => setHeaderGone(!e!.isIntersecting), {
+      rootMargin: '-56px 0px 0px 0px',
+    })
+    io.observe(head)
+    return () => io.disconnect()
+  }, [])
   const edit = usePlanEdit(plan.id)
   const asked = params.get('view') === 'clues' ? 'threads' : params.get('view')
   const view: View = VIEWS.some(([v]) => v === asked) ? (asked as View) : 'overview'
@@ -106,7 +119,17 @@ export function Planner({
 
   return (
     <section className={styles.planner} aria-label="Story plan">
-      <div className={styles.bar}>
+      <div className={styles.bar} data-compact={headerGone || undefined}>
+        {headerGone && (
+          <button
+            type="button"
+            className={styles.barTitle}
+            title={`${story.title} — back to the top`}
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          >
+            {story.title || 'Untitled story'}
+          </button>
+        )}
         <div role="tablist" aria-label="Plan views" className={styles.tabs}>
           {VIEWS.map(([v, label]) => (
             <button
@@ -214,6 +237,7 @@ export function Planner({
               onSelect={select}
             />
           )}
+          {!element && view === 'mood' && <MoodBoard doc={doc} story={story} />}
           {!element && view === 'manuscript' && (
             <ManuscriptView
               doc={doc}
@@ -239,6 +263,7 @@ export function Planner({
             <StoryDashboard
               doc={doc}
               plan={plan}
+              storyId={story.id}
               storyTitle={story.title}
               edit={edit}
               onView={(v) => update({ view: v, el: null })}
@@ -290,7 +315,12 @@ function VersionMenu({ doc, story, plan }: { doc: SpaceDoc; story: Project; plan
       <Menu
         align="end"
         trigger={
-          <Button variant="ghost" size="sm" aria-label={`Version: ${plan.title}`}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Version: ${plan.title}`}
+            title={`Version: ${plan.title}`}
+          >
             <GitBranch size={14} aria-hidden="true" />
             {versions.length > 1 ? plan.title : 'Versions'}
           </Button>

@@ -7,6 +7,7 @@
  */
 import { Pause, Play, Plus, Square, Timer } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMatch } from 'react-router'
 import { create } from 'zustand'
 import { spaceWords, wordsPerHour, type SprintResult } from '../../core/manuscript'
 import { useActions, useWorkspace } from '../../state/react'
@@ -76,6 +77,7 @@ export function SprintButton() {
   const doc = useWorkspace((s) => s.doc)
   const { getSetting, setSetting } = useActions()
   const { running, words, finished, set } = useSprint()
+  const inSpace = useMatch('/space/:spaceId/*')
   const [open, setOpen] = useState(false)
   const [minutes, setMinutes] = useState(25)
   const [goal, setGoal] = useState('')
@@ -152,7 +154,7 @@ export function SprintButton() {
     finishRef.current = finish
   })
 
-  if (!doc && !running) return null
+  if (!running && (!doc || !inSpace)) return null
 
   const left = running ? (running.pausedLeft ?? running.endsAt - now) : 0
   const pct = running ? 100 - (left / (running.minutes * 60_000)) * 100 : 0
@@ -325,7 +327,7 @@ export function SprintButton() {
                   : `${finished.goal - finished.words} short of your goal of ${finished.goal} — every word counts.`}
               </p>
             ) : null}
-          </div>
+              </div>
         )}
       </Dialog>
     </>

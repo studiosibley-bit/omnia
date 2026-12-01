@@ -45,7 +45,7 @@ import { fieldByKey } from '../../core/fields'
 import { newId } from '../../core/ids'
 import { readText } from '../../core/mentions'
 import type { Entity, ID, PlanNode, SceneStatus, StoryPlan } from '../../core/model/types'
-import { createEntity } from '../../core/ops'
+import { createEntity, updateProject } from '../../core/ops'
 import {
   appendScene,
   arcJourney,
@@ -73,6 +73,9 @@ import { initials } from '../entries/display'
 import { EntryLink } from '../entries/parts'
 import { NewMapDialog } from '../maps/NewMapDialog'
 import { MentionTextarea } from '../mentions/MentionTextarea'
+import { EncouragementCard } from '../encourage/Encouragement'
+import { SongRows, SongsPanel } from '../songs/Songs'
+import songStyles from '../songs/Songs.module.css'
 import { HubSceneDetails } from './HubSceneDetails'
 import { TimelineStrip } from './HubTimeline'
 import { ORDER_OPTIONS, type TimelineOrder } from './PlanTimeline'
@@ -88,6 +91,7 @@ const PLACES = new Set(['location'])
 export function StoryDashboard({
   doc,
   plan,
+  storyId,
   storyTitle,
   edit,
   onView,
@@ -100,6 +104,7 @@ export function StoryDashboard({
 }: {
   doc: SpaceDoc
   plan: StoryPlan
+  storyId: ID
   storyTitle: string
   edit: PlanEdit
   /** Jump to another view of the plan ("map", "threads"…). */
@@ -130,6 +135,7 @@ export function StoryDashboard({
 
   return (
     <div className={hub.page}>
+      <EncouragementCard />
       <div className={hub.hub}>
         <HubPanel
           area="outline"
@@ -291,6 +297,7 @@ export function StoryDashboard({
       </div>
 
       <StoryWords plan={plan} edit={edit} />
+      <StoryPlaylist doc={doc} plan={plan} storyId={storyId} />
       <CastAndPlaces doc={doc} plan={plan} />
       {after}
     </div>
@@ -1037,6 +1044,42 @@ function QuickActions({
 /* ------------------------------------------------------------------ */
 /* Below the hub: the story's words, and who & where it involves       */
 /* ------------------------------------------------------------------ */
+
+/**
+ * The story's playlist (D59): its own songs, and below them the songs on its
+ * scenes and on the people and places in it — one place to hear the story.
+ */
+function StoryPlaylist({ doc, plan, storyId }: { doc: SpaceDoc; plan: StoryPlan; storyId: ID }) {
+  const { perform } = useActions()
+  const story = doc.projects[storyId]
+  if (!story) return null
+  const fromScenes = scenesInOrder(plan.outline).flatMap((r) =>
+    (r.scene.songs ?? []).map((song) => ({ song, from: `Scene ${r.number}` })),
+  )
+  const fromEntries = storyStats(plan)
+    .entries.map((c) => doc.entities[c.id])
+    .filter((e): e is Entity => !!e && !e.deletedAt)
+    .flatMap((e) => (e.songs ?? []).map((song) => ({ song, from: e.title || 'Untitled' })))
+  const gathered = [...fromScenes, ...fromEntries]
+  const where = new Map(gathered.map((g) => [g.song.id, g.from]))
+  return (
+    <SongsPanel
+      title="Story playlist"
+      songs={story.songs ?? []}
+      empty="Songs that sound like this story. Songs on its scenes, characters and places show here too."
+      onChange={(label, songs) =>
+        perform(label, (ctx, d) => updateProject(d!, storyId, { songs }, ctx))
+      }
+    >
+      {gathered.length > 0 && (
+        <div className={songStyles.gathered}>
+          <h3 className={songStyles.gatheredHead}>From its scenes, people and places</h3>
+          <SongRows songs={gathered.map((g) => g.song)} from={(s) => where.get(s.id)} />
+        </div>
+      )}
+    </SongsPanel>
+  )
+}
 
 function StoryWords({ plan, edit }: { plan: StoryPlan; edit: PlanEdit }) {
   return (

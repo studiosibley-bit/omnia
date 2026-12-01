@@ -350,7 +350,7 @@ function Directory({
           {type.pluralName} <span className={styles.count}>{characters.length}</span>
         </h2>
         <Button size="sm" variant="primary" onClick={() => setAdding(true)}>
-          <Plus size={14} aria-hidden="true" /> Add
+          <Plus size={14} aria-hidden="true" /> New {addType.name.toLowerCase()}
         </Button>
       </header>
       {tabs.length > 0 && (
@@ -465,8 +465,8 @@ function Directory({
           <li className={styles.muted}>
             {characters.length === 0
               ? cast
-                ? 'No one yet — “Add” to create someone with just a name.'
-                : `No ${type.pluralName.toLowerCase()} yet — “Add” to create one with just a name.`
+                ? `No one yet — “New ${addType.name.toLowerCase()}” creates someone with just a name.`
+                : `No ${type.pluralName.toLowerCase()} yet — “New ${addType.name.toLowerCase()}” creates one with just a name.`
               : cast
                 ? 'No one matches.'
                 : 'Nothing matches.'}

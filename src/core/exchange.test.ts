@@ -254,3 +254,59 @@ describe('backupDue', () => {
     ).toBe(false)
   })
 })
+
+describe('writers’ extras travel with the space (D59)', () => {
+  it('keeps songs, mood boards, map pictures and pins — re-pointed at the copies', () => {
+    let { doc, ctx } = testSpace()
+    const apply = (p: ReturnType<typeof ops.updateEntity>) => (doc = applyPatches(doc, p))
+    const make = (key: string, title: string) => {
+      const r = ops.createEntity(doc, { typeId: typeByKey(doc, key).id, title }, ctx)
+      doc = applyPatches(doc, r.patches)
+      return r.entity
+    }
+    const town = make('location', 'Saltmere')
+    const inn = make('location', 'The Inn')
+    apply(
+      ops.updateEntity(
+        doc,
+        town.id,
+        {
+          mapImageId: 'map1',
+          pins: [
+            { id: 'p1', x: 0.2, y: 0.4, entityId: inn.id },
+            { id: 'p2', x: 0.5, y: 0.5, label: 'Bridge' },
+          ],
+          songs: [{ id: 's1', title: 'Harbour', url: 'https://youtu.be/x' }],
+        },
+        ctx,
+      ),
+    )
+    const story = ops.createProject(doc, { title: 'Book', kind: 'novel' }, ctx)
+    doc = applyPatches(doc, story.patches)
+    doc = applyPatches(
+      doc,
+      ops.updateProject(
+        doc,
+        story.project.id,
+        {
+          moodboard: [
+            { id: 'm1', kind: 'image', imageId: 'mood1', text: 'fog' },
+            { id: 'm2', kind: 'color', color: '#336699' },
+          ],
+        },
+        ctx,
+      ),
+    )
+    expect(referencedImageIds(doc)).toEqual(expect.arrayContaining(['map1', 'mood1']))
+    const [copy] = importFile(exportSpace(doc, []), sequentialIds('new'))
+    const newTown = copy!.entities.find((e) => e.title === 'Saltmere')!
+    const newInn = copy!.entities.find((e) => e.title === 'The Inn')!
+    expect(newTown.mapImageId).toBe('map1') // pictures keep their id unless the file holds them
+    expect(newTown.pins![0]!.entityId).toBe(newInn.id)
+    expect(newTown.pins![1]!.label).toBe('Bridge')
+    expect(newTown.songs![0]!.title).toBe('Harbour')
+    const newStory = copy!.projects.find((p) => p.title === 'Book')!
+    expect(newStory.moodboard![0]!.imageId).toBe('mood1')
+    expect(newStory.moodboard![1]!.color).toBe('#336699')
+  })
+})
