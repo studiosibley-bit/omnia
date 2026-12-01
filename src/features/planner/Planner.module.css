@@ -1490,7 +1490,8 @@ li:hover > .openElement,
   align-items: stretch;
   gap: var(--space-3);
   overflow-x: auto;
-  padding-bottom: var(--space-2);
+  /* Room for a selected card's ring at the scroll edges. */
+  padding: 4px 4px var(--space-2);
 }
 
 .tlGroup {
