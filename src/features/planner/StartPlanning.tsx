@@ -1,5 +1,6 @@
 import { ArrowRight, Check, X } from 'lucide-react'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import type { ID, SavedFramework, StructureKey } from '../../core/model/types'
 import { removeFramework, startPlan } from '../../core/plans'
 import { STRUCTURES, type Structure } from '../../core/structures'
@@ -12,6 +13,7 @@ import styles from './Planner.module.css'
 export function StartPlanning({ projectId }: { projectId: ID }) {
   const [choice, setChoice] = useState<StructureKey>('three-act')
   const { perform, undo } = useActions()
+  const [, setParams] = useSearchParams()
   const doc = useWorkspace((s) => s.doc)!
   // Built-ins, then this space's own templates (saved from other stories), then Blank.
   const builtins = STRUCTURES.filter((s) => s.key !== 'blank')
@@ -77,7 +79,12 @@ export function StartPlanning({ projectId }: { projectId: ID }) {
       </fieldset>
       <Button
         variant="primary"
-        onClick={() => perform('Start planning', (ctx, d) => startPlan(d!, projectId, choice, ctx))}
+        onClick={() => {
+          const r = perform('Start planning', (ctx, d) => startPlan(d!, projectId, choice, ctx))
+          // Straight to the outline to fill in; the overview is home after that.
+          if (r)
+            setParams((p) => ({ ...Object.fromEntries(p), view: 'outline' }), { replace: true })
+        }}
       >
         Start planning <ArrowRight size={15} aria-hidden="true" />
       </Button>

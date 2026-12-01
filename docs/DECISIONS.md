@@ -603,3 +603,18 @@ mind map (phase 6).
 - **Templates**: added Five acts and Seven-point. **Structure → Save as a template** keeps the
   story's units with titles and hints (no scenes) on the space; it's offered ("Yours") when any
   story there starts planning, and can be removed from that picker.
+
+## D49 — Story planner, phase 2: the story dashboard (2026-11-30)
+
+**Overview** is now the first tab and the story's home (starting a plan still lands in the
+Outline). It holds:
+- **The story** (one sheet): Premise, **Main conflict** (new), Synopsis — all with "@".
+- **At a glance**: **Genre** and **Themes** (new; themes are chips). Stored on the plan, so a
+  variation can try a different theme.
+- **Progress**: scenes done / drafted / still ideas as a bar, and how many of each unit
+  ("3 acts · 8 beats · 2 scenes").
+- **Cast** and **Places** (and "Also in the story"): worked out from the scenes — point of view,
+  who's in it, where it's set, @mentions — with scene counts and POV counts. Nothing typed twice.
+- **Subplots & clues**: each subplot with its scene count, and how many clues are still open
+  (both jump to their tab).
+- The story's other panels (what belongs to it, the shared world) follow below.

@@ -391,6 +391,11 @@ export interface StoryPlan extends Meta {
   arcs: PlanArc[]
   /** Renamed built-in units and the story's own units (D48). */
   units?: PlanUnit[]
+  /** The story dashboard (D49). All optional — fill in what helps. */
+  genre?: string
+  themes?: string[]
+  /** The main conflict: who wants what, and what stands in the way. */
+  conflict?: string
 }
 
 /* ------------------------------------------------------------------ */

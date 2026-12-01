@@ -22,6 +22,7 @@ import type {
   PlanUnit,
   Project,
   SavedFramework,
+  SceneStatus,
   StoryPlan,
   StructureKey,
 } from './model/types'
@@ -344,7 +345,17 @@ export function startPlan(
 export type PlanChanges = Partial<
   Pick<
     StoryPlan,
-    'title' | 'premise' | 'synopsis' | 'outline' | 'threads' | 'clues' | 'arcs' | 'units'
+    | 'title'
+    | 'premise'
+    | 'synopsis'
+    | 'outline'
+    | 'threads'
+    | 'clues'
+    | 'arcs'
+    | 'units'
+    | 'genre'
+    | 'themes'
+    | 'conflict'
   >
 >
 
@@ -627,4 +638,50 @@ export function setUnits(units: PlanUnit[]): PlanChanges {
     .map((u) => ({ key: u.key, label: u.label.trim() }))
     .filter((u) => u.label && !BUILTIN_UNITS.some((b) => b.key === u.key && b.label === u.label))
   return { units: clean }
+}
+
+/* ------------------------------------------------------------------ */
+/* The story at a glance (D49)                                         */
+/* ------------------------------------------------------------------ */
+
+export interface StoryStats {
+  scenes: number
+  byStatus: Record<SceneStatus, number>
+  /** How many of each unit ("3 acts · 8 beats"), in the plan's unit order. */
+  units: Array<{ key: PlanKind; label: string; count: number }>
+  /** Everyone and everything the scenes involve, most-used first. */
+  entries: Array<{ id: ID; scenes: number; pov: number; place: number }>
+}
+
+/** Worked out from the scenes themselves — nothing is entered twice. */
+export function storyStats(plan: StoryPlan): StoryStats {
+  const refs = scenesInOrder(plan.outline)
+  const byStatus: Record<SceneStatus, number> = { idea: 0, drafted: 0, done: 0 }
+  const counts = new Map<ID, { id: ID; scenes: number; pov: number; place: number }>()
+  for (const { scene } of refs) {
+    byStatus[scene.status ?? 'idea']++
+    for (const id of sceneEntityIds(scene)) {
+      const c = counts.get(id) ?? { id, scenes: 0, pov: 0, place: 0 }
+      c.scenes++
+      if (scene.povId === id) c.pov++
+      if (scene.placeId === id) c.place++
+      counts.set(id, c)
+    }
+  }
+  const unitCount = new Map<PlanKind, number>()
+  const walk = (nodes: PlanNode[]) =>
+    nodes.forEach((n) => {
+      if (!isLeafKind(n.kind))
+        unitCount.set(n.kind ?? 'act', (unitCount.get(n.kind ?? 'act') ?? 0) + 1)
+      walk(n.children)
+    })
+  walk(plan.outline.nodes)
+  return {
+    scenes: refs.length,
+    byStatus,
+    units: unitsOf(plan)
+      .filter((u) => unitCount.get(u.key))
+      .map((u) => ({ key: u.key, label: u.label, count: unitCount.get(u.key)! })),
+    entries: [...counts.values()].sort((a, b) => b.scenes - a.scenes || b.pov - a.pov),
+  }
 }

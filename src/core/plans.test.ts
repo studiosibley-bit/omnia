@@ -327,3 +327,33 @@ describe('templates saved from a plan', () => {
     )
   })
 })
+
+describe('the story at a glance', () => {
+  it('counts scenes by progress, units, and who/where the scenes involve', () => {
+    const s = setup('three-act')
+    const maren = s.entry('Maren')
+    const light = s.entry('The Light', 'location')
+    const [act1] = s.plan().outline.nodes
+    const beat = act1!.children[0]!
+    let o = plans.appendScene(
+      s.plan().outline,
+      beat.id,
+      line('s1', 'Dawn', { kind: 'scene', povId: maren.id, placeId: light.id, status: 'done' }),
+    )
+    o = plans.appendScene(
+      o,
+      beat.id,
+      line('s2', `Night with ${mentionToken(maren.id, 'Maren')}`, { kind: 'scene' }),
+    )
+    s.edit({ outline: o })
+    const st = plans.storyStats(s.plan())
+    expect(st.scenes).toBe(2)
+    expect(st.byStatus).toEqual({ idea: 1, drafted: 0, done: 1 })
+    expect(st.units.map((u) => [u.label, u.count])).toEqual([
+      ['Act', 3],
+      ['Beat', 8],
+    ])
+    expect(st.entries.find((e) => e.id === maren.id)).toMatchObject({ scenes: 2, pov: 1 })
+    expect(st.entries.find((e) => e.id === light.id)).toMatchObject({ scenes: 1, place: 1 })
+  })
+})

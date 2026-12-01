@@ -26,22 +26,22 @@ import { Dialog } from '../../ui/Dialog'
 import { Menu } from '../../ui/Menu'
 import { TextField } from '../../ui/TextField'
 import { toast } from '../../ui/toast'
-import { MentionTextarea } from '../mentions/MentionTextarea'
 import { PlanBoard } from './PlanBoard'
 import { PlanOutline } from './PlanOutline'
 import { ArcsView, CluesView, ThreadsView } from './PlanTools'
 import { SceneDetails } from './SceneDetails'
+import { StoryDashboard } from './StoryDashboard'
 import { StructureMenu } from './StructureMenu'
 import { usePlanEdit } from './usePlanEdit'
 import styles from './Planner.module.css'
 
 const VIEWS = [
+  ['overview', 'Overview'],
   ['outline', 'Outline'],
   ['board', 'Board'],
   ['arcs', 'Arcs'],
   ['threads', 'Threads'],
   ['clues', 'Clues'],
-  ['overview', 'Overview'],
 ] as const
 type View = (typeof VIEWS)[number][0]
 
@@ -61,7 +61,7 @@ export function Planner({
   const edit = usePlanEdit(plan.id)
   const view: View = VIEWS.some(([v]) => v === params.get('view'))
     ? (params.get('view') as View)
-    : 'outline'
+    : 'overview'
   const sceneId = params.get('scene')
   const scene = sceneId ? owningScene(plan.outline.nodes, sceneId) : undefined
 
@@ -96,7 +96,7 @@ export function Planner({
               role="tab"
               aria-selected={view === v}
               className={styles.tab}
-              onClick={() => update({ view: v === 'outline' ? null : v })}
+              onClick={() => update({ view: v === 'overview' ? null : v })}
             >
               {label}
               {v === 'threads' && plan.threads.length > 0 && (
@@ -144,35 +144,13 @@ export function Planner({
           {view === 'threads' && <ThreadsView {...props} />}
           {view === 'clues' && <CluesView {...props} />}
           {view === 'overview' && (
-            <div className={styles.overview}>
-              {/* Premise and synopsis share one sheet, headed like every other block. */}
-              <section className={styles.overviewSheet}>
-                <label className={styles.overviewField}>
-                  <span className={styles.overviewHeading}>Premise</span>
-                  <MentionTextarea
-                    className={styles.detailsText}
-                    value={plan.premise}
-                    placeholder="What if…? The idea the whole story grows from."
-                    onChange={(premise) =>
-                      edit('Edit premise', () => ({ premise }), `premise:${plan.id}`)
-                    }
-                  />
-                </label>
-                <label className={styles.overviewField}>
-                  <span className={styles.overviewHeading}>Synopsis</span>
-                  <MentionTextarea
-                    className={styles.detailsText}
-                    value={plan.synopsis}
-                    aria-label="Synopsis"
-                    placeholder="The whole story in a few paragraphs, beginning to end."
-                    onChange={(synopsis) =>
-                      edit('Edit synopsis', () => ({ synopsis }), `synopsis:${plan.id}`)
-                    }
-                  />
-                </label>
-              </section>
-              {overview}
-            </div>
+            <StoryDashboard
+              doc={doc}
+              plan={plan}
+              edit={edit}
+              onView={(v) => update({ view: v })}
+              after={overview}
+            />
           )}
         </div>
         {showPanel && (
