@@ -492,7 +492,10 @@ function ArcMoments({
     <div className={styles.clues}>
       {here.map(({ arc, moment }) => (
         <div key={moment.id} className={styles.clueRow}>
-          <span className={styles.clueTag}>{name(arc.entityId)}</span>
+          <span className={styles.clueTag} title={moment.kind || undefined}>
+            {name(arc.entityId)}
+            {moment.kind ? ` · ${moment.kind}` : ''}
+          </span>
           <MentionTextarea
             className={styles.clueText}
             value={moment.text}
@@ -517,7 +520,7 @@ function ArcMoments({
           align="start"
           trigger={
             <button type="button" className={styles.addChip}>
-              <Plus size={12} aria-hidden="true" /> Turning point for…
+              <Plus size={12} aria-hidden="true" /> Step on the journey of…
             </button>
           }
           items={without.map((a) => ({
@@ -528,7 +531,10 @@ function ArcMoments({
                   x.id === a.id
                     ? {
                         ...x,
-                        moments: [...x.moments, { id: newId(), sceneId: scene.id, text: '' }],
+                        moments: [
+                          ...x.moments,
+                          { id: newId(), sceneId: scene.id, text: '', kind: 'Turning point' },
+                        ],
                       }
                     : x,
                 ),

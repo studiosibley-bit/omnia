@@ -545,6 +545,88 @@ export function arcMoments(plan: StoryPlan, arc: PlanArc) {
     .sort((a, b) => a.scene.number - b.scene.number)
 }
 
+/** Kinds of step on a character's journey (any words can be typed). */
+export const MOMENT_KINDS = [
+  'Turning point',
+  'Decision',
+  'Revelation',
+  'Setback',
+  'Conflict',
+  'Victory',
+]
+
+/** Shapes an arc can take (any words can be typed). */
+export const ARC_SHAPES = [
+  'Positive — they grow',
+  'Negative — they fall',
+  'Flat — they hold firm and change others',
+  'Disillusionment — they see the truth',
+]
+
+/**
+ * A character's journey in story order: each step with how far along they
+ * are (start at 0; each step moves them by its shift, +1 if unset).
+ */
+export function arcJourney(plan: StoryPlan, arc: PlanArc) {
+  let level = 0
+  return arcMoments(plan, arc).map((m) => {
+    level += m.moment.shift ?? 1
+    return { ...m, level }
+  })
+}
+
+/** The scenes (in reading order) an entry is in — as point of view, cast, place or @mention. */
+export function presence(plan: StoryPlan, entityId: ID): SceneRef[] {
+  return scenesInOrder(plan.outline).filter((r) => sceneEntityIds(r.scene).has(entityId))
+}
+
+/** Subplots against scenes: which subplot runs through which scene (the "weave"). */
+export function threadWeave(plan: StoryPlan) {
+  const scenes = scenesInOrder(plan.outline)
+  return {
+    scenes,
+    rows: plan.threads.map((thread) => ({
+      thread,
+      cells: scenes.map((r) => !!r.scene.threads?.includes(thread.id)),
+    })),
+  }
+}
+
+/** Where subplots cross: every pair sharing scenes, with those scenes. */
+export function threadCrossings(plan: StoryPlan) {
+  const scenes = scenesInOrder(plan.outline)
+  const out: Array<{ a: PlanThread; b: PlanThread; scenes: SceneRef[] }> = []
+  plan.threads.forEach((a, i) =>
+    plan.threads.slice(i + 1).forEach((b) => {
+      const shared = scenes.filter(
+        (r) => r.scene.threads?.includes(a.id) && r.scene.threads?.includes(b.id),
+      )
+      if (shared.length) out.push({ a, b, scenes: shared })
+    }),
+  )
+  return out
+}
+
+/** Who a subplot involves — everyone in its scenes, most-involved first. */
+export function threadCast(plan: StoryPlan, threadId: ID): Array<{ id: ID; scenes: number }> {
+  const counts = new Map<ID, number>()
+  for (const r of scenesInThread(plan, threadId))
+    for (const id of sceneEntityIds(r.scene)) counts.set(id, (counts.get(id) ?? 0) + 1)
+  return [...counts].map(([id, scenes]) => ({ id, scenes })).sort((x, y) => y.scenes - x.scenes)
+}
+
+/** Add or remove a scene from a subplot. */
+export function toggleThreadScene(outline: Outline, sceneId: ID, threadId: ID): Outline {
+  const node = findPlanNode(outline.nodes, sceneId)
+  if (!node) return outline
+  const on = node.threads?.includes(threadId)
+  return setNodeFields(outline, sceneId, {
+    threads: on
+      ? (node.threads ?? []).filter((t) => t !== threadId)
+      : [...(node.threads ?? []), threadId],
+  })
+}
+
 /* ------------------------------------------------------------------ */
 /* Entries in scenes                                                   */
 /* ------------------------------------------------------------------ */

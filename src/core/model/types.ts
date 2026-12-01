@@ -391,8 +391,30 @@ export interface PlanArc {
   entityId: ID
   start: string
   end: string
-  /** Turning points, tied to scenes. */
-  moments: Array<{ id: ID; sceneId: ID; text: string }>
+  /** Turning points, decisions… tied to scenes. */
+  moments: ArcMoment[]
+  /* What drives them (D53). All optional. */
+  /** What they want — the goal they chase. */
+  want?: string
+  /** What they actually need (often what they don't know they need). */
+  need?: string
+  /** The flaw, wound or fear in the way. */
+  flaw?: string
+  /** The fight inside them. */
+  conflict?: string
+  /** Rises (positive), falls (negative), holds firm and changes others (flat)… or any words. */
+  shape?: string
+}
+
+/** One step on a character's journey, in a scene (D53). */
+export interface ArcMoment {
+  id: ID
+  sceneId: ID
+  text: string
+  /** Turning point, decision, revelation, setback… (any words). */
+  kind?: string
+  /** Toward who they become (+1), away (−1), or steady (0). Unset counts as +1. */
+  shift?: number
 }
 
 export type StructureKey = string

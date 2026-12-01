@@ -344,7 +344,17 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
       outline: { nodes: planNodes(p.outline?.nodes ?? []) },
       threads: p.threads ?? [],
       clues: p.clues ?? [],
-      arcs: (p.arcs ?? []).map((a) => ({ ...a, entityId: ref(a.entityId) })),
+      arcs: (p.arcs ?? []).map((a) => ({
+        ...a,
+        entityId: ref(a.entityId),
+        start: text(a.start ?? ''),
+        end: text(a.end ?? ''),
+        ...(a.want ? { want: text(a.want) } : {}),
+        ...(a.need ? { need: text(a.need) } : {}),
+        ...(a.flaw ? { flaw: text(a.flaw) } : {}),
+        ...(a.conflict ? { conflict: text(a.conflict) } : {}),
+        moments: (a.moments ?? []).map((m) => ({ ...m, text: text(m.text ?? '') })),
+      })),
     })),
     images: data.images
       .filter((img) => files[`images/${img.id}`])

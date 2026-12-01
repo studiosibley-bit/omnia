@@ -48,7 +48,7 @@ import type { Entity, ID, PlanNode, SceneStatus, StoryPlan } from '../../core/mo
 import { createEntity } from '../../core/ops'
 import {
   appendScene,
-  arcMoments,
+  arcJourney,
   clueStatus,
   findPlanNode,
   isLeafKind,
@@ -626,19 +626,23 @@ function HubArcs({
   const arc = plan.arcs[i]!
   const who = doc.entities[arc.entityId] as Entity | undefined
   const role = who ? fieldByKey(who, 'role')?.value : undefined
-  const moments = arcMoments(plan, arc)
+  const moments = arcJourney(plan, arc)
   const total = Math.max(1, scenesInOrder(plan.outline).length)
 
-  // The rising line: from the start, up a step at each turning point, along the story.
+  // Their journey along the story: up for each step toward who they become, down for
+  // each step away (D53).
   const W = 200
   const H = 70
+  const levels = [0, ...moments.map((m) => m.level)]
+  const lo = Math.min(...levels)
+  const span = Math.max(1, Math.max(...levels) - lo)
+  const yOf = (level: number) => H - 6 - ((level - lo) / span) * (H - 14)
   const pts = [
-    { x: 4, y: H - 6 },
-    ...moments.map((m, k) => ({
+    { x: 4, y: yOf(0) },
+    ...moments.map((m) => ({
       x: 4 + ((m.scene.number - 0.5) / total) * (W - 8),
-      y: H - 6 - ((k + 1) / (moments.length + 1)) * (H - 14),
+      y: yOf(m.level),
     })),
-    ...(arc.end ? [{ x: W - 4, y: 8 }] : []),
   ]
 
   return (
@@ -748,7 +752,8 @@ function HubArcs({
           <ul className={hub.checklist}>
             {moments.map(({ moment, scene }) => {
               const done = scene.scene.status === 'done'
-              const text = plainText(moment.text) || `Scene ${scene.number}`
+              const text =
+                plainText(moment.text) || `${moment.kind || 'Step'} in scene ${scene.number}`
               return (
                 <li key={moment.id}>
                   <button

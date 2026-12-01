@@ -1,0 +1,684 @@
+/* The arc and subplot trackers (D53). */
+.view {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.lede {
+  margin: 0;
+  max-width: 46rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-faint);
+  font-size: var(--text-sm);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.card {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.field {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+.fieldLabel {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-text-muted);
+}
+
+.input,
+.stepText {
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  resize: none;
+  overflow: hidden;
+}
+
+.input:focus,
+.stepText:focus,
+.kind:focus,
+.shapeInput:focus,
+.newInput:focus {
+  outline: none;
+  border-color: var(--color-focus);
+}
+
+/* ---------- The weave ---------- */
+.weaveWrap {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.weave {
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: var(--text-sm);
+}
+
+.weave th {
+  font-weight: 500;
+}
+
+.weaveCorner {
+  text-align: left;
+  color: var(--color-text-faint);
+  font-size: var(--text-xs);
+}
+
+.weaveName {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  max-width: 12rem;
+  padding-right: var(--space-3);
+  background: var(--color-surface);
+  text-align: left;
+}
+
+.rowName {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.weaveScene {
+  width: 26px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-faint);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.weaveScene:hover,
+.weaveScene[data-selected] {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+.cell,
+.key {
+  display: block;
+  width: 26px;
+  height: 22px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-sunken);
+}
+
+button.cell {
+  cursor: pointer;
+}
+
+button.cell:hover {
+  border-color: var(--c, var(--color-accent));
+}
+
+.cell[data-state='on'],
+.key[data-state='on'] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--c, var(--color-accent)) 55%, transparent);
+}
+
+.cell[data-state='mark'],
+.key[data-state='mark'] {
+  border-color: transparent;
+  background: var(--c, var(--color-accent));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-surface) 70%, transparent);
+}
+
+.key {
+  display: inline-block;
+  width: 14px;
+  height: 12px;
+  vertical-align: -1px;
+  margin: 0 2px 0 var(--space-2);
+}
+
+.key:first-child {
+  margin-left: 0;
+}
+
+.crossings ul {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.crossings li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.pair {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.sceneChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.sceneChip {
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  border: 1px solid var(--color-border-strong);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.sceneChip:hover {
+  color: var(--color-text);
+}
+
+/* ---------- A character's arc ---------- */
+.arcHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.portrait {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.arcWho {
+  flex: 1 1 10rem;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.arcName {
+  font-size: var(--text-md);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.shape {
+  flex: 0 1 18rem;
+  min-width: 10rem;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.shapeInput,
+.kind,
+.newInput {
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+}
+
+.drives {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-3);
+}
+
+.ends {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.endsArrow {
+  margin-top: var(--space-4);
+  color: var(--color-text-faint);
+}
+
+@media (max-width: 40rem) {
+  .ends {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .endsArrow {
+    display: none;
+  }
+}
+
+/* The journey chart. */
+.journey {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.chart {
+  position: relative;
+  height: 7rem;
+  margin: 0 8px;
+}
+
+.chart svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.zero {
+  stroke: var(--color-border);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.path {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+}
+
+.pathAhead {
+  stroke: var(--color-accent);
+  stroke-opacity: 0.4;
+  stroke-width: 2;
+  stroke-dasharray: 3 4;
+}
+
+.point {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--color-surface);
+  background: var(--color-accent);
+  cursor: pointer;
+}
+
+.point[data-dir='-1'] {
+  background: var(--color-cat-rose);
+}
+
+.point[data-dir='0'] {
+  background: var(--color-text-muted);
+}
+
+.point:hover,
+.point[data-selected] {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.presence {
+  display: flex;
+  gap: 2px;
+  margin: 0 8px;
+}
+
+.presence span {
+  flex: 1;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--color-surface-sunken);
+}
+
+.presence span[data-on] {
+  background: color-mix(in srgb, var(--color-accent) 50%, transparent);
+}
+
+.axisLabels {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 8px;
+  color: var(--color-text-faint);
+  font-size: var(--text-xs);
+}
+
+/* The steps. */
+.steps {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.stepList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.step {
+  display: grid;
+  grid-template-columns: minmax(8rem, 14rem) 9rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (max-width: 56rem) {
+  .step {
+    grid-template-columns: minmax(0, 1fr) 9rem auto auto;
+  }
+
+  .stepText {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+.stepScene {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.stepScene:hover,
+.stepScene[data-selected] {
+  color: var(--color-accent);
+}
+
+.shift {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+}
+
+.shift button {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: none;
+  color: var(--color-text-faint);
+  cursor: pointer;
+}
+
+.shift button[aria-checked='true'] {
+  background: var(--color-surface-raised);
+  color: var(--color-accent);
+}
+
+.shift button[aria-checked='true'][data-dir='-1'] {
+  color: var(--color-cat-rose);
+}
+
+.shift button[aria-checked='true'][data-dir='0'] {
+  color: var(--color-text);
+}
+
+.remove {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-faint);
+  cursor: pointer;
+}
+
+.remove:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-danger);
+}
+
+.addStep {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--color-border-strong);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.addStep select {
+  max-width: 22rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ---------- A subplot ---------- */
+.swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.threadHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.threadName {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 600;
+  resize: none;
+  overflow: hidden;
+}
+
+.threadName:focus {
+  outline: none;
+}
+
+.desc {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-surface-sunken);
+  overflow: hidden;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--c);
+}
+
+.threadCols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-4);
+}
+
+.threadCols > div {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+
+.sceneList,
+.castList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.sceneList button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 30px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sceneList button:hover,
+.sceneList button[data-selected] {
+  background: var(--color-surface-hover);
+}
+
+.num {
+  color: var(--color-text-faint);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.sceneName {
+  overflow-wrap: anywhere;
+}
+
+.status {
+  color: var(--color-text-faint);
+  font-size: var(--text-xs);
+  text-transform: capitalize;
+}
+
+.status[data-status='done'] {
+  color: var(--color-cat-green);
+}
+
+.status[data-status='drafted'] {
+  color: var(--color-cat-amber);
+}
+
+.castList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 28px;
+  font-size: var(--text-sm);
+}
+
+.castList li > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.addRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.newInput {
+  width: auto;
+  min-width: 14rem;
+  flex: 0 1 20rem;
+  height: 36px;
+}

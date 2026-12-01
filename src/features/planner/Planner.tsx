@@ -32,7 +32,8 @@ import { PlanOutline } from './PlanOutline'
 import { ManuscriptView, StoryboardView } from './PlanViews'
 import { StoryMap } from './StoryMap'
 import { PlanTimeline, type TimelineOrder } from './PlanTimeline'
-import { ArcsView, CluesView, ThreadsView } from './PlanTools'
+import { CluesView } from './PlanTools'
+import { CharactersView, SubplotsView } from './PlanArcs'
 import { ElementWorkspace } from './ElementWorkspace'
 import { SceneDetails } from './SceneDetails'
 import { StoryDashboard } from './StoryDashboard'
@@ -99,7 +100,9 @@ export function Planner({
   const showPanel =
     !element &&
     scene &&
-    ['outline', 'board', 'timeline', 'map', 'storyboard', 'manuscript'].includes(view)
+    ['outline', 'board', 'timeline', 'map', 'storyboard', 'manuscript', 'arcs', 'threads'].includes(
+      view,
+    )
   const props = { doc, plan, edit, onOpenScene: openScene }
 
   return (
@@ -171,10 +174,24 @@ export function Planner({
               onSelect={select}
             />
           )}
-          {!element && view === 'arcs' && <ArcsView {...props} />}
+          {!element && view === 'arcs' && (
+            <CharactersView
+              doc={doc}
+              plan={plan}
+              edit={edit}
+              selectedId={scene?.id ?? null}
+              onSelect={select}
+            />
+          )}
           {!element && view === 'threads' && (
             <div className={styles.stacked}>
-              <ThreadsView {...props} />
+              <SubplotsView
+                doc={doc}
+                plan={plan}
+                edit={edit}
+                selectedId={scene?.id ?? null}
+                onSelect={select}
+              />
               <h2 className={styles.stackedHead}>Clues</h2>
               <CluesView {...props} />
             </div>

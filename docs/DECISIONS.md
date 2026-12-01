@@ -709,3 +709,29 @@ Premise & synopsis, cast & places and the story's other panels follow below.
 
 Also: text boxes measure their height again when their width changes, so a narrower layout
 never cuts a line off (this affected boxes across the app).
+
+## D53 — Story planner, phase 5: character arc and subplot trackers (2026-12-01)
+
+**Characters** (the arcs view, rebuilt):
+- **Across the story**: every followed character against every scene — a light square where
+  they're in the scene, a solid one where a step of their journey happens. Click a scene number
+  to open it beside.
+- For each character: **Wants**, **Needs**, **Flaw or fear**, **Inner conflict**, the **Shape** of
+  the arc (positive, negative, flat, disillusionment — or any words), **Starts as → Ends as**.
+- **Their journey**: steps tied to scenes, each with a kind (turning point, decision, revelation,
+  setback, conflict, victory — or any words), what happens, and which way it moves them (toward
+  who they become ↗, steady →, away ↘). Drawn as a line along the story (rising and falling with
+  those steps), with a strip of the scenes they're in underneath.
+- Stored on `PlanArc` (`want`, `need`, `flaw`, `conflict`, `shape`) and each moment (`kind`,
+  `shift`; unset counts as "toward", so older arcs keep rising as before). Exported and imported,
+  with @mentions in them carried across.
+
+**Subplots** (rebuilt):
+- **The weave**: every subplot against every scene; click a square to put the scene in that
+  subplot or take it out. **Where they cross**: each pair of subplots sharing scenes.
+- For each subplot: its one-line description, progress, its scenes (with progress), **who it
+  involves** (worked out from its scenes) and **which subplots it crosses** where.
+- Clues follow underneath, as before.
+
+Picking a scene in either view opens its details beside. The overview's arc panel draws the same
+rising-and-falling journey; a scene's details show each step's kind.

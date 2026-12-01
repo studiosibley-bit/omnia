@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { routes } from '../../app/App'
-import { createProject, createSpace } from '../../core/ops'
-import { currentPlan, plansOf, scenesInOrder } from '../../core/plans'
+import { createEntity, createProject, createSpace } from '../../core/ops'
+import { currentPlan, newArc, plansOf, scenesInOrder, updatePlan } from '../../core/plans'
 import { WorkspaceProvider } from '../../state/react'
 import { createWorkspaceStore } from '../../state/workspace'
 import { createMemoryAdapter } from '../../storage/memory'
@@ -69,6 +69,43 @@ describe('Story planner', () => {
     // The status circle moves the scene along.
     await user.click(within(outline).getByRole('button', { name: /is an idea — mark it drafted/ }))
     await waitFor(() => expect(scenesInOrder(plan()!.outline)[0]!.scene.status).toBe('drafted'))
+  })
+
+  it('weaves a scene into a subplot, and adds a step to a character’s journey', async () => {
+    const { s, plan, user } = await setup()
+    await user.click(await screen.findByRole('button', { name: /Start planning/ }))
+    await user.click(await screen.findByRole('tab', { name: 'Overview' }))
+    await user.click(screen.getByRole('button', { name: 'Add Scene' }))
+    await user.click(screen.getByRole('tab', { name: 'Subplots' }))
+    await user.type(screen.getByRole('textbox', { name: 'New subplot' }), 'The romance{Enter}')
+    await user.click(await screen.findByRole('button', { name: 'The romance not in scene 1' }))
+    await waitFor(() =>
+      expect(scenesInOrder(plan()!.outline)[0]!.scene.threads).toEqual([plan()!.threads[0]!.id]),
+    )
+
+    // Follow an arc (made directly), then add a step in scene 1 and turn it downward.
+    const typeId = Object.values(s().doc!.entityTypes).find((t) => t.presetKey === 'character')!.id
+    const { entity } = s().perform('New', (ctx, d) =>
+      createEntity(d!, { typeId, title: 'Maren' }, ctx),
+    )!
+    s().perform('Arc', (ctx, d) =>
+      updatePlan(d!, plan()!.id, { arcs: [newArc(entity.id, () => 'arc1')] }, ctx),
+    )
+    await user.click(screen.getByRole('tab', { name: 'Characters' }))
+    const card = await screen.findByRole('region', { name: 'Maren’s arc' })
+    await user.type(within(card).getByRole('textbox', { name: 'Maren: Wants' }), 'To be left alone')
+    await user.selectOptions(
+      within(card).getByRole('combobox', { name: 'Add a step to Maren’s journey' }),
+      scenesInOrder(plan()!.outline)[0]!.scene.id,
+    )
+    await user.click(await within(card).findByRole('radio', { name: 'Away from who they become' }))
+    await waitFor(() => {
+      const arc = plan()!.arcs[0]!
+      expect(arc.want).toBe('To be left alone')
+      expect(arc.moments).toHaveLength(1)
+      expect(arc.moments[0]!.kind).toBe('Turning point')
+      expect(arc.moments[0]!.shift).toBe(-1)
+    })
   })
 
   it('writes scenes in the manuscript, read in order', async () => {

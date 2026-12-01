@@ -402,3 +402,71 @@ describe('progress and words (D52)', () => {
     expect(plans.wordCount(undefined)).toBe(0)
   })
 })
+
+describe('arcs and subplots (D53)', () => {
+  function story() {
+    const s = setup('blank')
+    const maren = s.entry('Maren')
+    const tam = s.entry('Tam')
+    s.edit({
+      outline: {
+        nodes: [
+          line('s1', 'Rows out', { kind: 'scene', cast: [maren.id], threads: ['t1'] }),
+          line('s2', 'Bell quiet', { kind: 'scene', cast: [tam.id], threads: ['t1', 't2'] }),
+          line('s3', 'Storm', { kind: 'scene', povId: maren.id, threads: ['t2'] }),
+        ],
+      },
+      threads: [
+        { id: 't1', name: 'Mystery', color: 'blue' },
+        { id: 't2', name: 'Romance', color: 'rose' },
+      ],
+      arcs: [
+        {
+          id: 'a1',
+          entityId: maren.id,
+          start: '',
+          end: '',
+          moments: [
+            { id: 'm2', sceneId: 's3', text: 'Gives up', shift: -1 },
+            { id: 'm1', sceneId: 's1', text: 'Leaves' },
+          ],
+        },
+      ],
+    })
+    return { ...s, maren, tam }
+  }
+
+  it('walks a journey in story order, levelling up or down', () => {
+    const s = story()
+    const j = plans.arcJourney(s.plan(), s.plan().arcs[0]!)
+    expect(j.map((m) => [m.moment.text, m.level])).toEqual([
+      ['Leaves', 1],
+      ['Gives up', 0],
+    ])
+  })
+
+  it('knows where someone appears', () => {
+    const s = story()
+    expect(plans.presence(s.plan(), s.maren.id).map((r) => r.number)).toEqual([1, 3])
+  })
+
+  it('weaves subplots against scenes and finds where they cross', () => {
+    const s = story()
+    const weave = plans.threadWeave(s.plan())
+    expect(weave.rows.map((r) => r.cells)).toEqual([
+      [true, true, false],
+      [false, true, true],
+    ])
+    const crossings = plans.threadCrossings(s.plan())
+    expect(crossings).toHaveLength(1)
+    expect(crossings[0]!.scenes.map((r) => r.number)).toEqual([2])
+    expect(
+      plans
+        .threadCast(s.plan(), 't2')
+        .map((c) => c.id)
+        .sort(),
+    ).toEqual([s.maren.id, s.tam.id].sort())
+    const next = plans.toggleThreadScene(s.plan().outline, 's3', 't1')
+    expect(plans.findPlanNode(next.nodes, 's3')!.threads).toEqual(['t2', 't1'])
+  })
+})
