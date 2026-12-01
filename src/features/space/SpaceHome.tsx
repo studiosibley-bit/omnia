@@ -1,15 +1,16 @@
-import { ArrowRight, Plus, Search } from 'lucide-react'
+import { ArrowRight, BookOpen, ChevronDown, Plus, Search } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { entityTypesInOrder, liveEntities, type SpaceDoc } from '../../core/doc'
 import { plainText } from '../../core/mentions'
 import { dateSort, dueDay, fieldByKey, isDone } from '../../core/fields'
 import { dayNumber, relativeDay } from '../../core/realDates'
 import type { Entity, EntityType } from '../../core/model/types'
-import { updateSpace } from '../../core/ops'
+import { createProject, updateSpace } from '../../core/ops'
 import { SPACE_KIND_INFO } from '../../core/presets'
 import { useActions, useWorkspace } from '../../state/react'
 import { Button } from '../../ui/Button'
+import { Menu } from '../../ui/Menu'
 import { plural, timeAgo } from '../../ui/format'
 import { EntityIcon, SPACE_KIND_ICONS } from '../../ui/icons'
 import { ImageSlot, StoredImage, TintedCover } from '../../ui/ImageSlot'
@@ -20,6 +21,57 @@ import { catStyle } from '../entries/parts'
 import { useCreateEntry } from '../entries/useCreateEntry'
 import { usePalette } from '../palette/CommandPalette'
 import styles from './SpaceHome.module.css'
+
+/**
+ * A story world's main button: straight to its story (one story), a list of
+ * its stories (several, most recently worked on first), or "Start a story".
+ */
+function StoriesButton({ doc }: { doc: SpaceDoc }) {
+  const { perform } = useActions()
+  const navigate = useNavigate()
+  const base = `/space/${doc.space.id}`
+  const stories = Object.values(doc.projects)
+    .filter((p) => p.deletedAt === undefined)
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+
+  if (stories.length === 0) {
+    return (
+      <Button
+        variant="primary"
+        onClick={() => {
+          const r = perform('New story', (ctx, d) =>
+            createProject(d!, { title: 'Untitled story', kind: 'novel' }, ctx),
+          )
+          if (r) navigate(`${base}/story/${r.project.id}`)
+        }}
+      >
+        <Plus size={16} aria-hidden="true" /> Start a story
+      </Button>
+    )
+  }
+  if (stories.length === 1) {
+    const s = stories[0]!
+    return (
+      <Button variant="primary" onClick={() => navigate(`${base}/story/${s.id}`)}>
+        <BookOpen size={16} aria-hidden="true" /> Go to {s.title || 'your story'}
+      </Button>
+    )
+  }
+  return (
+    <Menu
+      trigger={
+        <Button variant="primary">
+          <BookOpen size={16} aria-hidden="true" /> Your stories
+          <ChevronDown size={14} aria-hidden="true" />
+        </Button>
+      }
+      items={stories.map((s) => ({
+        label: s.title || 'Untitled story',
+        onSelect: () => navigate(`${base}/story/${s.id}`),
+      }))}
+    />
+  )
+}
 
 /** A space's home: what's here, what changed, and the quickest ways to add more. */
 export function SpaceHome() {
@@ -75,13 +127,17 @@ export function SpaceHome() {
           {plural(live.length, 'entry', 'entries')} · last edited {timeAgo(lastEdit)}
         </p>
         <div className={styles.heroActions}>
-          {quick[0] && (
-            <Button
-              variant="primary"
-              onClick={() => createEntry(doc.space.id, quick[0]!.id, quick[0]!.name)}
-            >
-              <Plus size={16} aria-hidden="true" /> New {quick[0].name.toLowerCase()}
-            </Button>
+          {doc.space.kind === 'story' ? (
+            <StoriesButton doc={doc} />
+          ) : (
+            quick[0] && (
+              <Button
+                variant="primary"
+                onClick={() => createEntry(doc.space.id, quick[0]!.id, quick[0]!.name)}
+              >
+                <Plus size={16} aria-hidden="true" /> New {quick[0].name.toLowerCase()}
+              </Button>
+            )
           )}
           <Button variant="secondary" onClick={() => openPalette(true)}>
             <Search size={15} aria-hidden="true" /> Search
