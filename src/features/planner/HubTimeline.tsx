@@ -6,7 +6,7 @@
  */
 import { CornerUpLeft } from 'lucide-react'
 import { useMemo, type CSSProperties } from 'react'
-import { plainText } from '../../core/mentions'
+import { readText } from '../../core/mentions'
 import type { CatColor, ID, StoryPlan } from '../../core/model/types'
 import { partColor } from '../../core/plans'
 import { storyTimeline, type TimedScene } from '../../core/storyTime'
@@ -62,7 +62,7 @@ export function TimelineStrip({
         }
         if (!actIndex.has(key)) actIndex.set(key, actIndex.size)
         const [top, bottom] = act
-          ? splitTitle(plainText(act.text) || 'Untitled', '')
+          ? splitTitle(readText(act.text) || 'Untitled', '')
           : ['Scenes', '']
         out.push({ key, top, bottom, color: partColor(actIndex.get(key)!), scenes: [t] })
       }
@@ -122,12 +122,12 @@ export function TimelineStrip({
               <ol className={styles.bandCards} data-stack={order === 'story' || undefined}>
                 {b.scenes.map((t) => {
                   const s = t.ref.scene
-                  const title = plainText(s.text) || 'Untitled scene'
+                  const title = readText(s.text) || 'Untitled scene'
                   const sub =
                     order === 'story'
                       ? `Told as scene ${t.ref.number}`
                       : t.ref.group
-                        ? plainText(t.ref.group.text)
+                        ? readText(t.ref.group.text)
                         : `Scene ${t.ref.number}`
                   const dim = q && !`${title} ${s.when ?? ''} ${sub}`.toLowerCase().includes(q)
                   return (

@@ -23,7 +23,7 @@ import {
   writeDraft,
   type ExportFormat,
 } from '../../core/manuscript'
-import { plainText } from '../../core/mentions'
+import { readText } from '../../core/mentions'
 import type { ID, PlanNode, Project, StoryPlan } from '../../core/model/types'
 import { findPlanNode, setNodeFields, wordCount } from '../../core/plans'
 import { useActions } from '../../state/react'
@@ -198,8 +198,8 @@ export function ManuscriptView({
                     </span>
                   ))}
                   <button type="button" onClick={() => goTo(s.ref.scene.id)}>
-                    <span className={styles.contentsTitle} title={plainText(s.ref.scene.text)}>
-                      {s.ref.number}. {plainText(s.ref.scene.text) || 'Untitled scene'}
+                    <span className={styles.contentsTitle} title={readText(s.ref.scene.text)}>
+                      {s.ref.number}. {readText(s.ref.scene.text) || 'Untitled scene'}
                     </span>
                     <span className={styles.contentsWords}>{s.words || '—'}</span>
                   </button>
@@ -212,7 +212,7 @@ export function ManuscriptView({
         <div className={styles.pages} data-mode={mode}>
           {sections.map((s, i) => {
             const sc = s.ref.scene
-            const title = plainText(sc.text) || 'Untitled scene'
+            const title = readText(sc.text) || 'Untitled scene'
             const versions = [...(sc.revisions ?? [])].reverse()
             return (
               <section
@@ -241,7 +241,7 @@ export function ManuscriptView({
                       </p>
                     )}
                     {(sc.draft ?? '').trim() ? (
-                      plainText(sc.draft ?? '')
+                      readText(sc.draft ?? '')
                         .split(/\n\s*\n/)
                         .filter((p) => p.trim())
                         .map((p, k) => (
@@ -312,7 +312,7 @@ export function ManuscriptView({
                       className={styles.text}
                       value={sc.draft ?? ''}
                       aria-label={`Scene ${s.ref.number} draft`}
-                      placeholder={sc.summary ? plainText(sc.summary) : 'Write the scene…'}
+                      placeholder={sc.summary ? readText(sc.summary) : 'Write the scene…'}
                       onChange={(draft) =>
                         setScene(
                           sc.id,

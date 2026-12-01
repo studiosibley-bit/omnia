@@ -12,7 +12,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { continuityIssues } from '../../core/continuity'
 import type { SpaceDoc } from '../../core/doc'
-import { plainText } from '../../core/mentions'
+import { readText } from '../../core/mentions'
 import type { Project, ProjectKind, StoryPlan } from '../../core/model/types'
 import { updateProject } from '../../core/ops'
 import {
@@ -341,8 +341,8 @@ function AnalyticsDialog({
                   : 0
                 return (
                   <li key={p.id}>
-                    <span className={styles.statName} title={plainText(p.text)}>
-                      {plainText(p.text) || 'Untitled'}
+                    <span className={styles.statName} title={readText(p.text)}>
+                      {readText(p.text) || 'Untitled'}
                     </span>
                     <span
                       className={styles.statBar}

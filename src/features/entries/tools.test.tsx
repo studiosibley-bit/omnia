@@ -268,7 +268,7 @@ describe('Lists show mentions as readable text', () => {
       ),
     )
     openAt(`/type/${storm.typeId}`)
-    expect(await screen.findByText('Three days of wind. @Captain Vell sails.')).toBeTruthy()
+    expect(await screen.findByText('Three days of wind. Captain Vell sails.')).toBeTruthy()
     expect(screen.queryByText(new RegExp(vell.id))).toBeNull()
   })
 })

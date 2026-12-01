@@ -20,7 +20,7 @@ import {
   unitLabel,
   type SceneRef,
 } from './plans'
-import { plainText } from './mentions'
+import { readText } from './mentions'
 import { storyTimeline } from './storyTime'
 
 export type IssueLevel = 'problem' | 'check'
@@ -55,7 +55,7 @@ export function continuityIssues(doc: SpaceDoc, plan: StoryPlan): Issue[] {
 
   /* ---------- Clues ---------- */
   for (const c of clueStatus(plan)) {
-    const what = `“${plainText(c.clue.text) || 'Untitled clue'}”`
+    const what = `“${readText(c.clue.text) || 'Untitled clue'}”`
     if (c.state === 'out of order') {
       add({
         id: `clue-order:${c.clue.id}`,
@@ -205,7 +205,7 @@ export function continuityIssues(doc: SpaceDoc, plan: StoryPlan): Issue[] {
       nodes.forEach((n) => {
         if (isLeafKind(n.kind)) return
         if (scenesWithin(n).length === 0)
-          empty.push(`${unitLabel(plan, n.kind ?? 'act')} “${plainText(n.text) || 'Untitled'}”`)
+          empty.push(`${unitLabel(plan, n.kind ?? 'act')} “${readText(n.text) || 'Untitled'}”`)
         else walk(n.children)
       })
     walk(plan.outline.nodes)

@@ -9,7 +9,7 @@
  * on both entries' pages. Any other line is a MapEdge that lives on the map.
  */
 import { isLive, type SpaceDoc } from './doc'
-import { mentionedIds, plainText } from './mentions'
+import { mentionedIds, readText } from './mentions'
 import type { CatColor, Entity, ID, Link, MapEdge, MapNode, MapStyle, MindMap } from './model/types'
 import { addLink, cleanTitle, createEntity, OpError, type OpContext } from './ops'
 import type { Patch } from './patch'
@@ -80,9 +80,9 @@ export function cardLabel(doc: SpaceDoc, node: MapNode): string {
     const storyId = doc.maps[node.mapId]?.storyId
     const plan = storyId ? currentPlan(doc, storyId) : undefined
     const part = plan ? findPlanNode(plan.outline.nodes, node.planNodeId) : undefined
-    if (part) return plainText(part.text) || 'Untitled'
+    if (part) return readText(part.text) || 'Untitled'
   }
-  return plainText(node.text)
+  return readText(node.text)
 }
 
 /** Maps an entry appears on — as a card of its own, or @-mentioned in a card. */
@@ -521,7 +521,7 @@ export function nodeToEntry(
 ): { entity: Entity; patches: Patch[] } {
   const node = must(doc.mapNodes[nodeId], 'Card')
   if (node.entityId) throw new OpError('This card is already an entry')
-  const title = plainText(node.text).split('\n')[0]!.trim()
+  const title = readText(node.text).split('\n')[0]!.trim()
   const created = createEntity(doc, { typeId, title }, ctx)
   const withEntity: SpaceDoc = {
     ...doc,

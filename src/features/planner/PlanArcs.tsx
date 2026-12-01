@@ -18,7 +18,7 @@ import { useId, useMemo, useState, type CSSProperties, type ReactNode } from 're
 import type { SpaceDoc } from '../../core/doc'
 import { fieldByKey } from '../../core/fields'
 import { newId } from '../../core/ids'
-import { plainText } from '../../core/mentions'
+import { readText } from '../../core/mentions'
 import type { ArcMoment, ID, PlanArc, StoryPlan } from '../../core/model/types'
 import {
   addThread,
@@ -56,7 +56,7 @@ interface Props {
   onSelect: (id: ID) => void
 }
 
-const sceneTitle = (r: SceneRef) => plainText(r.scene.text) || 'Untitled scene'
+const sceneTitle = (r: SceneRef) => readText(r.scene.text) || 'Untitled scene'
 
 /* ------------------------------------------------------------------ */
 /* The weave: rows against scenes                                      */
@@ -551,7 +551,7 @@ function Journey({
             data-selected={selectedId === j.scene.scene.id || undefined}
             data-dir={j.moment.shift ?? 1}
             style={{ left: `${x(j.scene.number)}%`, top: `${y(j.level)}%` }}
-            title={`Scene ${j.scene.number}: ${j.moment.kind || 'Step'}${j.moment.text ? ` — ${plainText(j.moment.text)}` : ''}`}
+            title={`Scene ${j.scene.number}: ${j.moment.kind || 'Step'}${j.moment.text ? ` — ${readText(j.moment.text)}` : ''}`}
             aria-label={`Scene ${j.scene.number}: ${j.moment.kind || 'step'}`}
             onClick={() => onSelect(j.scene.scene.id)}
           />

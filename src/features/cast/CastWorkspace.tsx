@@ -53,7 +53,7 @@ import { categoryOf, setCategories, typeCategories } from '../../core/categories
 import { entitiesOfType, isLive, type SpaceDoc } from '../../core/doc'
 import { ancestors } from '../../core/fields'
 import { connectionsOf, mentionIndex, viaTasks } from '../../core/graph'
-import { plainText } from '../../core/mentions'
+import { plainText, readText } from '../../core/mentions'
 import type { Entity, EntityType, ID, Link as LinkRecord } from '../../core/model/types'
 import {
   createEntity,
@@ -443,8 +443,8 @@ function Directory({
                     </span>
                   )}
                   {c.summary && (
-                    <span className={styles.itemSummary} title={plainText(c.summary)}>
-                      {plainText(c.summary)}
+                    <span className={styles.itemSummary} title={readText(c.summary)}>
+                      {readText(c.summary)}
                     </span>
                   )}
                 </span>
@@ -1338,7 +1338,7 @@ function EntryDetails({
         </span>
       )}
       {entity.summary ? (
-        <p className={styles.detailText}>{plainText(entity.summary)}</p>
+        <p className={styles.detailText}>{readText(entity.summary)}</p>
       ) : (
         <p className={styles.muted}>
           No summary yet — add one on {cast ? 'their profile' : 'its page'}.

@@ -1,0 +1,218 @@
+/* Settings (D57). */
+.page {
+  max-width: 60rem;
+  display: grid;
+  gap: var(--gap);
+  padding-bottom: var(--space-8);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.section {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+.row > :first-child {
+  flex: 1 1 18rem;
+}
+
+.label {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.hint {
+  margin: 0;
+  max-width: 40rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--space-3);
+}
+
+.theme {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.theme:hover {
+  border-color: var(--color-border-strong);
+}
+
+.theme[aria-checked='true'] {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.themeName {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-1) 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.themeName svg {
+  color: var(--color-accent);
+}
+
+.themeDesc {
+  padding: 0 var(--space-1) var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+/* A tiny picture of the app in that theme. */
+.swatch {
+  display: grid;
+  grid-template-columns: 28% 1fr;
+  height: 4.5rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--s-border);
+  background: var(--s-bg);
+  overflow: hidden;
+}
+
+.swatchSide {
+  border-right: 1px solid var(--s-border);
+  background: var(--s-surface);
+}
+
+.swatchMain {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 8px;
+}
+
+.swatchLine {
+  height: 5px;
+  width: 80%;
+  border-radius: 3px;
+  background: var(--s-border);
+}
+
+.swatchLine[data-short] {
+  width: 55%;
+}
+
+.swatchChip {
+  width: 40%;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--s-soft);
+}
+
+.swatchButton {
+  width: 34%;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--s-accent);
+}
+
+.custom {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-5);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-sunken);
+}
+
+.field {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+
+.colorRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.colorRow input[type='color'] {
+  width: 3rem;
+  height: 2.25rem;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.colorRow code {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.slider {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.slider input {
+  width: 100%;
+  accent-color: var(--color-accent);
+}
+
+/* The hue slider shows the colours it picks from. */
+.hue {
+  appearance: none;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    hsl(0 70% 55%),
+    hsl(60 70% 55%),
+    hsl(120 70% 45%),
+    hsl(180 70% 45%),
+    hsl(240 70% 60%),
+    hsl(300 70% 55%),
+    hsl(359 70% 55%)
+  );
+}
+
+.hue::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--color-text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+  cursor: pointer;
+}

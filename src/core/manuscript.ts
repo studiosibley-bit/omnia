@@ -8,7 +8,7 @@
  * - Word counts for each scene, each part and the whole, with optional goals.
  * - Export as Markdown, plain text or a web page (opens in Word and Pages).
  */
-import { plainText } from './mentions'
+import { readText } from './mentions'
 import type { DraftRevision, ID, PlanNode, StoryPlan } from './model/types'
 import { scenesInOrder, wordCount, type SceneRef } from './plans'
 
@@ -90,9 +90,9 @@ export function manuscriptSections(plan: Pick<StoryPlan, 'outline'>): Manuscript
     const a = ref.act?.id ?? null
     const g = ref.group?.id ?? null
     if (a !== act && ref.act)
-      headings.push({ level: 1, text: plainText(ref.act.text) || 'Untitled' })
+      headings.push({ level: 1, text: readText(ref.act.text) || 'Untitled' })
     if ((g !== group || a !== act) && ref.group)
-      headings.push({ level: 2, text: plainText(ref.group.text) || 'Untitled' })
+      headings.push({ level: 2, text: readText(ref.group.text) || 'Untitled' })
     act = a
     group = g
     return { ref, headings, words: wordCount(ref.scene.draft) }
@@ -121,7 +121,7 @@ export function exportManuscript(
   const sections = manuscriptSections(plan)
   const title = storyTitle || 'Untitled story'
   const paragraphs = (text: string) =>
-    plainText(text)
+    readText(text)
       .split(/\n\s*\n/)
       .map((p) => p.trim())
       .filter(Boolean)
@@ -132,7 +132,7 @@ export function exportManuscript(
       for (const h of s.headings) body.push(`<h${h.level + 1}>${esc(h.text)}</h${h.level + 1}>`)
       if (i > 0 && s.headings.length === 0) body.push('<p class="break">* * *</p>')
       if (opts.sceneTitles)
-        body.push(`<h4>${esc(plainText(s.ref.scene.text) || 'Untitled scene')}</h4>`)
+        body.push(`<h4>${esc(readText(s.ref.scene.text) || 'Untitled scene')}</h4>`)
       for (const p of paragraphs(s.ref.scene.draft ?? ''))
         body.push(`<p>${esc(p).replace(/\n/g, '<br>')}</p>`)
     })
@@ -157,7 +157,7 @@ ${body.join('\n')}
     }
     if (i > 0 && s.headings.length === 0) out.push(md ? '\\* \\* \\*' : '* * *', '')
     if (opts.sceneTitles)
-      out.push(md ? `#### ${plainText(s.ref.scene.text)}` : plainText(s.ref.scene.text), '')
+      out.push(md ? `#### ${readText(s.ref.scene.text)}` : readText(s.ref.scene.text), '')
     for (const p of paragraphs(s.ref.scene.draft ?? '')) out.push(p, '')
   })
   return (

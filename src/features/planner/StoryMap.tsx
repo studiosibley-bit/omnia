@@ -10,7 +10,7 @@
  */
 import { Maximize2, Minus, Plus, ScanSearch } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { plainText } from '../../core/mentions'
+import { readText } from '../../core/mentions'
 import type { CatColor, ID, PlanNode, StoryPlan } from '../../core/model/types'
 import { partColor, scenesWithin, unitLabel } from '../../core/plans'
 import styles from './StoryMap.module.css'
@@ -146,7 +146,7 @@ export function StoryMap({
     node.kind === 'scene' ? onSelect(node.id) : onOpenElement(node.id)
 
   const label = (node: PlanNode, isPart: boolean) => {
-    const text = plainText(node.text)
+    const text = readText(node.text)
     const unit = node.kind ? unitLabel(plan, node.kind) : ''
     // "Act 2 — Confrontation" reads as "Confrontation (Act 2)", as on the mockup.
     const split = /^(.+?)\s+[—–:-]\s+(.+)$/.exec(text)

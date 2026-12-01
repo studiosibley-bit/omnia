@@ -816,3 +816,24 @@ journey and checklist; the arcs panel stacks when narrow.
   minutes, or end early. Words written in the Manuscript (any story in the space) are counted
   live; at the end a soft chime and the result (words, words an hour, against the goal). Recent
   sprints and your best pace are remembered.
+
+## D57 — Settings, and colour themes (2026-12-01)
+
+A **Settings** page (sidebar, bottom). **Appearance**: light, dark or "Match my computer" (the
+top bar's sun/moon follows it), and a **colour theme** — presets (Studio, Ocean, Forest, Ember,
+Rose, Parchment, Midnight, Graphite) or **Your own**: an accent colour, and plain or tinted
+backgrounds (tint colour and strength). Purely visual and non-destructive: kept in this
+browser/computer only (`studio.appearance`), applied as a small generated stylesheet over the
+design tokens, nothing in any space changes, and "Back to the original colours" undoes it.
+Accent colours are nudged so text always meets contrast (tested for every preset and extreme
+custom colours, light and dark); category colours (entry types, subplots, acts) never change.
+Settings also has **Back up everything**. (`app/palette.ts`, `features/settings/`)
+
+## D58 — Consistency pass (2026-12-01)
+
+- **Names read as names.** Wherever text is shown rather than edited — scene and part titles on
+  the board, timeline, map, overview, manuscript (and its exports), continuity checks, list
+  previews, note previews — an @mention now reads "Nell Harrow", not "@Nell Harrow". Editors
+  still show the @ chip. (`readText` in `core/mentions.ts`.)
+- **The story's tabs stay at the top** while you scroll a long view (outline, board, manuscript);
+  sticky side panels (scene details, the manuscript's contents) sit just under them.

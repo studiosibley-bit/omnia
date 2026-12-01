@@ -43,7 +43,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { typesForNew, type SpaceDoc } from '../../core/doc'
 import { fieldByKey } from '../../core/fields'
 import { newId } from '../../core/ids'
-import { plainText } from '../../core/mentions'
+import { readText } from '../../core/mentions'
 import type { Entity, ID, PlanNode, SceneStatus, StoryPlan } from '../../core/model/types'
 import { createEntity } from '../../core/ops'
 import {
@@ -477,9 +477,9 @@ function HubOutline({
     nodes
       .filter((n) => n.kind !== 'note')
       .map((n) => {
-        const summary = plainText(n.summary ?? '')
+        const summary = readText(n.summary ?? '')
         if (n.kind === 'scene') {
-          const title = plainText(n.text) || 'Untitled scene'
+          const title = readText(n.text) || 'Untitled scene'
           const status = n.status ?? 'idea'
           const Icon = status === 'done' ? CheckCircle2 : status === 'drafted' ? CircleDot : Circle
           return (
@@ -508,7 +508,7 @@ function HubOutline({
         const done = scenes.filter((x) => x.status === 'done').length
         const isOpen = open.has(n.id)
         const title =
-          plainText(n.text) || `Untitled ${unitLabel(plan, n.kind ?? 'unit').toLowerCase()}`
+          readText(n.text) || `Untitled ${unitLabel(plan, n.kind ?? 'unit').toLowerCase()}`
         const color = colorOf.get(n.id)
         return (
           <li key={n.id} className={hub.oUnit} data-depth={depth}>
@@ -573,7 +573,7 @@ function HubOutline({
             {tops.map((n, i) => {
               const scenes = scenesWithin(n)
               const done = scenes.filter((x) => x.status === 'done').length
-              const title = plainText(n.text) || 'Untitled'
+              const title = readText(n.text) || 'Untitled'
               return (
                 <li key={n.id}>
                   <button
@@ -583,7 +583,7 @@ function HubOutline({
                     onClick={() => (n.kind === 'scene' ? onSelect(n.id) : onOpenElement(n.id))}
                   >
                     <span className={hub.oTileTitle}>{title}</span>
-                    {n.summary && <span className={hub.oTileSummary}>{plainText(n.summary)}</span>}
+                    {n.summary && <span className={hub.oTileSummary}>{readText(n.summary)}</span>}
                     <span className={hub.oMeta}>
                       {scenes.length ? `${done} / ${plural(scenes.length, 'scene')} done` : ''}
                     </span>
@@ -746,14 +746,14 @@ function HubArcs({
         </svg>
         {moments.length === 0 ? (
           <p className={hub.muted}>
-            {plainText(arc.start) || 'Where they start'} → {plainText(arc.end) || 'where they end'}
+            {readText(arc.start) || 'Where they start'} → {readText(arc.end) || 'where they end'}
           </p>
         ) : (
           <ul className={hub.checklist}>
             {moments.map(({ moment, scene }) => {
               const done = scene.scene.status === 'done'
               const text =
-                plainText(moment.text) || `${moment.kind || 'Step'} in scene ${scene.number}`
+                readText(moment.text) || `${moment.kind || 'Step'} in scene ${scene.number}`
               return (
                 <li key={moment.id}>
                   <button
@@ -857,7 +857,7 @@ function HubStoryboards({
   return (
     <ul className={hub.frames}>
       {frames.map(({ id, ref }) => {
-        const title = plainText(ref.scene.text) || 'Untitled scene'
+        const title = readText(ref.scene.text) || 'Untitled scene'
         return (
           <li key={`${ref.scene.id}:${id}`}>
             <button

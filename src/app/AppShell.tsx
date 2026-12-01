@@ -22,6 +22,7 @@ import {
   Sun,
   Undo2,
   ShieldCheck,
+  Settings,
 } from 'lucide-react'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { NavLink, Outlet, useMatch, useNavigate } from 'react-router'
@@ -50,6 +51,7 @@ import {
   saveThemePreference,
 } from './theme'
 import { SprintButton } from '../features/sprint/Sprint'
+import { THEME_EVENT } from '../features/settings/SettingsPage'
 import styles from './AppShell.module.css'
 
 export function AppShell() {
@@ -92,18 +94,24 @@ export function AppShell() {
           )}
         </nav>
 
-        {import.meta.env.DEV && (
-          <nav className={styles.navFooter} aria-label="Developer">
-            <ul className={styles.navList}>
+        <nav className={styles.navFooter} aria-label="App">
+          <ul className={styles.navList}>
+            <li>
+              <NavLink to="/settings" className={styles.navItem}>
+                <Settings size={17} strokeWidth={1.75} aria-hidden="true" />
+                Settings
+              </NavLink>
+            </li>
+            {import.meta.env.DEV && (
               <li>
                 <NavLink to="/design" className={styles.navItem}>
                   <Palette size={17} strokeWidth={1.75} aria-hidden="true" />
                   Design system
                 </NavLink>
               </li>
-            </ul>
-          </nav>
-        )}
+            )}
+          </ul>
+        </nav>
       </aside>
 
       <div className={styles.content}>
@@ -570,6 +578,18 @@ function ThemeToggle() {
       window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true,
     ),
   )
+  // Follow a change made in Settings.
+  useEffect(() => {
+    const sync = () =>
+      setTheme(
+        resolveTheme(
+          loadThemePreference(safeStorage()),
+          window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true,
+        ),
+      )
+    window.addEventListener(THEME_EVENT, sync)
+    return () => window.removeEventListener(THEME_EVENT, sync)
+  }, [])
   function toggle() {
     const next = theme === 'dark' ? 'light' : 'dark'
     setTheme(next)

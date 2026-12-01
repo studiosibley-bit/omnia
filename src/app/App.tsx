@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { createHashRouter, RouterProvider, type RouteObject } from 'react-router'
 import { DesignSystem } from '../features/specimen/DesignSystem'
 import { LibraryPage } from '../features/library/LibraryPage'
+import { SettingsPage } from '../features/settings/SettingsPage'
 import { SpaceHome } from '../features/space/SpaceHome'
 import { SpaceLayout } from '../features/space/SpaceLayout'
 import { TrashPage } from '../features/space/TrashPage'
@@ -43,6 +44,7 @@ export const routes: RouteObject[] = [
           },
         ],
       },
+      { path: 'settings', element: <SettingsPage /> },
       { path: 'design', element: <DesignSystem /> },
       { path: '*', element: <LibraryPage /> },
     ],

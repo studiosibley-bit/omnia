@@ -7,7 +7,7 @@
  */
 import { applyPatches, type SpaceDoc } from './doc'
 import { addNode, connectNodes, createMap, liveMaps, nodesOf, updateNode } from './maps'
-import { plainText } from './mentions'
+import { readText } from './mentions'
 import type { ID, MapNode, MindMap, PlanNode, StoryPlan } from './model/types'
 import { OpError, type OpContext } from './ops'
 import type { Patch } from './patch'
@@ -61,7 +61,7 @@ export function planCardInfo(
     node: part,
     label:
       part.kind === 'scene' ? `Scene ${number ?? ''}`.trim() : unitLabel(plan, part.kind ?? 'act'),
-    title: plainText(part.text) || (part.kind === 'scene' ? 'Untitled scene' : 'Untitled'),
+    title: readText(part.text) || (part.kind === 'scene' ? 'Untitled scene' : 'Untitled'),
   }
 }
 
@@ -114,7 +114,7 @@ export function startStoryMap(
           mapId: map.id,
           x: c * COL,
           y: r * ROW,
-          text: plainText(item.text),
+          text: readText(item.text),
           ...(c === 0 && item.kind !== 'scene' ? { color: 'violet' as const } : {}),
         },
         ctx,
@@ -186,7 +186,7 @@ export function cardToScene(
   const storyId = doc.maps[card.mapId]?.storyId
   const plan = storyId ? currentPlan(doc, storyId) : undefined
   if (!plan) throw new OpError('This board’s story has no plan yet')
-  const text = plainText(card.text).replace(/\s+/g, ' ').trim()
+  const text = readText(card.text).replace(/\s+/g, ' ').trim()
   if (!text) throw new OpError('Write the idea on the card first')
   const sceneId = ctx.newId()
   const outline = appendScene(plan.outline, parentId, {
@@ -221,7 +221,7 @@ export function planPartsOffBoard(doc: SpaceDoc, map: MindMap) {
     nodes.forEach((n) => {
       if (n.kind === 'note') return
       if (!on.has(n.id)) {
-        const title = plainText(n.text) || 'Untitled'
+        const title = readText(n.text) || 'Untitled'
         out.push({
           id: n.id,
           depth,

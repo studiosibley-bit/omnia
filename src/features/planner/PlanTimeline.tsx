@@ -9,7 +9,7 @@
 import { CornerUpLeft, Layers } from 'lucide-react'
 import { useMemo, type CSSProperties } from 'react'
 import type { SpaceDoc } from '../../core/doc'
-import { plainText } from '../../core/mentions'
+import { readText } from '../../core/mentions'
 import type { ID, StoryPlan } from '../../core/model/types'
 import { setNodeFields } from '../../core/plans'
 import { storyTimeline, type TimedScene } from '../../core/storyTime'
@@ -57,7 +57,7 @@ export function PlanTimeline({
 
   const card = (t: TimedScene, opts: { showWhen: boolean; told?: boolean }) => {
     const s = t.ref.scene
-    const title = plainText(s.text) || 'Untitled scene'
+    const title = readText(s.text) || 'Untitled scene'
     const color = s.threads?.map((id) => threadColor.get(id)).find(Boolean)
     return (
       <li
@@ -113,8 +113,7 @@ export function PlanTimeline({
     const last = groups[groups.length - 1]
     const key = act?.id ?? 'none'
     if (last && last.key === key) last.scenes.push(t)
-    else
-      groups.push({ key, label: act ? plainText(act.text) || 'Untitled' : 'Scenes', scenes: [t] })
+    else groups.push({ key, label: act ? readText(act.text) || 'Untitled' : 'Scenes', scenes: [t] })
   }
 
   return (

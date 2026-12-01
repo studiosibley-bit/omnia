@@ -15,7 +15,7 @@ import {
 } from '../../../core/fields'
 import { dayNumber, dayToIso, longDay, parseTaskInput, relativeDay } from '../../../core/realDates'
 import { fieldRefs } from '../../../core/graph'
-import { plainText } from '../../../core/mentions'
+import { readText } from '../../../core/mentions'
 import type { SpaceDoc } from '../../../core/doc'
 import type { Entity, EntityType, Field, FieldDef } from '../../../core/model/types'
 import { createEntity, setFieldByKey, setFieldValue } from '../../../core/ops'
@@ -117,7 +117,7 @@ export function GalleryView({ doc, type, entries }: ViewProps) {
                 {details.length > 0 && (
                   <span className={styles.cardMeta}>{details.join(' · ')}</span>
                 )}
-                {e.summary && <span className={styles.clamp2}>{plainText(e.summary)}</span>}
+                {e.summary && <span className={styles.clamp2}>{readText(e.summary)}</span>}
               </span>
             </Link>
           </li>
@@ -432,7 +432,7 @@ export function BoardView({ doc, type, entries }: ViewProps) {
                   <Link to={entryPath(doc, e.id)} className={styles.boardTitle} draggable={false}>
                     {e.title || 'Untitled'}
                   </Link>
-                  {e.summary && <span className={styles.clamp2}>{plainText(e.summary)}</span>}
+                  {e.summary && <span className={styles.clamp2}>{readText(e.summary)}</span>}
                   <Menu
                     trigger={
                       <button
@@ -473,7 +473,7 @@ export function DocumentsView({ doc, entries }: ViewProps) {
     <ul className={styles.documents}>
       {sorted.map((e) => {
         const body =
-          plainText(e.summary) ||
+          readText(e.summary) ||
           e.fields
             .map((f) => (f.kind === 'longText' || f.kind === 'outline' ? displayValue(f) : ''))
             .find(Boolean)
@@ -555,7 +555,7 @@ function TreeNode({
         <Link to={entryPath(doc, entity.id)} className={styles.treeLink}>
           {entity.title || 'Untitled'}
         </Link>
-        {entity.summary && <span className={styles.treeSummary}>{plainText(entity.summary)}</span>}
+        {entity.summary && <span className={styles.treeSummary}>{readText(entity.summary)}</span>}
       </div>
       {open && children.length > 0 && (
         <ul role="group" className={styles.treeChildren}>
@@ -596,7 +596,7 @@ export function TimelineView({ doc, entries }: ViewProps) {
             <Link to={entryPath(doc, e.id)} className={styles.timelineTitle}>
               {e.title || 'Untitled'}
             </Link>
-            {e.summary && <span className={styles.clamp2}>{plainText(e.summary)}</span>}
+            {e.summary && <span className={styles.clamp2}>{readText(e.summary)}</span>}
           </li>
         )
       })}

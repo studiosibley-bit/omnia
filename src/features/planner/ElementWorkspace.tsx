@@ -9,7 +9,7 @@ import { ArrowLeft, Maximize2, Plus, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { SpaceDoc } from '../../core/doc'
 import { newId } from '../../core/ids'
-import { plainText } from '../../core/mentions'
+import { readText } from '../../core/mentions'
 import type { Entity, ID, PlanNode, StoryPlan } from '../../core/model/types'
 import {
   ELEMENT_LINK_KINDS,
@@ -92,7 +92,7 @@ export function ElementWorkspace({
           <span key={p.id}>
             <span aria-hidden="true">›</span>
             <button type="button" onClick={() => onOpen(p.id)}>
-              {plainText(p.text) || unitLabel(plan, p.kind ?? 'act')}
+              {readText(p.text) || unitLabel(plan, p.kind ?? 'act')}
             </button>
           </span>
         ))}
@@ -136,7 +136,7 @@ export function ElementWorkspace({
           <PictureGrid
             ids={node.imageIds ?? []}
             spaceId={spaceId}
-            title={plainText(node.text) || kindName}
+            title={readText(node.text) || kindName}
             empty="Mood boards, places, faces, sketches — anything that helps you see it."
             onChange={(label, imageIds) => set(label, { imageIds })}
           />
@@ -297,7 +297,7 @@ function Contents({
                 {c.kind === 'scene' ? `${numbers.get(c.id)}` : unitLabel(plan, c.kind ?? 'act')}
               </span>
               <button type="button" className={styles.dashLinkButton} onClick={() => onOpen(c.id)}>
-                {plainText(c.text) || 'Untitled'}
+                {readText(c.text) || 'Untitled'}
               </button>
               {c.kind === 'scene' && (
                 <span className={styles.dashMeta}>
@@ -376,7 +376,7 @@ function Connections({
             n.kind === 'scene' ? `Scene ${numbers.get(n.id)}` : unitLabel(plan, n.kind ?? 'act')
           out.push({
             id: n.id,
-            label: `${'  '.repeat(depth)}${name}: ${plainText(n.text) || 'Untitled'}`,
+            label: `${'  '.repeat(depth)}${name}: ${readText(n.text) || 'Untitled'}`,
           })
         }
         if (!isLeafKind(n.kind)) walk(n.children, depth + 1)
@@ -407,13 +407,13 @@ function Connections({
                 className={styles.dashLinkButton}
                 onClick={() => onOpen(other.id)}
               >
-                {plainText(other.text) || 'Untitled'}
+                {readText(other.text) || 'Untitled'}
               </button>
               <span className={styles.dashMeta}>{k}</span>
               <button
                 type="button"
                 className={styles.wsFieldRemove}
-                aria-label={`Remove connection to ${plainText(other.text)}`}
+                aria-label={`Remove connection to ${readText(other.text)}`}
                 onClick={() => {
                   edit('Remove connection', (p) => ({
                     outline: removeElementLink(p.outline, from, link.id),

@@ -10,6 +10,7 @@ import './styles/base.css'
 
 import { App } from './app/App'
 import { applyThemePreference, loadThemePreference } from './app/theme'
+import { applyAppearance, loadAppearance } from './app/palette'
 import { createWorkspaceStore } from './state/workspace'
 import { createIndexedDbAdapter, requestPersistentStorage } from './storage/indexeddb'
 
@@ -21,6 +22,7 @@ try {
   storage = undefined
 }
 applyThemePreference(document.documentElement, loadThemePreference(storage))
+applyAppearance(document, loadAppearance(storage))
 
 const store = createWorkspaceStore({ adapter: createIndexedDbAdapter() })
 

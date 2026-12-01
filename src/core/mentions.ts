@@ -86,6 +86,22 @@ export function plainText(stored: string, titleOf?: TitleOf): string {
   return toShown(stored, titleOf).text
 }
 
+/**
+ * Text for reading, not editing: names appear as plain words ("Nell Harrow
+ * comes home"), without the "@" the editors show (D58). Use it for titles,
+ * previews, headings and exports.
+ */
+export function readText(stored: string, titleOf?: TitleOf): string {
+  const { text, spans } = toShown(stored, titleOf)
+  let out = ''
+  let at = 0
+  for (const s of [...spans].sort((a, b) => a.start - b.start)) {
+    out += text.slice(at, s.start) + text.slice(s.start + 1, s.end)
+    at = s.end
+  }
+  return out + text.slice(at)
+}
+
 /** Shown text + mention spans → stored text. */
 export function fromShown(text: string, spans: readonly MentionSpan[]): string {
   let out = ''

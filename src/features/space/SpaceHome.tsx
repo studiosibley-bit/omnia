@@ -2,7 +2,7 @@ import { ArrowRight, BookOpen, ChevronDown, Plus, Search } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { entityTypesInOrder, liveEntities, type SpaceDoc } from '../../core/doc'
-import { plainText } from '../../core/mentions'
+import { readText } from '../../core/mentions'
 import { dateSort, dueDay, fieldByKey, isDone } from '../../core/fields'
 import { dayNumber, relativeDay } from '../../core/realDates'
 import type { Entity, EntityType } from '../../core/model/types'
@@ -398,7 +398,7 @@ function NotesPanel({ doc, live, base }: { doc: SpaceDoc; live: Entity[]; base: 
         <ul className={styles.rows}>
           {notes.map((n) => {
             const body = n.fields.find((f) => f.key === 'body')
-            const preview = body ? displayValue(body) : plainText(n.summary)
+            const preview = body ? displayValue(body) : readText(n.summary)
             return (
               <li key={n.id}>
                 <Link to={`${base}/entry/${n.id}`} className={styles.note}>

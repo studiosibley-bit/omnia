@@ -4,7 +4,7 @@
  *    Phase 7 adds panels' shot, camera, lighting and dialogue.
  * Both are the same scenes as the outline — nothing is copied.
  */
-import { plainText } from '../../core/mentions'
+import { readText } from '../../core/mentions'
 import type { ID, StoryPlan } from '../../core/model/types'
 import { scenesInOrder, setNodeFields } from '../../core/plans'
 import type { SpaceDoc } from '../../core/doc'
@@ -29,8 +29,8 @@ function sectionsOf(plan: StoryPlan) {
     const act = r.act?.id ?? null
     const group = r.group?.id ?? null
     const heading = {
-      act: act !== lastAct && r.act ? plainText(r.act.text) || 'Untitled' : null,
-      group: (group !== lastGroup || act !== lastAct) && r.group ? plainText(r.group.text) : null,
+      act: act !== lastAct && r.act ? readText(r.act.text) || 'Untitled' : null,
+      group: (group !== lastGroup || act !== lastAct) && r.group ? readText(r.group.text) : null,
     }
     lastAct = act
     lastGroup = group
@@ -51,7 +51,7 @@ export function StoryboardView({ doc, plan, edit, selectedId, onSelect }: ViewPr
       )}
       {rows.map(({ ref, heading }) => {
         const s = ref.scene
-        const title = plainText(s.text) || 'Untitled scene'
+        const title = readText(s.text) || 'Untitled scene'
         return (
           <section key={s.id} className={styles.boardScene} aria-label={`Scene ${ref.number}`}>
             {heading.act && <h2 className={styles.msAct}>{heading.act}</h2>}

@@ -7,7 +7,7 @@ import { AlertTriangle, ArrowRight, CheckCircle2, Circle, Plus, Trash2 } from 'l
 import { useMemo } from 'react'
 import type { SpaceDoc } from '../../core/doc'
 import { newId } from '../../core/ids'
-import { plainText } from '../../core/mentions'
+import { readText } from '../../core/mentions'
 import type { ID, StoryPlan } from '../../core/model/types'
 import { clueStatus, scenesInOrder, type ClueState } from '../../core/plans'
 import { Button } from '../../ui/Button'
@@ -57,7 +57,7 @@ export function CluesView({ plan, edit }: ToolProps) {
       <option value="">—</option>
       {scenes.map((r) => (
         <option key={r.scene.id} value={r.scene.id}>
-          {r.number}. {plainText(r.scene.text).slice(0, 48) || 'Untitled scene'}
+          {r.number}. {readText(r.scene.text).slice(0, 48) || 'Untitled scene'}
         </option>
       ))}
     </select>

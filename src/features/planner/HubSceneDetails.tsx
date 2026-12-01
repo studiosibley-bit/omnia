@@ -18,7 +18,7 @@ import {
 import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
-import { plainText } from '../../core/mentions'
+import { readText } from '../../core/mentions'
 import type { ID, PlanNode, SceneStatus, StoryPlan } from '../../core/model/types'
 import { detachNode, scenesInOrder, setNodeFields } from '../../core/plans'
 import { useActions } from '../../state/react'
@@ -78,7 +78,7 @@ export function HubSceneDetails({
   const cast = (scene.cast ?? []).map((id) => doc.entities[id]).filter((e) => e && !e.deletedAt)
   const where = [ref?.act?.text, ref?.group?.text]
     .filter(Boolean)
-    .map((t) => plainText(t!))
+    .map((t) => readText(t!))
     .join(' › ')
 
   return (
@@ -247,7 +247,7 @@ export function HubSceneDetails({
               onSelect: () => {
                 edit('Delete scene', (p) => ({ outline: detachNode(p.outline, scene.id).outline }))
                 onCleared()
-                toast(`Deleted “${plainText(scene.text) || 'Untitled scene'}”`, {
+                toast(`Deleted “${readText(scene.text) || 'Untitled scene'}”`, {
                   action: { label: 'Undo', run: () => undo() },
                 })
               },

@@ -9,7 +9,7 @@ import { typesForNew, type SpaceDoc } from '../../core/doc'
 import { createEntity } from '../../core/ops'
 import { useActions } from '../../state/react'
 import { newId } from '../../core/ids'
-import { plainText } from '../../core/mentions'
+import { readText } from '../../core/mentions'
 import type { ID, PlanNode, SceneStatus, StoryPlan } from '../../core/model/types'
 import { addThread, sceneEntityIds, scenesInOrder, setNodeFields } from '../../core/plans'
 import { sameTimeAs, storyTimeline } from '../../core/storyTime'
@@ -70,7 +70,7 @@ export function SceneDetails({
   const where = ref
     ? [ref.act?.text, ref.group?.text]
         .filter(Boolean)
-        .map((t) => plainText(t!))
+        .map((t) => readText(t!))
         .join(' › ')
     : ''
 

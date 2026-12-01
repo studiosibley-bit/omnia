@@ -120,3 +120,13 @@ describe('a finished mention', () => {
     expect(m.activeQuery('my friend @Dana and @Bo', 23, spans)).toEqual({ start: 20, query: 'Bo' })
   })
 })
+
+describe('readText (D58)', () => {
+  it('shows names as plain words for reading', async () => {
+    const m = await import('./mentions')
+    expect(m.readText('Met @[Maren Ashvale](e1) at the light.')).toBe(
+      'Met Maren Ashvale at the light.',
+    )
+    expect(m.readText('An email: a@b.com')).toBe('An email: a@b.com')
+  })
+})

@@ -1,5 +1,5 @@
 import type { Field, FictionalDate } from '../../core/model/types'
-import { plainText } from '../../core/mentions'
+import { readText } from '../../core/mentions'
 import { isOutline, preview } from '../../core/outline'
 
 /** A short human-readable version of a field value, or '' if it's empty. */
@@ -19,7 +19,7 @@ export function displayValue(field: Field): string {
     case 'outline':
       return isOutline(v) ? preview(v) : ''
     default:
-      return typeof v === 'string' ? plainText(v).trim() : ''
+      return typeof v === 'string' ? readText(v).trim() : ''
   }
 }
 

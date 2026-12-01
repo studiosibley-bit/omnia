@@ -18,7 +18,7 @@ import type { SpaceDoc } from '../../core/doc'
 import { connectionsOf, fieldRefs, type Connection } from '../../core/graph'
 import { fieldSuggestions } from '../../core/fieldSuggestions'
 import { mapsWithEntity } from '../../core/maps'
-import { mentionedIds, plainText } from '../../core/mentions'
+import { mentionedIds, readText } from '../../core/mentions'
 import { scenesWithEntity } from '../../core/plans'
 import { isOutline } from '../../core/outline'
 import { entityTypesInOrder } from '../../core/doc'
@@ -810,7 +810,7 @@ export function ScenesCard({ doc, entity }: Pick<EntryProps, 'doc' | 'entity'>) 
                   to={`/space/${doc.space.id}/story/${project.id}?scene=${ref.scene.id}`}
                 >
                   <span className={styles.sceneNumber}>{ref.number}</span>
-                  {plainText(ref.scene.text).trim() || 'Untitled scene'}
+                  {readText(ref.scene.text).trim() || 'Untitled scene'}
                 </Link>
               </li>
             ))}

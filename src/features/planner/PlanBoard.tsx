@@ -7,7 +7,7 @@ import { MapPin, Plus, StickyNote } from 'lucide-react'
 import { useMemo, useState, type CSSProperties, type DragEvent } from 'react'
 import type { SpaceDoc } from '../../core/doc'
 import { newId } from '../../core/ids'
-import { plainText } from '../../core/mentions'
+import { readText } from '../../core/mentions'
 import type { ID, PlanNode, StoryPlan } from '../../core/model/types'
 import { appendScene, isLeafKind, moveNodeTo, scenesInOrder, unitLabel } from '../../core/plans'
 import { initials } from '../entries/display'
@@ -216,11 +216,11 @@ export function PlanBoard({
                         <span className={styles.cardTop}>
                           <span className={styles.cardNo}>{numbers.get(s.id)}</span>
                           <span className={styles.cardTitle}>
-                            {plainText(s.text).trim() || 'Untitled scene'}
+                            {readText(s.text).trim() || 'Untitled scene'}
                           </span>
                         </span>
                         {s.summary && (
-                          <span className={styles.cardSummary}>{plainText(s.summary)}</span>
+                          <span className={styles.cardSummary}>{readText(s.summary)}</span>
                         )}
                         {(pov || place || notes > 0) && (
                           <span className={styles.cardMeta}>
