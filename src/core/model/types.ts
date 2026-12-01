@@ -271,6 +271,8 @@ export interface MindMap extends Meta {
   spaceId: ID
   title: string
   style: MapStyle
+  /** Set on a story's own plot board (D54): the story it maps. */
+  storyId?: ID | null
 }
 
 export interface MapNode extends Meta {
@@ -280,6 +282,11 @@ export interface MapNode extends Meta {
   text: string
   /** Set when the card is an entry from the space. */
   entityId?: ID | null
+  /**
+   * On a story's plot board: the scene or part of the plan this card stands for
+   * (D54). The card shows its current title; `text` keeps the last one as a fallback.
+   */
+  planNodeId?: ID | null
   /** Branches: the card this one grows from. null for cards placed by hand. */
   parentId: ID | null
   /** Order among siblings. */

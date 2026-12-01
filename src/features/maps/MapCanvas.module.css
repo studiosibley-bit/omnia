@@ -357,6 +357,8 @@
 /* ---------- Overlays ---------- */
 .panel {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: var(--space-2);
 }
@@ -455,9 +457,25 @@
 }
 
 /* The selected card's tools: one bar at the top of the canvas. */
-.cardBar {
-  margin-top: var(--space-3);
-  max-width: calc(100% - 26rem); /* clear of the Add entry / zoom panel on the right */
+/* The top strip: tools on the right, the selected card's toolbar to their left;
+   when there isn't room, the toolbar drops to the next line instead of overlapping. */
+.topStrip {
+  width: calc(100% - 30px);
+  display: flex;
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.topStrip > * {
+  pointer-events: auto;
+}
+
+.topStrip .toolbar {
+  flex-wrap: wrap;
+  max-width: 100%;
 }
 
 .toolbarName {
@@ -494,4 +512,31 @@
 .mentionGone {
   color: var(--color-text-faint);
   text-decoration: line-through;
+}
+
+/* A story's plot board (D54): a card standing for a scene or part of the plan. */
+.planTag {
+  display: block;
+  margin-bottom: 2px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-accent);
+  white-space: nowrap;
+}
+
+.card[data-plan] {
+  border-left: 3px solid var(--color-accent);
+}
+
+/* The plot board inside the story's Story Map tab. */
+.plotBoard {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--topbar-height) - 15rem);
+  min-height: 30rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
 }

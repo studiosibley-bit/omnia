@@ -315,7 +315,12 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
       fromId: ref(l.fromId),
       toId: ref(l.toId),
     })),
-    maps: (data.maps ?? []).map((m) => ({ ...m, id: ref(m.id), spaceId })),
+    maps: (data.maps ?? []).map((m) => ({
+      ...m,
+      id: ref(m.id),
+      spaceId,
+      ...(m.storyId ? { storyId: ref(m.storyId) } : {}),
+    })),
     mapNodes: (data.mapNodes ?? []).map((n) => ({
       ...n,
       id: ref(n.id),

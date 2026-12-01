@@ -30,7 +30,7 @@ import { toast } from '../../ui/toast'
 import { PlanBoard } from './PlanBoard'
 import { PlanOutline } from './PlanOutline'
 import { ManuscriptView, StoryboardView } from './PlanViews'
-import { StoryMap } from './StoryMap'
+import { StoryMapView } from './StoryMapView'
 import { PlanTimeline, type TimelineOrder } from './PlanTimeline'
 import { CluesView } from './PlanTools'
 import { CharactersView, SubplotsView } from './PlanArcs'
@@ -197,13 +197,13 @@ export function Planner({
             </div>
           )}
           {!element && view === 'map' && (
-            <StoryMap
+            <StoryMapView
+              doc={doc}
+              story={story}
               plan={plan}
-              title={story.title}
               selectedId={scene?.id ?? null}
               onSelect={select}
               onOpenElement={openElement}
-              tall
             />
           )}
           {!element && view === 'storyboard' && (

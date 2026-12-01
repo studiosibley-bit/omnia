@@ -735,3 +735,26 @@ never cuts a line off (this affected boxes across the app).
 
 Picking a scene in either view opens its details beside. The overview's arc panel draws the same
 rising-and-falling journey; a scene's details show each step's kind.
+
+## D54 — Story planner, phase 6: each story's plot board (2026-12-01)
+
+Each story can have its own map, built on the mind map (the user's choice in phase 0): the
+**plot board**, a whiteboard where the story's scenes and parts sit as cards beside free ideas.
+
+- **Story Map tab** now has two views: **Plot board** and **Structure** (the diagram drawn from
+  the outline, as before). "Start the plot board" lays the plan out act by act — each act, then
+  its scenes (or its beats, if it has no scenes yet), each leading to the next. The board is
+  also listed with the space's maps and opens full screen ("Plot board · <story>" links back).
+- **Scene cards** (`MapNode.planNodeId`): show the scene's current title with a "SCENE 3" /
+  "ACT" tag; renaming the card renames the scene; ↗ / "Open" opens its workspace. If the scene
+  isn't in the current version of the plan, the card says so and keeps its last title.
+- **From the plan**: put any scene or part that isn't on the board yet onto it.
+- **Ideas and what-ifs**: any plain card. **Make it a scene** adds it to the outline — into any
+  act, chapter or beat, or at the end — and the card becomes that scene's card.
+- **Cause and effect**: lines on a plot board have arrows and offer "leads to", "causes",
+  "because of", "what if…", "instead of", "reveals", "complicates", "resolves" (or any words).
+- A map knows its story (`MindMap.storyId`, carried through export and import).
+
+Also fixed on every map: the selected card's toolbar and the map's tools now share one strip
+across the top, so the toolbar moves under the tools when space is short instead of covering
+them (it hid "Make it an entry" on narrower boards).

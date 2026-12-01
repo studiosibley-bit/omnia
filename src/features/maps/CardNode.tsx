@@ -28,6 +28,8 @@ export interface CardData extends Record<string, unknown> {
     imageId: ID | null
     missing: boolean
   } | null
+  /** On a story's plot board: the scene or part this card stands for (D54). */
+  plan: { id: ID; label: string; missing: boolean } | null
   /** Accent for the card: its own colour, else its branch's. */
   tint: CatColor | null
   depth: number
@@ -93,7 +95,7 @@ function CardText({ stored }: { stored: string }) {
 
 export const CardNode = memo(function CardNode({ id, data, selected }: NodeProps<CardNodeType>) {
   const actions = useMapActions()
-  const { entity } = data
+  const { entity, plan } = data
   const isCentre = data.style === 'branches' && data.depth === 0
   const style = data.tint
     ? ({ '--tint': `var(--color-cat-${data.tint})` } as CSSProperties)
@@ -108,7 +110,8 @@ export const CardNode = memo(function CardNode({ id, data, selected }: NodeProps
       data-selected={selected || undefined}
       data-tinted={data.tint ? true : undefined}
       data-drop={data.dropTarget || undefined}
-      data-missing={entity?.missing || undefined}
+      data-missing={entity?.missing || plan?.missing || undefined}
+      data-plan={plan ? true : undefined}
       style={style}
       onDoubleClick={(e) => {
         e.stopPropagation()
@@ -143,7 +146,8 @@ export const CardNode = memo(function CardNode({ id, data, selected }: NodeProps
         <CardEditor id={id} data={data} />
       ) : (
         <span className={styles.label} data-empty={!data.label || undefined}>
-          {entity ? (
+          {plan && <span className={styles.planTag}>{plan.label}</span>}
+          {entity || plan ? (
             data.label
           ) : data.label ? (
             <CardText stored={data.stored} />
@@ -163,6 +167,20 @@ export const CardNode = memo(function CardNode({ id, data, selected }: NodeProps
           onClick={(e) => {
             e.stopPropagation()
             actions.openEntry(entity.id)
+          }}
+        >
+          <ArrowUpRight size={14} />
+        </button>
+      )}
+      {plan && !plan.missing && !data.editing && (
+        <button
+          type="button"
+          className={`${styles.open} nodrag`}
+          aria-label={`Open ${data.label}`}
+          title={`Open this ${plan.label.toLowerCase().startsWith('scene') ? 'scene' : 'part'}`}
+          onClick={(e) => {
+            e.stopPropagation()
+            actions.openPlanPart(plan.id)
           }}
         >
           <ArrowUpRight size={14} />
@@ -197,7 +215,8 @@ export const CardNode = memo(function CardNode({ id, data, selected }: NodeProps
 
 function CardEditor({ id, data }: { id: ID; data: CardData }) {
   const actions = useMapActions()
-  const isEntity = data.entity !== null
+  // An entry's or a scene's card edits its name, as plain words.
+  const isEntity = data.entity !== null || (data.plan !== null && !data.plan.missing)
   const [draft, setDraft] = useState(() => data.seed ?? (isEntity ? data.label : data.stored))
   const ref = useRef<HTMLTextAreaElement>(null)
   const done = useRef(false)
@@ -244,7 +263,8 @@ function CardEditor({ id, data }: { id: ID; data: CardData }) {
   const common = {
     ref,
     className: `${styles.editor} nodrag nopan nowheel`,
-    'aria-label': isEntity ? 'Entry name' : 'Card text',
+    'aria-label':
+      data.plan && !data.plan.missing ? 'Scene name' : isEntity ? 'Entry name' : 'Card text',
     placeholder: isEntity ? 'Name' : 'Type, or @ for an entry',
     onKeyDown,
     onBlur: () => finish(draft, 'blur'),

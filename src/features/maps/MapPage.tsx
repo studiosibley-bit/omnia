@@ -1,6 +1,6 @@
 import { ReactFlowProvider } from '@xyflow/react'
 import { Copy, Ellipsis, GitFork, LayoutDashboard, Trash2 } from 'lucide-react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { duplicateMap, trashMap, updateMap } from '../../core/maps'
 import { useActions, useWorkspace } from '../../state/react'
 import { AutoTextarea } from '../../ui/AutoTextarea'
@@ -48,7 +48,15 @@ export default function MapPage() {
             })
           }
         />
-        <span className={styles.kind}>{map.style === 'branches' ? 'Branches' : 'Whiteboard'}</span>
+        {map.storyId && doc.projects[map.storyId] ? (
+          <Link className={styles.kind} to={`${base}/story/${map.storyId}?view=map`}>
+            Plot board · {doc.projects[map.storyId]!.title || 'Untitled story'}
+          </Link>
+        ) : (
+          <span className={styles.kind}>
+            {map.style === 'branches' ? 'Branches' : 'Whiteboard'}
+          </span>
+        )}
         <Menu
           align="end"
           trigger={

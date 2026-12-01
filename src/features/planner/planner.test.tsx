@@ -108,6 +108,29 @@ describe('Story planner', () => {
     })
   })
 
+  it('starts a plot board from the plan, with scenes as cards', async () => {
+    const { s, project, user } = await setup()
+    await user.click(await screen.findByRole('button', { name: /Start planning/ }))
+    await user.click(await screen.findByRole('tab', { name: 'Overview' }))
+    await user.click(screen.getByRole('button', { name: 'Add Scene' }))
+    await user.type(
+      within(screen.getByRole('region', { name: 'Scene Details' })).getByRole('textbox', {
+        name: 'Scene title',
+      }),
+      'Arrival',
+    )
+    await user.click(screen.getByRole('tab', { name: 'Story Map' }))
+    expect(screen.getByRole('radio', { name: 'Structure', checked: true })).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Plot board' }))
+    await user.click(screen.getByRole('button', { name: 'Start the plot board' }))
+    const map = Object.values(s().doc!.maps).find((m) => m.storyId === project.id)
+    expect(map).toBeDefined()
+    expect(
+      await screen.findByRole('button', { name: /From the plan/ }, { timeout: 4000 }),
+    ).toBeInTheDocument()
+    expect((await screen.findAllByText('Scene 1')).length).toBeGreaterThan(0)
+  })
+
   it('writes scenes in the manuscript, read in order', async () => {
     const { plan, user } = await setup()
     await user.click(await screen.findByRole('button', { name: /Start planning/ }))

@@ -13,6 +13,7 @@ import { mentionedIds, plainText } from './mentions'
 import type { CatColor, Entity, ID, Link, MapEdge, MapNode, MapStyle, MindMap } from './model/types'
 import { addLink, cleanTitle, createEntity, OpError, type OpContext } from './ops'
 import type { Patch } from './patch'
+import { currentPlan, findPlanNode } from './plans'
 
 /* ------------------------------------------------------------------ */
 /* Queries                                                             */
@@ -69,11 +70,17 @@ export function relationshipsOnMap(
   return out
 }
 
-/** The words a card shows: an entry's current title, or its own text. */
+/** The words a card shows: an entry's current title, a scene's (D54), or its own text. */
 export function cardLabel(doc: SpaceDoc, node: MapNode): string {
   if (node.entityId) {
     const e = doc.entities[node.entityId]
     return e ? e.title || 'Untitled' : 'Missing entry'
+  }
+  if (node.planNodeId) {
+    const storyId = doc.maps[node.mapId]?.storyId
+    const plan = storyId ? currentPlan(doc, storyId) : undefined
+    const part = plan ? findPlanNode(plan.outline.nodes, node.planNodeId) : undefined
+    if (part) return plainText(part.text) || 'Untitled'
   }
   return plainText(node.text)
 }

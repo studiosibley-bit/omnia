@@ -25,7 +25,17 @@ import {
   type NodeChange,
   type XYPosition,
 } from '@xyflow/react'
-import { ArrowUpRight, Maximize, Minus, Plus, Sparkles, Trash2, UserPlus } from 'lucide-react'
+import {
+  ArrowUpRight,
+  Clapperboard,
+  ListPlus,
+  Maximize,
+  Minus,
+  Plus,
+  Sparkles,
+  Trash2,
+  UserPlus,
+} from 'lucide-react'
 import {
   useCallback,
   useEffect,
@@ -68,6 +78,15 @@ import {
   type MindMap,
 } from '../../core/model/types'
 import { removeLink, updateEntity, updateLink } from '../../core/ops'
+import { currentPlan, isLeafKind, scenesInOrder, unitLabel } from '../../core/plans'
+import {
+  addPlanCard,
+  cardToScene,
+  planCardInfo,
+  planPartsOffBoard,
+  PLOT_LINE_WORDS,
+  renamePlanCard,
+} from '../../core/storyMap'
 import { useActions, useWorkspace, useWorkspaceStore } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { Menu } from '../../ui/Menu'
@@ -107,6 +126,9 @@ export function MapCanvas({ map }: { map: MindMap }) {
   const flow = useReactFlow<CardNodeType, BranchEdgeType | LineEdgeType>()
   const wrapper = useRef<HTMLDivElement>(null)
   const branches = map.style === 'branches'
+  /** A story's plot board (D54): the story it maps, and that story's plan. */
+  const story = map.storyId ? doc.projects[map.storyId] : undefined
+  const storyPlan = story ? currentPlan(doc, story.id) : undefined
 
   const [sizes, setSizes] = useState<ReadonlyMap<ID, Size>>(new Map())
   const [selected, setSelected] = useState<ReadonlySet<ID>>(new Set())
@@ -241,6 +263,14 @@ export function MapCanvas({ map }: { map: MindMap }) {
                   missing: !e || e.deletedAt !== undefined,
                 }
               : null,
+            plan: n.planNodeId
+              ? (() => {
+                  const info = planCardInfo(doc, n)
+                  return info
+                    ? { id: n.planNodeId, label: info.label, missing: false }
+                    : { id: n.planNodeId, label: 'Not in this version', missing: true }
+                })()
+              : null,
             tint: n.color ?? (branches && p.depth > 0 ? (branchColor.get(n.id) ?? null) : null),
             depth: p.depth,
             side: p.side,
@@ -317,7 +347,15 @@ export function MapCanvas({ map }: { map: MindMap }) {
         source: e.fromId,
         target: e.toId,
         selected: selectedLine === id,
-        data: { label: e.label, kind: 'edge', editing: editingLine === id, away },
+        // A plot board's lines read one way: this leads to / causes that.
+        ...(story ? { markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14 } } : {}),
+        data: {
+          label: e.label,
+          kind: 'edge',
+          editing: editingLine === id,
+          away,
+          ...(story ? { suggest: PLOT_LINE_WORDS } : {}),
+        },
       })
     }
     return out
@@ -333,6 +371,7 @@ export function MapCanvas({ map }: { map: MindMap }) {
     selectedLine,
     editingLine,
     mainCentre,
+    story,
   ])
 
   /* ---------- Changes coming from the canvas ---------- */
@@ -523,7 +562,12 @@ export function MapCanvas({ map }: { map: MindMap }) {
     } else {
       node = d.mapNodes[id] ?? null
       if (!node) return
-      if (node.entityId) {
+      if (node.planNodeId && planCardInfo(d, node)) {
+        const title = value.replace(/\s+/g, ' ').trim()
+        if (title && title !== planCardInfo(d, node)!.title) {
+          perform('Rename scene', (ctx, doc0) => renamePlanCard(doc0!, node!.id, title, ctx))
+        }
+      } else if (node.entityId) {
         const e = d.entities[node.entityId]
         const title = value.replace(/\s+/g, ' ').trim()
         if (e && title && title !== e.title) {
@@ -625,6 +669,8 @@ export function MapCanvas({ map }: { map: MindMap }) {
     finishEdit,
     toggleCollapse,
     openEntry: (entityId) => navigate(`/space/${doc.space.id}/entry/${entityId}`),
+    openPlanPart: (planNodeId) =>
+      story && navigate(`/space/${doc.space.id}/story/${story.id}?el=${planNodeId}`),
     startLineEdit: (id) => {
       setSelectedLine(id)
       setEditingLine(id)
@@ -912,6 +958,45 @@ export function MapCanvas({ map }: { map: MindMap }) {
     if (r) select(r.node.id)
   }
 
+  /* ---------- A story's plot board (D54) ---------- */
+
+  /** Every unit of the plan (acts, chapters, beats…), for "Make it a scene → Into …". */
+  const storyParts = useMemo(() => {
+    if (!storyPlan) return []
+    const out: Array<{ id: ID; label: string }> = []
+    const walk = (nodes: typeof storyPlan.outline.nodes) =>
+      nodes.forEach((n) => {
+        if (isLeafKind(n.kind)) return
+        out.push({
+          id: n.id,
+          label: `${unitLabel(storyPlan, n.kind ?? 'act')}: ${plainText(n.text) || 'Untitled'}`,
+        })
+        walk(n.children)
+      })
+    walk(storyPlan.outline.nodes)
+    return out
+  }, [storyPlan])
+
+  const offBoard = useMemo(() => (story ? planPartsOffBoard(doc, map) : []), [doc, map, story])
+
+  function makeScene(cardId: ID, parentId: ID | null) {
+    const r = perform('Make it a scene', (ctx, d) => cardToScene(d!, cardId, parentId, ctx))
+    if (!r) return
+    const plan = story ? currentPlan(fresh(), story.id) : undefined
+    const n = plan
+      ? scenesInOrder(plan.outline).find((x) => x.scene.id === r.sceneId)?.number
+      : null
+    toast(n ? `Added to the outline as scene ${n}` : 'Added to the outline')
+  }
+
+  function addFromPlan(planNodeId: ID) {
+    const c = viewCentre()
+    const r = perform('Add to the board', (ctx, d) =>
+      addPlanCard(d!, map.id, planNodeId, { x: c.x, y: c.y }, ctx),
+    )
+    if (r) select(r.node.id)
+  }
+
   /* ---------- The selected card's toolbar ---------- */
 
   const solo =
@@ -977,10 +1062,72 @@ export function MapCanvas({ map }: { map: MindMap }) {
               className={styles.dots}
             />
 
-            {solo && (
-              // A fixed bar at the top, not floating over the card: floating, it
-              // covered neighbouring cards' words (DESIGN-SYSTEM §8).
-              <Panel position="top-center" className={styles.cardBar}>
+            {/* One strip across the top: the map's tools on the right, the selected
+                card's toolbar beside them — wrapping under, never on top (§8). */}
+            <Panel position="top-left" className={styles.topStrip}>
+              <div className={styles.panel}>
+                {storyPlan && (
+                  <Menu
+                    align="end"
+                    trigger={
+                      <Button size="sm" variant="secondary" disabled={offBoard.length === 0}>
+                        <ListPlus size={14} /> From the plan
+                      </Button>
+                    }
+                    items={offBoard.map((p) => ({
+                      label: `${'– '.repeat(p.depth)}${p.label}`,
+                      onSelect: () => addFromPlan(p.id),
+                    }))}
+                  />
+                )}
+                <EntityPicker
+                  doc={doc}
+                  exclude={onMap}
+                  onPick={addEntry}
+                  label="Add an entry to this map"
+                  trigger={
+                    <Button size="sm" variant="secondary">
+                      <UserPlus size={14} /> Add entry
+                    </Button>
+                  }
+                />
+                {!branches && (
+                  <Button size="sm" variant="secondary" onClick={() => newAt(viewCentre())}>
+                    <Plus size={14} /> Card
+                  </Button>
+                )}
+                <span className={styles.zoom}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    iconOnly
+                    aria-label="Zoom out"
+                    onClick={() => flow.zoomOut()}
+                  >
+                    <Minus size={14} />
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    iconOnly
+                    aria-label="Zoom in"
+                    onClick={() => flow.zoomIn()}
+                  >
+                    <Plus size={14} />
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    iconOnly
+                    aria-label="Fit to screen"
+                    title="Fit to screen"
+                    onClick={() => flow.fitView({ padding: 0.3, maxZoom: 1, duration: 200 })}
+                  >
+                    <Maximize size={14} />
+                  </Button>
+                </span>
+              </div>
+              {solo && (
                 <div className={`${styles.toolbar} nodrag nopan`} role="toolbar" aria-label="Card">
                   <span className={styles.toolbarName} title={cardLabel(doc, solo)}>
                     {cardLabel(doc, solo) || 'Untitled'}
@@ -1013,6 +1160,16 @@ export function MapCanvas({ map }: { map: MindMap }) {
                     >
                       <ArrowUpRight size={14} /> Open
                     </Button>
+                  ) : solo.planNodeId ? (
+                    planCardInfo(doc, solo) && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => actions.openPlanPart(solo.planNodeId!)}
+                      >
+                        <ArrowUpRight size={14} /> Open
+                      </Button>
+                    )
                   ) : (
                     <Menu
                       trigger={
@@ -1031,6 +1188,25 @@ export function MapCanvas({ map }: { map: MindMap }) {
                       }))}
                     />
                   )}
+                  {storyPlan && !solo.entityId && !solo.planNodeId && (
+                    <Menu
+                      trigger={
+                        <Button size="sm" variant="ghost" disabled={!plainText(solo.text).trim()}>
+                          <Clapperboard size={14} /> Make it a scene
+                        </Button>
+                      }
+                      items={[
+                        ...storyParts.map((p) => ({
+                          label: `Into ${p.label}`,
+                          onSelect: () => makeScene(solo.id, p.id),
+                        })),
+                        {
+                          label: 'At the end of the story',
+                          onSelect: () => makeScene(solo.id, null),
+                        },
+                      ]}
+                    />
+                  )}
                   {solo.id !== mainCentre && (
                     <Button
                       size="sm"
@@ -1044,56 +1220,7 @@ export function MapCanvas({ map }: { map: MindMap }) {
                     </Button>
                   )}
                 </div>
-              </Panel>
-            )}
-
-            <Panel position="top-right" className={styles.panel}>
-              <EntityPicker
-                doc={doc}
-                exclude={onMap}
-                onPick={addEntry}
-                label="Add an entry to this map"
-                trigger={
-                  <Button size="sm" variant="secondary">
-                    <UserPlus size={14} /> Add entry
-                  </Button>
-                }
-              />
-              {!branches && (
-                <Button size="sm" variant="secondary" onClick={() => newAt(viewCentre())}>
-                  <Plus size={14} /> Card
-                </Button>
               )}
-              <span className={styles.zoom}>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  iconOnly
-                  aria-label="Zoom out"
-                  onClick={() => flow.zoomOut()}
-                >
-                  <Minus size={14} />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  iconOnly
-                  aria-label="Zoom in"
-                  onClick={() => flow.zoomIn()}
-                >
-                  <Plus size={14} />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  iconOnly
-                  aria-label="Fit to screen"
-                  title="Fit to screen"
-                  onClick={() => flow.fitView({ padding: 0.3, maxZoom: 1, duration: 200 })}
-                >
-                  <Maximize size={14} />
-                </Button>
-              </span>
             </Panel>
 
             <Panel position="bottom-left" className={styles.hints}>

@@ -8,6 +8,8 @@ export interface MapActions {
   finishEdit: (id: ID, value: string, how: FinishHow) => void
   toggleCollapse: (id: ID) => void
   openEntry: (entityId: ID) => void
+  /** A plot board's card for a scene or part of the plan: open its workspace (D54). */
+  openPlanPart: (planNodeId: ID) => void
   startLineEdit: (edgeId: string) => void
   /** null = cancelled. */
   finishLineEdit: (edgeId: string, value: string | null) => void

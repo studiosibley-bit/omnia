@@ -12,7 +12,7 @@ import {
   type EdgeProps,
   type InternalNode,
 } from '@xyflow/react'
-import { useEffect, useRef, useState } from 'react'
+import { useId, useEffect, useRef, useState } from 'react'
 import type { CatColor } from '../../core/model/types'
 import { useMapActions } from './mapActions'
 import styles from './MapCanvas.module.css'
@@ -30,6 +30,8 @@ export interface LineData extends Record<string, unknown> {
   editing: boolean
   /** Branches maps: bend the line away from this point (the centre) so it doesn't cut through it. */
   away: { x: number; y: number } | null
+  /** Words offered while labelling (a story's plot board: "causes", "what if…"). */
+  suggest?: readonly string[]
 }
 
 export type BranchEdgeType = Edge<BranchData, 'branch'>
@@ -117,6 +119,7 @@ export function LineEdge({
             {data.editing ? (
               <LabelEditor
                 initial={data.label}
+                suggest={data.suggest}
                 placeholder={data.kind === 'link' ? 'How are they connected?' : 'Label'}
                 onDone={(value) => actions.finishLineEdit(id, value)}
               />
@@ -184,12 +187,15 @@ function route(
 function LabelEditor({
   initial,
   placeholder,
+  suggest,
   onDone,
 }: {
   initial: string
   placeholder: string
+  suggest?: readonly string[]
   onDone: (value: string | null) => void
 }) {
+  const listId = useId()
   const [value, setValue] = useState(initial)
   const ref = useRef<HTMLInputElement>(null)
   const done = useRef(false)
@@ -203,25 +209,35 @@ function LabelEditor({
     ref.current?.select()
   }, [])
   return (
-    <input
-      ref={ref}
-      className={styles.lineInput}
-      value={value}
-      size={Math.max(8, value.length + 1)}
-      aria-label={placeholder}
-      placeholder={placeholder}
-      onChange={(e) => setValue(e.target.value)}
-      onKeyDown={(e) => {
-        e.stopPropagation()
-        if (e.key === 'Enter') {
-          e.preventDefault()
-          finish(value)
-        } else if (e.key === 'Escape') {
-          e.preventDefault()
-          finish(null)
-        }
-      }}
-      onBlur={() => finish(value)}
-    />
+    <>
+      {suggest && (
+        <datalist id={listId}>
+          {suggest.map((w) => (
+            <option key={w} value={w} />
+          ))}
+        </datalist>
+      )}
+      <input
+        ref={ref}
+        className={styles.lineInput}
+        value={value}
+        list={suggest ? listId : undefined}
+        size={Math.max(8, value.length + 1)}
+        aria-label={placeholder}
+        placeholder={placeholder}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          e.stopPropagation()
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            finish(value)
+          } else if (e.key === 'Escape') {
+            e.preventDefault()
+            finish(null)
+          }
+        }}
+        onBlur={() => finish(value)}
+      />
+    </>
   )
 }
