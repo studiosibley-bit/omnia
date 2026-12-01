@@ -1151,3 +1151,22 @@
   display: inline-flex;
   gap: 2px;
 }
+
+/* Below the hub (D60): three equal columns, rows end level. */
+.lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: stretch;
+}
+
+@container hub (min-width: 56rem) {
+  .lower {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* "In this story" (the 4th) spans two columns; "Shared world" sits under the playlist. */
+  .lower > :nth-child(4) {
+    grid-column: span 2;
+  }
+}

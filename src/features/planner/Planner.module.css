@@ -91,6 +91,7 @@
 
 /* ---------- Planner frame ---------- */
 .planner {
+  container: planner / inline-size;
   /* Room for the sticky tab row, so sticky panels sit just under it. */
   --planbar-height: 2.75rem;
   display: grid;
@@ -359,11 +360,13 @@
   gap: var(--space-3);
   overflow-x: auto;
   padding-bottom: var(--space-3);
-  align-items: start;
+  /* Columns end level, however many scenes each holds (D60). */
+  align-items: stretch;
 }
 
 .column {
   display: grid;
+  align-content: start;
   gap: var(--space-3);
   padding: var(--space-3);
   border-radius: var(--radius-lg);
@@ -990,6 +993,7 @@
 
 .overviewField {
   display: grid;
+  align-content: start;
   gap: var(--space-2);
 }
 
@@ -1482,7 +1486,8 @@ li:hover > .openElement,
 .tlTrack {
   width: 100%;
   display: flex;
-  align-items: flex-start;
+  /* Every card on the line is the same height (D60). */
+  align-items: stretch;
   gap: var(--space-3);
   overflow-x: auto;
   padding-bottom: var(--space-2);
@@ -1491,6 +1496,7 @@ li:hover > .openElement,
 .tlGroup {
   flex: none;
   display: grid;
+  grid-template-rows: auto 1fr;
   gap: var(--space-2);
   min-width: 0;
 }
@@ -2071,4 +2077,18 @@ li:hover > .openElement,
 .bar[data-compact] .barActions button {
   gap: 0;
   font-size: 0;
+}
+
+/* Keep the tab row on one line on laptop screens (D60): tighter tabs, and the story's
+   name only when there's room for it. */
+@container planner (max-width: 76rem) {
+  .tab {
+    padding: 0 var(--space-2);
+  }
+}
+
+@container planner (max-width: 66rem) {
+  .barTitle {
+    display: none;
+  }
 }

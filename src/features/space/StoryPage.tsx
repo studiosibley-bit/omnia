@@ -50,8 +50,10 @@ export function StoryPage() {
     .filter((g) => g.entries.length > 0)
 
   const plan = currentPlan(doc, story.id)
-  const panels = (
-    <div className={styles.grid}>
+  // The story's own entries and the shared world: in a grid of their own when
+  // there's no plan yet, or laid into the overview's lower grid (D60).
+  const storyPanels = (
+    <>
       <Panel title={`In this story · ${own.length}`}>
         {groups.length === 0 ? (
           <p className={styles.muted}>
@@ -89,8 +91,9 @@ export function StoryPage() {
           every other one — the same characters, places and lore, kept in one place.
         </p>
       </Panel>
-    </div>
+    </>
   )
+  const panels = <div className={styles.grid}>{storyPanels}</div>
 
   return (
     <MentionProvider doc={doc}>
@@ -98,7 +101,7 @@ export function StoryPage() {
         <StoryHeader doc={doc} story={story} plan={plan} onRemove={() => setConfirm(true)} />
 
         {plan ? (
-          <Planner doc={doc} story={story} plan={plan} overview={panels} />
+          <Planner doc={doc} story={story} plan={plan} overview={storyPanels} />
         ) : (
           <>
             <StartPlanning projectId={story.id} />

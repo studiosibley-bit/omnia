@@ -12,6 +12,7 @@ import {
   useState,
   type CSSProperties,
   type RefObject,
+  type HTMLAttributes,
 } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
@@ -480,15 +481,16 @@ export function Block({
   action,
   children,
   className,
+  ...rest
 }: {
   title?: string
   count?: number
   action?: ReactNode
   children: ReactNode
   className?: string
-}) {
+} & Omit<HTMLAttributes<HTMLElement>, 'title' | 'children' | 'className'>) {
   return (
-    <section className={`${styles.block} ${className ?? ''}`} aria-label={title}>
+    <section {...rest} className={`${styles.block} ${className ?? ''}`} aria-label={title}>
       {(title || action) && (
         <header className={styles.blockHead}>
           {title && <h2 className={styles.blockTitle}>{title}</h2>}

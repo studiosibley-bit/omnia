@@ -96,3 +96,18 @@ Text is never hidden behind a card, panel, line or button.
 - Short names under avatars get two lines before they're cut.
 - A ring of cards (the relationship map) takes the canvas's shape, so it can be shown as large as
   possible without lines getting shorter than their labels.
+
+## 9. Panels line up
+
+Panels sit on a grid, not just one after another.
+
+- Panels side by side in a row end level (`align-items: stretch`) — a short panel grows to meet
+  its neighbour rather than leaving a ragged edge.
+- Rows below each other share column lines: if one row splits into thirds, the next uses the same
+  thirds (a wide panel spans two of them), so edges line up down the page.
+- An entry page's sheet runs down to meet its side column; side panels stay packed at the top.
+- Board columns (scenes, ideas) end level, whatever they hold.
+- A list or table fills its sheet, so details on the right sit at the sheet's edge.
+- If a panel isn't shown, its neighbour takes its place — never an empty hole in a row.
+- The pinned tab row stays one line: tighter tabs on smaller screens, and extras (the story's
+  name) only when there's room.

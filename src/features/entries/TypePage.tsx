@@ -29,7 +29,7 @@ import styles from './TypePage.module.css'
 // The characters workspace uses the canvas library; load it only when needed.
 const CastWorkspace = lazy(() => import('../cast/CastWorkspace'))
 
-const ROW_VIEWS = new Set<ListView>(['checklist', 'documents', 'tree', 'timeline'])
+const ROW_VIEWS = new Set<ListView>(['checklist', 'documents', 'tree', 'timeline', 'table'])
 
 const VIEWS: Record<ListView, (p: ViewProps) => React.ReactNode> = {
   gallery: GalleryView,
@@ -189,7 +189,7 @@ export function TypePage() {
       ) : (
         // Lists of rows sit on one sheet, like every other page (DESIGN-SYSTEM §1:
         // nothing loose on the page); cards, boards and tables are their own surfaces.
-        <div className={ROW_VIEWS.has(view) ? styles.sheet : undefined}>
+        <div className={ROW_VIEWS.has(view) ? styles.sheet : undefined} data-view={view}>
           {!inlineAdd && (
             <div className={styles.addRow}>
               <QuickAdd placeholder={`Add ${aName} — type a name, press Enter`} onAdd={quickAdd} />

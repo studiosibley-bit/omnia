@@ -162,10 +162,27 @@
   border-color: var(--color-accent);
 }
 
-/* Row lists (tree, timeline, notes, checklist) on one sheet, like entry pages. */
+/* Row lists (tree, timeline, notes, checklist, table) on one sheet, like entry pages. */
 .sheet {
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
+}
+
+/* A table on the sheet runs edge to edge under the add row, with no second frame (D60). */
+.sheet[data-view='table'] {
+  padding: var(--space-4) 0 0;
+  overflow: hidden;
+}
+
+.sheet[data-view='table'] > :not([class*='tableWrap']) {
+  margin-left: var(--space-5);
+  margin-right: var(--space-5);
+}
+
+.sheet[data-view='table'] [class*='tableWrap'] {
+  border: 0;
+  border-radius: 0;
+  background: none;
 }

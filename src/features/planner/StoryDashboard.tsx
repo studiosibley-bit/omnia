@@ -297,9 +297,14 @@ export function StoryDashboard({
       </div>
 
       <StoryWords plan={plan} edit={edit} />
-      <StoryPlaylist doc={doc} plan={plan} storyId={storyId} />
-      <CastAndPlaces doc={doc} plan={plan} />
-      {after}
+      {/* One grid for everything below the hub, so its columns line up and each row ends
+          level (D60): Cast · Places · Playlist, then this story's own entries (two wide) ·
+          the shared world. */}
+      <div className={hub.lower}>
+        <CastAndPlaces doc={doc} plan={plan} />
+        <StoryPlaylist doc={doc} plan={plan} storyId={storyId} />
+        {after}
+      </div>
     </div>
   )
 }
@@ -1124,7 +1129,7 @@ function CastAndPlaces({ doc, plan }: { doc: SpaceDoc; plan: StoryPlan }) {
   const sceneCount = (id: ID) =>
     stats.scenes ? plural(entries.find((e) => e.id === id)?.scenes ?? 0, 'scene') : ''
   return (
-    <div className={styles.dashPair}>
+    <>
       <Panel title={`Cast · ${cast.length}`}>
         {cast.length === 0 ? (
           <p className={styles.muted}>
@@ -1179,6 +1184,6 @@ function CastAndPlaces({ doc, plan }: { doc: SpaceDoc; plan: StoryPlan }) {
           </>
         )}
       </Panel>
-    </div>
+    </>
   )
 }

@@ -260,6 +260,11 @@
   align-self: stretch;
 }
 
+/* A space with no middle panel (research): activity takes its place, no gap (D60). */
+.dashboard:not(:has(.focus)) .activity {
+  grid-column: 1 / span 9;
+}
+
 .rows {
   list-style: none;
   margin: 0;
@@ -480,6 +485,10 @@ a.rowText:hover {
   }
 
   .notes {
+    grid-column: 1 / -1;
+  }
+
+  .dashboard:not(:has(.focus)) .activity {
     grid-column: 1 / -1;
   }
 }

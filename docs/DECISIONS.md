@@ -868,3 +868,22 @@ New:
   drag to move, click to open or take off. (`Entity.mapImageId`, `Entity.pins`, carried through
   export and import.)
 - Idea and Sprint now only show inside a space (a running sprint stays visible).
+
+## D60 — Alignment pass (2026-12-01)
+
+Every page in every kind of space (story, planning, research) was measured for panel edges that
+nearly but don't quite line up, and rows with ragged bottoms; the rules are now DESIGN-SYSTEM §9.
+Fixed:
+- **Story overview, below the hub**: one three-column grid — Cast · Places · Story playlist, then
+  "In this story" (two wide) · Shared world — every row level, column lines shared; Premise and
+  Synopsis start at the same height.
+- **Entry pages**: the sheet runs down to meet the side column.
+- **Boards** (Scenes, Ideas): columns end level.
+- **Timeline**: every card on the line is the same height.
+- **Row lists and tables** fill their sheet (a task's project tag sat mid-row); tables now sit on
+  the same sheet as other lists, the add row inside it.
+- **Research space overview**: with no middle panel, Recent activity fills its place (it left a
+  hole).
+- **Pictures** blocks had lost their divider (a drop-area wrapper broke the separator rule);
+  fixed, and leftover "paste" wording removed.
+- **The pinned tab row** stays one line on laptop screens.

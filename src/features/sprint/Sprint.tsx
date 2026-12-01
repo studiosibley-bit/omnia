@@ -327,7 +327,7 @@ export function SprintButton() {
                   : `${finished.goal - finished.words} short of your goal of ${finished.goal} — every word counts.`}
               </p>
             ) : null}
-              </div>
+          </div>
         )}
       </Dialog>
     </>
