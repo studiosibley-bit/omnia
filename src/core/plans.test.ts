@@ -73,15 +73,58 @@ describe('kinds stay sensible as you type and move lines', () => {
     expect(top!.kind).toBe('act')
   })
 
-  it('a line indented somewhere its kind can’t go takes the nearest kind that fits', () => {
+  it('units nest freely; one inside its own kind steps down; scenes only hold notes', () => {
     const o = plans.normalizeOutline({
       nodes: [
         line('a', 'Act 1', { kind: 'act', children: [line('a2', 'Act 2', { kind: 'act' })] }),
         line('b', 'Beat', { kind: 'beat', children: [line('c', 'Chapter', { kind: 'chapter' })] }),
+        line('p', 'Part', {
+          kind: 'part',
+          children: [line('q', 'Act', { kind: 'act' }), line('e', 'Ep', { kind: 'episode' })],
+        }),
+        line('s', 'Scene', { kind: 'scene', children: [line('x', 'Act?', { kind: 'act' })] }),
       ],
     })
-    expect(o.nodes[0]!.children[0]!.kind).toBe('beat')
-    expect(o.nodes[1]!.children[0]!.kind).toBe('scene')
+    expect(o.nodes[0]!.children[0]!.kind).toBe('beat') // act in act → beat
+    expect(o.nodes[1]!.children[0]!.kind).toBe('chapter') // chapter in a beat is fine now
+    expect(o.nodes[2]!.children.map((c) => c.kind)).toEqual(['act', 'episode'])
+    expect(o.nodes[3]!.children[0]!.kind).toBe('note')
+  })
+
+  it('a story can rename units and add its own', () => {
+    const plan = {
+      units: [
+        { key: 'chapter', label: 'Issue' },
+        { key: 'episode', label: 'Episode' },
+      ],
+    }
+    expect(plans.unitLabel(plan, 'chapter')).toBe('Issue')
+    expect(plans.unitLabel(plan, 'episode')).toBe('Episode')
+    expect(plans.allowedKinds(null, plan)).toContain('episode')
+    expect(plans.allowedKinds('scene', plan)).toEqual(['note'])
+  })
+
+  it('numbers scenes inside parts and custom units', () => {
+    const o = plans.normalizeOutline({
+      nodes: [
+        line('p', 'Part One', {
+          kind: 'part',
+          children: [
+            line('a', 'Act 1', {
+              kind: 'act',
+              children: [
+                line('c', 'Ch 1', {
+                  kind: 'chapter',
+                  children: [line('s', 'S', { kind: 'scene' })],
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    })
+    const [ref] = plans.scenesInOrder(o)
+    expect([ref!.number, ref!.act?.text, ref!.group?.text]).toEqual([1, 'Act 1', 'Ch 1'])
   })
 
   it('moves a scene between beats (the corkboard), never inside itself', () => {
@@ -235,3 +278,52 @@ describe('entries in scenes', () => {
 
 // Keeps the helper type honest.
 void (null as unknown as StoryPlan)
+
+describe('templates saved from a plan', () => {
+  it('keep the units, titles, hints and unit names — not scenes — and start new plans', () => {
+    const s = setup('three-act')
+    // Make it this story's own: rename chapters, add an Episode unit, nest a Part.
+    s.edit(
+      plans.setUnits([
+        { key: 'chapter', label: 'Issue' },
+        { key: 'u-ep', label: 'Episode' },
+      ]),
+    )
+    const nodes = s.plan().outline.nodes
+    s.edit({
+      outline: {
+        nodes: [
+          line('p', 'Part One', { kind: 'part', children: [nodes[0]!] }),
+          ...nodes.slice(1),
+          line('sc', 'A scene', { kind: 'scene' }),
+        ],
+      },
+    })
+    const f = plans.frameworkFromPlan(s.plan(), 'Our shape', 'For serials', 'saved-1')
+    expect(f.nodes.map((n) => n.title)).toEqual([
+      'Part One',
+      'Act 2 — Confrontation',
+      'Act 3 — Resolution',
+    ])
+    expect(f.nodes.some((n) => n.title === 'A scene')).toBe(false)
+    s.apply(plans.saveFramework(s.doc(), f, s.ctx))
+    expect(s.doc().space.frameworks?.map((x) => x.name)).toEqual(['Our shape'])
+
+    const other = s.apply(
+      createProject(s.doc(), { title: 'Book two', kind: 'novel' }, s.ctx),
+    ).project
+    const started = s.apply(plans.startPlan(s.doc(), other.id, 'saved-1', s.ctx))
+    expect(started.plan.outline.nodes[0]!.kind).toBe('part')
+    expect(started.plan.outline.nodes[0]!.children[0]!.text).toBe('Act 1 — Setup')
+    expect(plans.unitLabel(started.plan, 'chapter')).toBe('Issue')
+
+    s.apply(plans.removeFramework(s.doc(), 'saved-1', s.ctx))
+    expect(s.doc().space.frameworks).toEqual([])
+  })
+
+  it('five-act and seven-point are offered', () => {
+    expect(STRUCTURES.map((x) => x.key)).toEqual(
+      expect.arrayContaining(['five-act', 'seven-point']),
+    )
+  })
+})

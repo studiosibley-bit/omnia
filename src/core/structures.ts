@@ -137,6 +137,68 @@ export const STRUCTURES: Structure[] = [
     ],
   },
   {
+    key: 'five-act',
+    name: 'Five acts',
+    description: 'Rise, peak and fall in five movements. Suits drama and tragedy.',
+    acts: [
+      {
+        title: 'Act 1 — Exposition',
+        hint: 'The world, the people, the tension under the surface',
+        beats: [b('Opening', 'Who we follow and what’s at stake')],
+      },
+      {
+        title: 'Act 2 — Rising action',
+        hint: 'Complications pile up',
+        beats: [b('Complication', 'A choice or event makes it harder')],
+      },
+      {
+        title: 'Act 3 — Climax',
+        hint: 'The turning point at the centre of the story',
+        beats: [b('Turning point', 'Everything changes direction')],
+      },
+      {
+        title: 'Act 4 — Falling action',
+        hint: 'Consequences unwind',
+        beats: [b('Reversal', 'What the turning point set in motion')],
+      },
+      {
+        title: 'Act 5 — Resolution',
+        hint: 'How it ends, and what it meant',
+        beats: [b('Ending', 'The final outcome')],
+      },
+    ],
+  },
+  {
+    key: 'seven-point',
+    name: 'Seven-point',
+    description: 'Plan backwards from the ending: seven key moments that mirror each other.',
+    acts: [
+      {
+        title: 'Beginning',
+        hint: 'Where the hero starts',
+        beats: [
+          b('Hook', 'Their starting state — the opposite of the ending'),
+          b('Plot turn 1', 'Something sets the story moving'),
+          b('Pinch 1', 'Pressure: the opposition shows its strength'),
+        ],
+      },
+      {
+        title: 'Middle',
+        hint: 'From reacting to acting',
+        beats: [b('Midpoint', 'They stop reacting and start acting')],
+      },
+      {
+        title: 'End',
+        hint: 'Earning the ending',
+        beats: [
+          b('Pinch 2', 'Everything goes wrong'),
+          b('Plot turn 2', 'They find the last piece they need'),
+          b('Resolution', 'The ending the hook promised'),
+        ],
+      },
+    ],
+  },
+  {
     key: 'kishotenketsu',
     name: 'Kishōtenketsu',
     description: 'Four parts built on a twist rather than a conflict. Quiet, surprising stories.',

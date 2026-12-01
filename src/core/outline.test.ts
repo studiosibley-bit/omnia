@@ -154,3 +154,26 @@ describe('editing like Workflowy', () => {
     expect(JSON.stringify(outline)).toBe(frozen)
   })
 })
+
+describe('dragging a bullet', () => {
+  type N = { id: string; text: string; children: N[] }
+  const n = (id: string, children: N[] = []): N => ({ id, text: id, children })
+  const tree = () => ({ nodes: [n('a', [n('a1'), n('a2')]), n('b'), n('c')] })
+  const ids = (nodes: Array<{ id: string; children: unknown[] }>): unknown =>
+    nodes.map((x) => (x.children.length ? [x.id, ids(x.children as never)] : x.id))
+
+  it('moves before, after, or inside another bullet — with its children', () => {
+    expect(ids(o.moveTo(tree(), 'c', 'a', 'before').nodes)).toEqual(['c', ['a', ['a1', 'a2']], 'b'])
+    expect(ids(o.moveTo(tree(), 'a1', 'b', 'after').nodes)).toEqual([['a', ['a2']], 'b', 'a1', 'c'])
+    expect(ids(o.moveTo(tree(), 'a', 'c', 'inside').nodes)).toEqual([
+      'b',
+      ['c', [['a', ['a1', 'a2']]]],
+    ])
+  })
+
+  it('never into itself', () => {
+    const t = tree()
+    expect(o.moveTo(t, 'a', 'a1', 'inside')).toBe(t)
+    expect(o.moveTo(t, 'a', 'a', 'after')).toBe(t)
+  })
+})

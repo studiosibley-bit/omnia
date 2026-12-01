@@ -8,27 +8,13 @@ import { useCallback, useEffect, useMemo, useRef, type CSSProperties } from 'rea
 import type { SpaceDoc } from '../../core/doc'
 import { newId } from '../../core/ids'
 import type { ID, OutlineNode, PlanKind, PlanNode, StoryPlan } from '../../core/model/types'
-import {
-  allowedKinds,
-  KIND_LABELS,
-  owningScene,
-  scenesInOrder,
-  setNodeFields,
-} from '../../core/plans'
+import { allowedKinds, owningScene, scenesInOrder, setNodeFields, unitsOf } from '../../core/plans'
 import { useActions } from '../../state/react'
 import { Menu } from '../../ui/Menu'
 import { initials } from '../entries/display'
 import { OutlineEditor, type RowDecoration } from '../outline/OutlineEditor'
 import type { PlanEdit } from './usePlanEdit'
 import styles from './Planner.module.css'
-
-const SHORT: Record<PlanKind, string> = {
-  act: 'Act',
-  beat: 'Beat',
-  chapter: 'Ch',
-  scene: '',
-  note: '',
-}
 
 export function PlanOutline({
   doc,
@@ -68,22 +54,27 @@ export function PlanOutline({
     for (const c of plan.clues) {
       for (const at of [c.plantedIn, c.revealedIn]) if (at) clues.set(at, (clues.get(at) ?? 0) + 1)
     }
-    return { parentKind, numbers, threads, clues }
-  }, [plan.outline, plan.threads, plan.clues])
+    const units = new Map(unitsOf(plan).map((u) => [u.key, u]))
+    return { parentKind, numbers, threads, clues, units }
+  }, [plan])
 
   const setKind = useCallback(
     (id: ID, kind: PlanKind) =>
-      edit(`Make it ${KIND_LABELS[kind].toLowerCase()}`, (p) => ({
+      edit(`Make it ${(meta.units.get(kind)?.label ?? kind).toLowerCase()}`, (p) => ({
         outline: setNodeFields(p.outline, id, { kind }),
       })),
-    [edit],
+    [edit, meta],
   )
 
   const decorate = useCallback(
     (node: OutlineNode): RowDecoration => {
       const n = node as PlanNode
       const kind = n.kind ?? 'scene'
-      const options = allowedKinds(meta.parentKind.get(n.id) ?? null).filter((k) => k !== 'note')
+      const options = allowedKinds(meta.parentKind.get(n.id) ?? null, plan).filter(
+        (k) => k !== 'note',
+      )
+      const unit = meta.units.get(kind)
+      const name = unit?.label ?? kind
       const chip =
         kind === 'note' ? undefined : kind === 'scene' ? (
           <button
@@ -109,24 +100,25 @@ export function PlanOutline({
                 tabIndex={-1}
                 className={styles.kindChip}
                 data-kind={kind}
-                aria-label={`${KIND_LABELS[kind]} — change kind`}
+                aria-label={`${name} — change kind`}
+                title={name}
               >
-                {SHORT[kind]}
+                {unit?.short ?? name.slice(0, 4)}
               </button>
             }
             items={options.map((k) => ({
-              label: KIND_LABELS[k],
+              label: meta.units.get(k)?.label ?? k,
               onSelect: () => setKind(n.id, k),
             }))}
           />
         )
       return {
-        kind,
+        // A story's own units style like chapters.
+        kind: unit?.custom ? 'unit' : kind,
         marker: chip,
-        label: kind === 'scene' ? `Scene ${meta.numbers.get(n.id)}` : KIND_LABELS[kind],
+        label: kind === 'scene' ? `${name} ${meta.numbers.get(n.id)}` : name,
         placeholder:
-          n.hint ??
-          (kind === 'scene' ? 'What happens?' : kind === 'note' ? 'Note' : KIND_LABELS[kind]),
+          n.hint ?? (kind === 'scene' ? 'What happens?' : kind === 'note' ? 'Note' : name),
         after:
           kind === 'scene' ? (
             <SceneGlance doc={doc} scene={n} meta={meta} />
@@ -135,7 +127,7 @@ export function PlanOutline({
           ) : undefined,
       }
     },
-    [doc, meta, selectedId, onSelect, setKind],
+    [doc, meta, plan, selectedId, onSelect, setKind],
   )
 
   return (

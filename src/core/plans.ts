@@ -11,6 +11,7 @@
 import { isLive, type SpaceDoc } from './doc'
 import { mentionedIds } from './mentions'
 import type {
+  BuiltinKind,
   CatColor,
   ID,
   PlanArc,
@@ -18,7 +19,9 @@ import type {
   PlanKind,
   PlanNode,
   PlanThread,
+  PlanUnit,
   Project,
+  SavedFramework,
   StoryPlan,
   StructureKey,
 } from './model/types'
@@ -32,38 +35,80 @@ type Outline = StoryPlan['outline']
 /* Kinds                                                               */
 /* ------------------------------------------------------------------ */
 
-export const KIND_LABELS: Record<PlanKind, string> = {
-  act: 'Act',
-  beat: 'Beat',
-  chapter: 'Chapter',
-  scene: 'Scene',
-  note: 'Note',
+/** The built-in units, in the order they're offered. */
+export const BUILTIN_UNITS: Array<{ key: BuiltinKind; label: string; short: string }> = [
+  { key: 'part', label: 'Part', short: 'Part' },
+  { key: 'act', label: 'Act', short: 'Act' },
+  { key: 'sequence', label: 'Sequence', short: 'Seq' },
+  { key: 'chapter', label: 'Chapter', short: 'Ch' },
+  { key: 'beat', label: 'Beat', short: 'Beat' },
+  { key: 'scene', label: 'Scene', short: '' },
+  { key: 'note', label: 'Note', short: '' },
+]
+
+/** @deprecated use unitLabel(plan, kind) — kept for built-in names. */
+export const KIND_LABELS: Record<string, string> = Object.fromEntries(
+  BUILTIN_UNITS.map((u) => [u.key, u.label]),
+)
+
+/** A line that only holds notes (scenes and notes) — everything else can hold anything. */
+export const isLeafKind = (kind: PlanKind | null | undefined) => kind === 'scene' || kind === 'note'
+
+export interface UnitInfo {
+  key: PlanKind
+  label: string
+  short: string
+  custom: boolean
 }
 
-/** The kinds a line may be, given what it sits inside (null = top level). */
-export function allowedKinds(parent: PlanKind | null): PlanKind[] {
-  switch (parent) {
-    case null:
-      return ['act', 'beat', 'chapter', 'scene']
-    case 'act':
-      return ['beat', 'chapter', 'scene']
-    case 'beat':
-    case 'chapter':
-      return ['scene']
-    case 'scene':
-    case 'note':
-      return ['note']
-  }
+/** Every unit a plan can use: the built-ins (with its own names) and its own units. */
+export function unitsOf(plan: Pick<StoryPlan, 'units'> | null | undefined): UnitInfo[] {
+  const own = plan?.units ?? []
+  const named = new Map(own.map((u) => [u.key, u.label]))
+  const builtins = BUILTIN_UNITS.map((u) => ({
+    key: u.key as PlanKind,
+    label: named.get(u.key) || u.label,
+    short: named.get(u.key) ? shortOf(named.get(u.key)!) : u.short,
+    custom: false,
+  }))
+  const extra = own
+    .filter((u) => !BUILTIN_UNITS.some((b) => b.key === u.key))
+    .map((u) => ({ key: u.key, label: u.label, short: shortOf(u.label), custom: true }))
+  return [...builtins, ...extra]
+}
+
+const shortOf = (label: string) => (label.length <= 5 ? label : label.slice(0, 4))
+
+/** What a kind is called in this plan ("Act", or "Episode" for a story's own unit). */
+export function unitLabel(plan: Pick<StoryPlan, 'units'> | null | undefined, kind: PlanKind) {
+  return unitsOf(plan).find((u) => u.key === kind)?.label ?? kind
+}
+
+/**
+ * The kinds a line may be, given what it sits inside (null = top level).
+ * Units nest freely; scenes sit in any unit; inside a scene there are notes.
+ */
+export function allowedKinds(
+  parent: PlanKind | null,
+  plan?: Pick<StoryPlan, 'units'> | null,
+): PlanKind[] {
+  if (isLeafKind(parent)) return ['note']
+  return unitsOf(plan)
+    .map((u) => u.key)
+    .filter((k) => k !== 'note')
 }
 
 /** The nearest sensible kind when a line lands somewhere its kind can't go. */
 function fitKind(kind: PlanKind, parent: PlanKind | null): PlanKind {
-  const ok = allowedKinds(parent)
-  if (ok.includes(kind)) return kind
-  if (parent === 'scene' || parent === 'note') return 'note'
-  if (kind === 'act' && parent === 'act') return 'beat'
-  return 'scene'
+  if (isLeafKind(parent)) return 'note'
+  if (kind === 'note') return 'scene'
+  // A unit inside one of its own kind steps down a level — so typing Enter
+  // then Tab under an act gives a beat, under a beat a scene (D34's feel).
+  if (kind === parent) return STEP_DOWN[kind] ?? 'scene'
+  return kind
 }
+
+const STEP_DOWN: Record<string, PlanKind> = { part: 'act', act: 'beat' }
 
 /**
  * Give every line a kind that fits where it is. A new line takes its
@@ -75,8 +120,7 @@ export function normalizeOutline(outline: Outline): Outline {
   const fix = (nodes: PlanNode[], parent: PlanKind | null): PlanNode[] =>
     nodes.map((n, i) => {
       const neighbour = nodes[i - 1]?.kind ?? nodes[i + 1]?.kind
-      const wanted =
-        n.kind ?? neighbour ?? (parent === 'scene' || parent === 'note' ? 'note' : 'scene')
+      const wanted = n.kind ?? neighbour ?? (isLeafKind(parent) ? 'note' : 'scene')
       const kind = fitKind(wanted, parent)
       const children = fix(n.children ?? [], kind)
       if (kind === n.kind && children.every((c, j) => c === n.children[j])) return n
@@ -126,14 +170,17 @@ export interface SceneRef {
 /** Every scene in reading order, with where it sits. */
 export function scenesInOrder(outline: Outline): SceneRef[] {
   const out: SceneRef[] = []
-  const walk = (nodes: PlanNode[], act: PlanNode | null, group: PlanNode | null) => {
+  // `act`: the nearest act (or, if there's none, the top-level unit);
+  // `group`: the unit the scene sits in directly, when that's not the act.
+  const walk = (nodes: PlanNode[], act: PlanNode | null, group: PlanNode | null, top: boolean) => {
     for (const n of nodes) {
       if (n.kind === 'scene') out.push({ scene: n, number: out.length + 1, act, group })
-      else if (n.kind === 'act') walk(n.children, n, null)
-      else if (n.kind === 'beat' || n.kind === 'chapter') walk(n.children, act, n)
+      else if (n.kind === 'note') continue
+      else if (n.kind === 'act' || (top && !act)) walk(n.children, n, null, false)
+      else walk(n.children, act, n, false)
     }
   }
-  walk(outline.nodes, null, null)
+  walk(outline.nodes, null, null, true)
   return out
 }
 
@@ -254,14 +301,20 @@ export function startPlan(
     ...(hint ? { hint } : {}),
     children,
   })
-  const nodes = shape.acts.map((a) =>
-    line(
-      'act',
-      a.title,
-      a.hint,
-      a.beats.map((bt) => line('beat', bt.title, bt.hint)),
-    ),
-  )
+  // A structure saved from another story (this space's own templates), or a built-in.
+  const saved = doc.space.frameworks?.find((f) => f.key === structure)
+  const fromSaved = (list: SavedFramework['nodes']): PlanNode[] =>
+    list.map((n) => line(n.kind, n.title, n.hint ?? '', fromSaved(n.children)))
+  const nodes = saved
+    ? fromSaved(saved.nodes)
+    : shape.acts.map((a) =>
+        line(
+          'act',
+          a.title,
+          a.hint,
+          a.beats.map((bt) => line('beat', bt.title, bt.hint)),
+        ),
+      )
   const at = ctx.now()
   const plan: StoryPlan = {
     id: ctx.newId(),
@@ -277,6 +330,7 @@ export function startPlan(
     threads: [],
     clues: [],
     arcs: [],
+    ...(saved?.units?.length ? { units: saved.units } : {}),
   }
   return {
     plan,
@@ -288,7 +342,10 @@ export function startPlan(
 }
 
 export type PlanChanges = Partial<
-  Pick<StoryPlan, 'title' | 'premise' | 'synopsis' | 'outline' | 'threads' | 'clues' | 'arcs'>
+  Pick<
+    StoryPlan,
+    'title' | 'premise' | 'synopsis' | 'outline' | 'threads' | 'clues' | 'arcs' | 'units'
+  >
 >
 
 export function updatePlan(doc: SpaceDoc, id: ID, changes: PlanChanges, ctx: OpContext): Patch[] {
@@ -503,4 +560,71 @@ export function scenesWithEntity(
     }
   }
   return out
+}
+
+/* ------------------------------------------------------------------ */
+/* Templates saved from a plan (D48)                                   */
+/* ------------------------------------------------------------------ */
+
+/** A plan's shape — its units with titles and hints, no scenes or notes — as a template. */
+export function frameworkFromPlan(
+  plan: StoryPlan,
+  name: string,
+  description: string,
+  key: string,
+): SavedFramework {
+  const shape = (nodes: PlanNode[]): SavedFramework['nodes'] =>
+    nodes
+      .filter((n) => !isLeafKind(n.kind))
+      .map((n) => ({
+        kind: n.kind ?? 'act',
+        title: n.text,
+        ...(n.hint ? { hint: n.hint } : {}),
+        children: shape(n.children),
+      }))
+  return {
+    key,
+    name: cleanTitle(name, 'My structure'),
+    description: description.trim(),
+    ...(plan.units?.length ? { units: plan.units } : {}),
+    nodes: shape(plan.outline.nodes),
+  }
+}
+
+/** Keep a template on the space, to start its other stories from. */
+export function saveFramework(doc: SpaceDoc, framework: SavedFramework, ctx: OpContext): Patch[] {
+  const space = doc.space
+  const list = [...(space.frameworks ?? []).filter((f) => f.key !== framework.key), framework]
+  return [
+    {
+      table: 'spaces',
+      id: space.id,
+      before: space,
+      after: { ...space, frameworks: list, updatedAt: ctx.now() },
+    },
+  ]
+}
+
+export function removeFramework(doc: SpaceDoc, key: string, ctx: OpContext): Patch[] {
+  const space = doc.space
+  return [
+    {
+      table: 'spaces',
+      id: space.id,
+      before: space,
+      after: {
+        ...space,
+        frameworks: (space.frameworks ?? []).filter((f) => f.key !== key),
+        updatedAt: ctx.now(),
+      },
+    },
+  ]
+}
+
+/** Rename built-in units and add the story's own (empty names are dropped). */
+export function setUnits(units: PlanUnit[]): PlanChanges {
+  const clean = units
+    .map((u) => ({ key: u.key, label: u.label.trim() }))
+    .filter((u) => u.label && !BUILTIN_UNITS.some((b) => b.key === u.key && b.label === u.label))
+  return { units: clean }
 }

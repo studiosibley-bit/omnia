@@ -585,3 +585,21 @@ page counts maps that mention it ("On a map").
 - **@names on map cards are links** (2026-11-30): one click on "@Dana" opens Dana's page; clicking
   the rest of the card still selects it, double-click still edits. A deleted entry's name shows
   struck through and doesn't open.
+
+## D48 — Story planner, phase 1: units, free nesting, drag, templates (2026-11-30)
+
+The narrative system is being built in phases on the existing planner (D34), all views reading the
+same plan. Decided with the user: **units nest freely, scenes are the leaves**; **the writing
+lives in each scene and is read as one** (phase 8); **each story gets its own map** built on the
+mind map (phase 6).
+
+- **Units**: Part, Act, Sequence, Chapter, Beat, Scene (+ notes inside scenes). Any unit can sit
+  inside any other; one inside its own kind steps down a level while typing (act → beat, beat →
+  scene) so Enter/Tab still flow. **Structure → Units & names**: rename any unit for this story
+  ("Chapter" → "Issue") or add its own (Episode, Level…). Stored on the plan (`units`).
+- **Board**: a column per top-level unit; deeper units become labelled sections ("Act 1 › Ch 2").
+- **Drag to move** in the outline (Notes too): a grip beside each line on hover; drop before,
+  after or inside another line.
+- **Templates**: added Five acts and Seven-point. **Structure → Save as a template** keeps the
+  story's units with titles and hints (no scenes) on the space; it's offered ("Yours") when any
+  story there starts planning, and can be removed from that picker.

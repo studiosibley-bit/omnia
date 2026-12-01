@@ -13,7 +13,7 @@
  *   ⌘Z / ⌘⇧Z           undo / redo
  *   Paste many lines   each line becomes a bullet (indentation kept)
  */
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronRight, GripVertical } from 'lucide-react'
 import {
   forwardRef,
   memo,
@@ -22,7 +22,9 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   type ClipboardEvent,
+  type DragEvent,
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
@@ -337,6 +339,37 @@ export const OutlineEditor = forwardRef<OutlineEditorHandle, OutlineEditorProps>
 
     const numbers = useMemo(() => (numbered ? numberRows(rows) : null), [rows, numbered])
 
+    // Drag a bullet by its grip: drop it before, after, or inside another.
+    const [dragId, setDragId] = useState<ID | null>(null)
+    const [drop, setDrop] = useState<{ id: ID; where: DropWhere } | null>(null)
+    const dragRef = useRef<ID | null>(null)
+    const onGrab = useCallback((id: ID | null) => {
+      dragRef.current = id
+      setDragId(id)
+      if (!id) setDrop(null)
+    }, [])
+    const onDragOverRow = useCallback((e: DragEvent<HTMLLIElement>, id: ID) => {
+      const from = dragRef.current
+      if (!from || from === id) return
+      e.preventDefault()
+      const r = e.currentTarget.getBoundingClientRect()
+      const y = (e.clientY - r.top) / r.height
+      const where: DropWhere = y < 0.3 ? 'before' : y > 0.7 ? 'after' : 'inside'
+      setDrop((d) => (d && d.id === id && d.where === where ? d : { id, where }))
+    }, [])
+    const onDropRow = useCallback(
+      (e: DragEvent<HTMLLIElement>) => {
+        e.preventDefault()
+        const from = dragRef.current
+        const to = drop
+        onGrab(null)
+        if (!from || !to) return
+        const next = o.moveTo(latest.current.props.value, from, to.id, to.where)
+        if (next !== latest.current.props.value) change(next, 'Move', { id: from, at: 'end' })
+      },
+      [drop, onGrab, change],
+    )
+
     return (
       <div className={styles.outline} data-numbered={numbered || undefined}>
         <ul className={styles.list} aria-label={props.label}>
@@ -369,6 +402,11 @@ export const OutlineEditor = forwardRef<OutlineEditorHandle, OutlineEditorProps>
                 onZoom={props.onZoom}
                 decorate={props.decorate}
                 onFocusRow={props.onFocusRow}
+                dragging={dragId === r.node.id}
+                dropWhere={drop?.id === r.node.id ? drop.where : null}
+                onGrab={onGrab}
+                onDragOverRow={onDragOverRow}
+                onDropRow={onDropRow}
               />
             ))
           )}
@@ -405,7 +443,14 @@ interface RowProps {
   onZoom?: (id: ID) => void
   decorate?: OutlineEditorProps['decorate']
   onFocusRow?: OutlineEditorProps['onFocusRow']
+  dragging?: boolean
+  dropWhere?: DropWhere | null
+  onGrab?: (id: ID | null) => void
+  onDragOverRow?: (e: DragEvent<HTMLLIElement>, id: ID) => void
+  onDropRow?: (e: DragEvent<HTMLLIElement>) => void
 }
+
+type DropWhere = 'before' | 'after' | 'inside'
 
 /** One bullet. Memoised: typing in one bullet doesn't re-render the others. */
 const Row = memo(function Row({
@@ -422,6 +467,11 @@ const Row = memo(function Row({
   onZoom,
   decorate,
   onFocusRow,
+  dragging,
+  dropWhere,
+  onGrab,
+  onDragOverRow,
+  onDropRow,
 }: RowProps) {
   const hasChildren = node.children.length > 0
   const label = node.text.trim().slice(0, 40) || 'empty bullet'
@@ -434,6 +484,10 @@ const Row = memo(function Row({
       data-kind={deco?.kind}
       data-done={node.done || undefined}
       data-collapsed={(hasChildren && node.collapsed) || undefined}
+      data-dragging={dragging || undefined}
+      data-drop={dropWhere ?? undefined}
+      onDragOver={onDragOverRow && id !== GHOST ? (e) => onDragOverRow(e, id) : undefined}
+      onDrop={onDropRow}
     >
       <span className={styles.gutter}>
         {hasChildren && (
@@ -463,6 +517,24 @@ const Row = memo(function Row({
           <span className={styles.dot} aria-hidden="true" />
         )}
       </span>
+      {onGrab && id !== GHOST && (
+        <span
+          className={styles.grip}
+          draggable
+          role="button"
+          tabIndex={-1}
+          aria-label={`Drag to move ${label}`}
+          title="Drag to move (or Alt+Shift+↑/↓)"
+          onDragStart={(e) => {
+            e.dataTransfer.effectAllowed = 'move'
+            e.dataTransfer.setData('text/plain', label)
+            onGrab(id)
+          }}
+          onDragEnd={() => onGrab(null)}
+        >
+          <GripVertical size={13} />
+        </span>
+      )}
       <MentionTextarea
         ref={(el) => register(id, el)}
         className={styles.text}

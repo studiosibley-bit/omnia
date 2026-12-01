@@ -31,6 +31,7 @@ import { PlanBoard } from './PlanBoard'
 import { PlanOutline } from './PlanOutline'
 import { ArcsView, CluesView, ThreadsView } from './PlanTools'
 import { SceneDetails } from './SceneDetails'
+import { StructureMenu } from './StructureMenu'
 import { usePlanEdit } from './usePlanEdit'
 import styles from './Planner.module.css'
 
@@ -109,7 +110,10 @@ export function Planner({
             </button>
           ))}
         </div>
-        <VersionMenu doc={doc} story={story} plan={plan} />
+        <div className={styles.barActions}>
+          <StructureMenu plan={plan} storyTitle={story.title} />
+          <VersionMenu doc={doc} story={story} plan={plan} />
+        </div>
       </div>
 
       <div className={styles.body} data-panel={showPanel || undefined}>

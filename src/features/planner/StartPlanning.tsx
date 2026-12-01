@@ -1,16 +1,33 @@
-import { ArrowRight, Check } from 'lucide-react'
+import { ArrowRight, Check, X } from 'lucide-react'
 import { useState } from 'react'
-import type { ID, StructureKey } from '../../core/model/types'
-import { startPlan } from '../../core/plans'
-import { STRUCTURES } from '../../core/structures'
-import { useActions } from '../../state/react'
+import type { ID, SavedFramework, StructureKey } from '../../core/model/types'
+import { removeFramework, startPlan } from '../../core/plans'
+import { STRUCTURES, type Structure } from '../../core/structures'
+import { useActions, useWorkspace } from '../../state/react'
+import { toast } from '../../ui/toast'
 import { Button } from '../../ui/Button'
 import styles from './Planner.module.css'
 
 /** Choose a shape for the story once; it lays out acts and beats to fill in. */
 export function StartPlanning({ projectId }: { projectId: ID }) {
   const [choice, setChoice] = useState<StructureKey>('three-act')
-  const { perform } = useActions()
+  const { perform, undo } = useActions()
+  const doc = useWorkspace((s) => s.doc)!
+  // Built-ins, then this space's own templates (saved from other stories), then Blank.
+  const builtins = STRUCTURES.filter((s) => s.key !== 'blank')
+  const blank = STRUCTURES.find((s) => s.key === 'blank')!
+  const saved = (doc.space.frameworks ?? []).map((f) => ({
+    key: f.key,
+    name: f.name,
+    description: f.description || 'Your own structure, saved from a story.',
+    summary: summarize(f.nodes),
+    mine: true,
+  }))
+  const options = [
+    ...builtins.map((s) => ({ ...s, summary: builtinSummary(s), mine: false })),
+    ...saved,
+    { ...blank, summary: '', mine: false },
+  ]
   return (
     <section className={styles.start} aria-labelledby="start-planning">
       <h2 id="start-planning" className={styles.startTitle}>
@@ -22,7 +39,7 @@ export function StartPlanning({ projectId }: { projectId: ID }) {
       </p>
       <fieldset className={styles.structures}>
         <legend className="visually-hidden">Story structure</legend>
-        {STRUCTURES.map((s) => (
+        {options.map((s) => (
           <label key={s.key} className={styles.structure} data-selected={s.key === choice}>
             <input
               type="radio"
@@ -33,16 +50,28 @@ export function StartPlanning({ projectId }: { projectId: ID }) {
               className="visually-hidden"
               aria-label={s.name}
             />
-            <span className={styles.structureName}>{s.name}</span>
+            <span className={styles.structureName}>
+              {s.name} {s.mine && <span className={styles.structureMine}>Yours</span>}
+            </span>
             <span className={styles.structureDesc}>{s.description}</span>
-            {s.acts.length > 0 && (
-              <span className={styles.structureActs}>
-                {s.acts.map((a) => a.title.split(' — ')[0]).join(' · ')}
-                {s.acts.some((a) => a.beats.length) &&
-                  ` · ${s.acts.reduce((n, a) => n + a.beats.length, 0)} beats`}
-              </span>
-            )}
+            {s.summary && <span className={styles.structureActs}>{s.summary}</span>}
             {s.key === choice && <Check size={16} className={styles.check} aria-hidden="true" />}
+            {s.mine && (
+              <button
+                type="button"
+                className={styles.structureRemove}
+                aria-label={`Remove the template ${s.name}`}
+                title="Remove this template"
+                onClick={(e) => {
+                  e.preventDefault()
+                  perform('Remove template', (ctx, d) => removeFramework(d!, s.key, ctx))
+                  if (choice === s.key) setChoice('three-act')
+                  toast(`Removed “${s.name}”`, { action: { label: 'Undo', run: () => undo() } })
+                }}
+              >
+                <X size={13} />
+              </button>
+            )}
           </label>
         ))}
       </fieldset>
@@ -54,4 +83,21 @@ export function StartPlanning({ projectId }: { projectId: ID }) {
       </Button>
     </section>
   )
+}
+
+function builtinSummary(s: Structure): string {
+  if (!s.acts.length) return ''
+  const beats = s.acts.reduce((n, a) => n + a.beats.length, 0)
+  return s.acts.map((a) => a.title.split(' — ')[0]).join(' · ') + (beats ? ` · ${beats} beats` : '')
+}
+
+function summarize(nodes: SavedFramework['nodes']): string {
+  let inner = 0
+  const count = (list: SavedFramework['nodes']) =>
+    list.forEach((n) => {
+      inner++
+      count(n.children)
+    })
+  nodes.forEach((n) => count(n.children))
+  return nodes.map((n) => n.title || 'Untitled').join(' · ') + (inner ? ` · ${inner} more` : '')
 }

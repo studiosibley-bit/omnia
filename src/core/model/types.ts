@@ -38,6 +38,8 @@ export interface Space extends Meta {
   color: CatColor
   /** Cover photo; when absent a tinted cover in `color` is shown. */
   coverImageId?: ID | null
+  /** Story structures saved from this space's plans, to start new stories from (D48). */
+  frameworks?: SavedFramework[]
 }
 
 /**
@@ -305,8 +307,19 @@ export interface MapEdge extends Meta {
 /* Story planner (Stage 3, D34)                                        */
 /* ------------------------------------------------------------------ */
 
-/** What a line of the plan is. Acts > beats/chapters > scenes > notes. */
-export type PlanKind = 'act' | 'beat' | 'chapter' | 'scene' | 'note'
+/**
+ * What a line of the plan is: a built-in unit (part, act, sequence, chapter,
+ * beat), a scene, a note — or a unit the story defines itself (episode, issue,
+ * level…). Units nest freely; scenes are the leaves (they hold notes).
+ */
+export type BuiltinKind = 'part' | 'act' | 'sequence' | 'chapter' | 'beat' | 'scene' | 'note'
+export type PlanKind = string
+
+/** A unit of a story's structure: a built-in one renamed, or the story's own. */
+export interface PlanUnit {
+  key: PlanKind
+  label: string
+}
 export type SceneStatus = 'idea' | 'drafted' | 'done'
 
 /** One line of the plan outline. Scene details live on scene lines. */
@@ -349,8 +362,17 @@ export interface PlanArc {
   moments: Array<{ id: ID; sceneId: ID; text: string }>
 }
 
-export type StructureKey =
-  'three-act' | 'heros-journey' | 'save-the-cat' | 'kishotenketsu' | 'blank'
+export type StructureKey = string
+
+/** A structure saved from a plan, to start other stories from (D48). */
+export interface SavedFramework {
+  key: string
+  name: string
+  description: string
+  units?: PlanUnit[]
+  /** The shape: units with titles and hints, no scenes or details. */
+  nodes: Array<{ kind: PlanKind; title: string; hint?: string; children: SavedFramework['nodes'] }>
+}
 
 /**
  * A plan for one story. A story can have several (alternatives to try out);
@@ -367,6 +389,8 @@ export interface StoryPlan extends Meta {
   threads: PlanThread[]
   clues: PlanClue[]
   arcs: PlanArc[]
+  /** Renamed built-in units and the story's own units (D48). */
+  units?: PlanUnit[]
 }
 
 /* ------------------------------------------------------------------ */

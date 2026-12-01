@@ -9,7 +9,7 @@ import type { SpaceDoc } from '../../core/doc'
 import { newId } from '../../core/ids'
 import { plainText } from '../../core/mentions'
 import type { ID, PlanNode, StoryPlan } from '../../core/model/types'
-import { appendScene, moveNodeTo, scenesInOrder } from '../../core/plans'
+import { appendScene, isLeafKind, moveNodeTo, scenesInOrder, unitLabel } from '../../core/plans'
 import { initials } from '../entries/display'
 import type { PlanEdit } from './usePlanEdit'
 import styles from './Planner.module.css'
@@ -24,6 +24,8 @@ interface Card {
 interface Section {
   key: string
   group: PlanNode | null
+  /** The units from the column down to this one (for "Act 1 › Chapter 2"). */
+  path: PlanNode[]
   parentId: ID | null
   cards: Card[]
   /** Where a scene dropped at the end of this section goes. */
@@ -38,6 +40,11 @@ interface Column {
   sections: Section[]
 }
 
+/**
+ * A column per top-level unit (act, part, sequence…); inside it, its scenes in
+ * order, grouped under whichever unit holds them directly ("Chapter 2", or
+ * "Act 1 › Chapter 2" when units nest deeper).
+ */
 function buildColumns(plan: StoryPlan): Column[] {
   const columns: Column[] = []
   const top = plan.outline.nodes
@@ -45,66 +52,54 @@ function buildColumns(plan: StoryPlan): Column[] {
   top.forEach((n, i) => {
     if (n.kind === 'scene') loose.push({ scene: n, parentId: null, index: i })
   })
-  const groupSection = (g: PlanNode): Section => ({
-    key: g.id,
-    group: g,
-    parentId: g.id,
-    cards: g.children
-      .map((c, i) => ({ scene: c, parentId: g.id, index: i }))
-      .filter((c) => c.scene.kind === 'scene'),
-    endIndex: g.children.length,
-  })
   for (const n of top) {
-    if (n.kind === 'act') {
-      const sections: Section[] = []
+    if (isLeafKind(n.kind)) continue
+    const sections: Section[] = []
+    const walk = (unit: PlanNode, path: PlanNode[], label: PlanNode | null) => {
       let direct: Card[] = []
+      let sawUnit = false
+      let run = 0
       const flush = (endIndex: number) => {
-        if (direct.length) {
+        if (direct.length || (!sawUnit && endIndex === unit.children.length)) {
           sections.push({
-            key: `${n.id}:${endIndex}`,
-            group: null,
-            parentId: n.id,
+            // Stable while scenes are added (an "add scene" box keeps its place).
+            key: `${unit.id}:${run++}`,
+            group: label,
+            path,
+            parentId: unit.id,
             cards: direct,
             endIndex,
           })
-          direct = []
         }
+        direct = []
       }
-      n.children.forEach((c, i) => {
-        if (c.kind === 'scene') direct.push({ scene: c, parentId: n.id, index: i })
-        else if (c.kind === 'beat' || c.kind === 'chapter') {
+      unit.children.forEach((c, i) => {
+        if (c.kind === 'scene') direct.push({ scene: c, parentId: unit.id, index: i })
+        else if (!isLeafKind(c.kind)) {
           flush(i)
-          sections.push(groupSection(c))
+          sawUnit = true
+          walk(c, label ? [...path, c] : [c], c)
         }
       })
-      flush(n.children.length)
-      // An act without beats or chapters still needs a place for its scenes.
-      if (sections.length === 0) {
-        sections.push({
-          key: `${n.id}:end`,
-          group: null,
-          parentId: n.id,
-          cards: [],
-          endIndex: n.children.length,
-        })
-      }
-      columns.push({ key: n.id, node: n, title: n.text || 'Untitled act', hint: n.hint, sections })
-    } else if (n.kind === 'beat' || n.kind === 'chapter') {
-      columns.push({
-        key: n.id,
-        node: n,
-        title: n.text || 'Untitled',
-        hint: n.hint,
-        sections: [groupSection(n)],
-      })
+      flush(unit.children.length)
     }
+    walk(n, [], null)
+    columns.push({
+      key: n.id,
+      node: n,
+      title: n.text || unitLabel(plan, n.kind ?? 'act'),
+      hint: n.hint,
+      sections,
+    })
   }
   if (loose.length || columns.length === 0) {
     columns.unshift({
       key: 'loose',
       node: null,
-      title: columns.length ? 'Not in an act yet' : 'Scenes',
-      sections: [{ key: 'loose', group: null, parentId: null, cards: loose, endIndex: top.length }],
+      title: columns.length ? 'Not in a part of the story yet' : 'Scenes',
+      sections: [
+        { key: 'loose', group: null, path: [], parentId: null, cards: loose, endIndex: top.length },
+      ],
     })
   }
   return columns
@@ -163,7 +158,9 @@ export function PlanBoard({
               {sec.group && (
                 <h4 className={styles.sectionHead} title={sec.group.hint}>
                   <span>
-                    {sec.group.text || (sec.group.kind === 'chapter' ? 'Chapter' : 'Beat')}
+                    {sec.path
+                      .map((u) => u.text || unitLabel(plan, u.kind ?? 'chapter'))
+                      .join(' › ')}
                   </span>
                   {sec.group.hint && <span className={styles.sectionHint}>{sec.group.hint}</span>}
                 </h4>

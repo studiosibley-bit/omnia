@@ -193,24 +193,32 @@
   padding: var(--space-2) 0;
 }
 
-.outline li[data-kind='act'] {
+.outline li:is([data-kind='act'], [data-kind='part']) {
   margin-top: var(--space-4);
 }
 
-.outline li[data-kind='act']:first-child {
+.outline li:is([data-kind='act'], [data-kind='part']):first-child {
   margin-top: 0;
 }
 
-.outline li[data-kind='act'] textarea,
-.outline li[data-kind='act'] [aria-hidden='true'] {
+.outline li:is([data-kind='act'], [data-kind='part']) > div textarea,
+.outline li:is([data-kind='act'], [data-kind='part']) > div [aria-hidden='true'] {
   font-size: var(--text-lg);
   font-weight: 600;
 }
 
-.outline li[data-kind='beat'] textarea,
-.outline li[data-kind='beat'] [aria-hidden='true'],
-.outline li[data-kind='chapter'] textarea,
-.outline li[data-kind='chapter'] [aria-hidden='true'] {
+.outline li[data-kind='part'] > div textarea,
+.outline li[data-kind='part'] > div [aria-hidden='true'] {
+  font-size: var(--text-xl);
+}
+
+/* Beats, chapters, sequences and a story's own units (data-kind="unit"). */
+.outline
+  li:is([data-kind='beat'], [data-kind='chapter'], [data-kind='sequence'], [data-kind='unit'])
+  textarea,
+.outline
+  li:is([data-kind='beat'], [data-kind='chapter'], [data-kind='sequence'], [data-kind='unit'])
+  [aria-hidden='true'] {
   font-weight: 600;
   color: var(--color-text);
 }
@@ -237,7 +245,7 @@
   cursor: pointer;
 }
 
-.kindChip[data-kind='act'] {
+.kindChip:is([data-kind='act'], [data-kind='part']) {
   border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
   color: var(--color-accent);
 }
@@ -991,4 +999,72 @@
   font-size: var(--text-md);
   font-weight: 600;
   color: var(--color-text);
+}
+
+.barActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+/* Units & names dialog */
+.unitRows {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.unitRows li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.unitRows input {
+  flex: 1;
+  min-width: 0;
+  height: var(--control-h);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.unitBuiltin {
+  flex: none;
+  width: 6rem;
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+}
+
+.structureMine {
+  font-size: var(--text-xs);
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.structureRemove {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-faint);
+  cursor: pointer;
+}
+
+.structureRemove:hover {
+  color: var(--color-danger);
+  background: var(--color-surface-hover);
 }

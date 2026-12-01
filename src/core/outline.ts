@@ -132,6 +132,32 @@ function removeAt(outline: Outline, id: ID): { outline: Outline; removed?: Outli
 /* Editing                                                             */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Drag and drop: move a bullet (with everything under it) before or after
+ * another, or inside it as its first child. Never into itself.
+ */
+export function moveTo(
+  outline: Outline,
+  id: ID,
+  targetId: ID,
+  where: 'before' | 'after' | 'inside',
+): Outline {
+  if (id === targetId) return outline
+  const moving = findNode(outline, id)
+  if (!moving || findNode({ nodes: moving.children }, targetId)) return outline
+  const { outline: without, removed } = removeAt(outline, id)
+  if (!removed) return outline
+  if (where === 'inside') return insertFirstChild(without, targetId, removed)
+  const path = pathOf(without.nodes, targetId)
+  if (!path) return outline
+  return {
+    nodes: withSiblings(without.nodes, path, (sib, i) => {
+      sib.splice(where === 'before' ? i : i + 1, 0, removed)
+      return sib
+    }),
+  }
+}
+
 export function setText(outline: Outline, id: ID, text: string): Outline {
   return updateNode(outline, id, (n) => ({ ...n, text }))
 }
