@@ -133,6 +133,7 @@ export function ImageSlot({
           className={styles.control}
           onClick={() => input.current?.click()}
           disabled={busy}
+          title="Or drop a picture on it"
         >
           <ImagePlus size={14} aria-hidden="true" />
           {busy ? 'Adding…' : imageId ? 'Change' : compact ? 'Add' : 'Add image'}

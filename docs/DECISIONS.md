@@ -797,3 +797,22 @@ open clue and one two-places-at-once are left in on purpose, for the continuity 
 Also fixed: the sidebar scrolled sideways when a name was long (names now shorten, full name on
 hover); the overview's character-arc placeholder portrait filled the whole panel, hiding the
 journey and checklist; the arcs panel stacks when narrow.
+
+## D56 — Ideas from a writer: backups, reordering, pictures, sprints (2026-12-01)
+
+- **Backups** (already: "Back up" in the library — every space in one file, pictures included —
+  "Export" for one space, Import, a weekly reminder, and the browser asked to keep the data).
+  New: the reminder now shows on every page as a small **Back up** button in the top bar once a
+  backup is due (a week of changes since the last one), and each space's menu has **Back up
+  everything** beside **Export this space…**.
+- **Rearranging chapters** (already, D48): in the Outline tab, drag any act, chapter or scene by
+  its handle (above, below or inside another), or Alt+Shift+↑/↓ to move a line among its
+  neighbours. Everything inside moves with it.
+- **Adding pictures** (already: "Add pictures" on every profile and part, "Add image" on
+  portraits and covers). Pasting from the clipboard was tried and dropped — not needed. Pictures
+  can now also be dropped onto a Pictures block, like portraits already could.
+- **Writing sprints** (new): **Sprint** in the top bar — 10, 15, 25, 45 or 60 minutes and an
+  optional word goal. The timer keeps running across pages and survives a reload; pause, add 5
+  minutes, or end early. Words written in the Manuscript (any story in the space) are counted
+  live; at the end a soft chime and the result (words, words an hour, against the goal). Recent
+  sprints and your best pace are remembered.

@@ -131,6 +131,24 @@ describe('Story planner', () => {
     expect((await screen.findAllByText('Scene 1')).length).toBeGreaterThan(0)
   })
 
+  it('runs a writing sprint that counts the words written', async () => {
+    const { user } = await setup()
+    await user.click(await screen.findByRole('button', { name: /Start planning/ }))
+    await user.click(await screen.findByRole('tab', { name: 'Overview' }))
+    await user.click(screen.getByRole('button', { name: 'Add Scene' }))
+    await user.click(screen.getByRole('button', { name: /Sprint/ }))
+    await user.click(screen.getByRole('radio', { name: '10 min' }))
+    await user.click(screen.getByRole('button', { name: 'Start' }))
+    await user.click(screen.getByRole('tab', { name: 'Manuscript' }))
+    await user.type(screen.getByRole('textbox', { name: 'Scene 1 draft' }), 'Four words right here')
+    const pill = await screen.findByRole('button', { name: /Sprint: .* left, 4 words written/ })
+    await user.click(pill)
+    await user.click(await screen.findByRole('menuitem', { name: 'End the sprint now' }))
+    const done = await screen.findByRole('dialog', { name: 'Sprint done' })
+    expect(within(done).getByText('4')).toBeInTheDocument()
+    await user.click(within(done).getByRole('button', { name: 'Done' }))
+  })
+
   it('writes scenes in the manuscript, read in order', async () => {
     const { plan, user } = await setup()
     await user.click(await screen.findByRole('button', { name: /Start planning/ }))

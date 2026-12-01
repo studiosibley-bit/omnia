@@ -54,6 +54,7 @@ export function PictureGrid({
   onChange: (label: string, next: string[]) => void
 }) {
   const { saveImage, undo } = useActions()
+  const [over, setOver] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [viewing, setViewing] = useState<string | null>(null)
@@ -78,92 +79,118 @@ export function PictureGrid({
   }
 
   return (
-    <Block
-      title="Pictures"
-      count={ids.length}
-      action={
-        <Button size="sm" variant="ghost" onClick={() => input.current?.click()} disabled={busy}>
-          <ImagePlus size={14} aria-hidden="true" /> {busy ? 'Adding…' : 'Add pictures'}
-        </Button>
-      }
+    <div
+      className={styles.dropArea}
+      data-over={over || undefined}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files')) {
+          e.preventDefault()
+          setOver(true)
+        }
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false)
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.files.length) return
+        e.preventDefault()
+        setOver(false)
+        void add(e.dataTransfer.files)
+      }}
     >
-      <input
-        ref={input}
-        type="file"
-        multiple
-        accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-        className="visually-hidden"
-        tabIndex={-1}
-        aria-label="Choose pictures"
-        onChange={(e) => void add(e.target.files)}
-      />
-      {ids.length === 0 ? (
-        <p className={styles.empty}>{empty}</p>
-      ) : (
-        <ul className={styles.grid}>
-          {ids.map((id, i) => (
-            <li key={id} className={styles.tile}>
-              <button
-                type="button"
-                className={styles.thumb}
-                aria-label={`View picture ${i + 1}`}
-                onClick={() => setViewing(id)}
-              >
-                <StoredImage id={id} alt="" fallback={null} />
-              </button>
-              {i === 0 && firstLabel && <span className={styles.badge}>{firstLabel}</span>}
-              <span className={styles.tools}>
-                {i > 0 && firstLabel && (
-                  <button
-                    type="button"
-                    aria-label={`Make this the ${firstLabel.toLowerCase()}`}
-                    title={`Make this the ${firstLabel.toLowerCase()}`}
-                    onClick={() =>
-                      setIds(`Change ${firstLabel.toLowerCase()}`, [
-                        id,
-                        ...ids.filter((x) => x !== id),
-                      ])
-                    }
-                  >
-                    <Star size={13} />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  aria-label="Remove picture"
-                  title="Remove picture"
-                  onClick={() => {
-                    setIds(
-                      'Remove picture',
-                      ids.filter((x) => x !== id),
-                    )
-                    toast('Picture removed', { action: { label: 'Undo', run: () => undo() } })
-                  }}
-                >
-                  <Trash2 size={13} />
-                </button>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Dialog
-        open={viewing !== null}
-        onOpenChange={(o) => !o && setViewing(null)}
-        title={title}
-        width="lg"
-        footer={
-          <Button variant="ghost" onClick={() => setViewing(null)}>
-            <X size={14} aria-hidden="true" /> Close
+      <Block
+        title="Pictures"
+        count={ids.length}
+        action={
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => input.current?.click()}
+            disabled={busy}
+            title="Or drop pictures here"
+          >
+            <ImagePlus size={14} aria-hidden="true" /> {busy ? 'Adding…' : 'Add pictures'}
           </Button>
         }
       >
-        {viewing && (
-          <div className={styles.large}>
-            <StoredImage id={viewing} alt={title} fallback={null} />
-          </div>
+        <input
+          ref={input}
+          type="file"
+          multiple
+          accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+          className="visually-hidden"
+          tabIndex={-1}
+          aria-label="Choose pictures"
+          onChange={(e) => void add(e.target.files)}
+        />
+        {ids.length === 0 ? (
+          <p className={styles.empty}>{empty} You can also paste one (⌘V) or drop it here.</p>
+        ) : (
+          <ul className={styles.grid}>
+            {ids.map((id, i) => (
+              <li key={id} className={styles.tile}>
+                <button
+                  type="button"
+                  className={styles.thumb}
+                  aria-label={`View picture ${i + 1}`}
+                  onClick={() => setViewing(id)}
+                >
+                  <StoredImage id={id} alt="" fallback={null} />
+                </button>
+                {i === 0 && firstLabel && <span className={styles.badge}>{firstLabel}</span>}
+                <span className={styles.tools}>
+                  {i > 0 && firstLabel && (
+                    <button
+                      type="button"
+                      aria-label={`Make this the ${firstLabel.toLowerCase()}`}
+                      title={`Make this the ${firstLabel.toLowerCase()}`}
+                      onClick={() =>
+                        setIds(`Change ${firstLabel.toLowerCase()}`, [
+                          id,
+                          ...ids.filter((x) => x !== id),
+                        ])
+                      }
+                    >
+                      <Star size={13} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label="Remove picture"
+                    title="Remove picture"
+                    onClick={() => {
+                      setIds(
+                        'Remove picture',
+                        ids.filter((x) => x !== id),
+                      )
+                      toast('Picture removed', { action: { label: 'Undo', run: () => undo() } })
+                    }}
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
-      </Dialog>
-    </Block>
+        <Dialog
+          open={viewing !== null}
+          onOpenChange={(o) => !o && setViewing(null)}
+          title={title}
+          width="lg"
+          footer={
+            <Button variant="ghost" onClick={() => setViewing(null)}>
+              <X size={14} aria-hidden="true" /> Close
+            </Button>
+          }
+        >
+          {viewing && (
+            <div className={styles.large}>
+              <StoredImage id={viewing} alt={title} fallback={null} />
+            </div>
+          )}
+        </Dialog>
+      </Block>
+    </div>
   )
 }

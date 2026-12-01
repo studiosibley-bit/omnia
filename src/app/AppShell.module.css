@@ -382,3 +382,26 @@
     padding: var(--space-4);
   }
 }
+
+/* "Back up" shows in the top bar when a backup is due. */
+.backupNudge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 28px;
+  margin-right: var(--space-2);
+  padding: 0 var(--space-3);
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-cat-amber) 60%, transparent);
+  background: color-mix(in srgb, var(--color-cat-amber) 14%, transparent);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.backupNudge:hover {
+  background: color-mix(in srgb, var(--color-cat-amber) 24%, transparent);
+}

@@ -85,3 +85,19 @@ describe('the manuscript (D55)', () => {
     expect(exportManuscript(plan, 'T', 'txt')).toContain('ACT ONE')
   })
 })
+
+describe('writing sprints (D56)', () => {
+  it('counts every drafted word in a space’s current plans, and the pace', async () => {
+    const { spaceWords, wordsPerHour } = await import('./manuscript')
+    const plan = {
+      outline: { nodes: [scene('s1', { draft: 'one two three' }), scene('s2', { draft: 'four' })] },
+    } as never
+    expect(
+      spaceWords({
+        projects: { p: { planId: 'v1' }, gone: { planId: 'v2', deletedAt: 1 } },
+        plans: { v1: plan, v2: plan },
+      }),
+    ).toBe(4)
+    expect(wordsPerHour({ minutes: 15, words: 250 })).toBe(1000)
+  })
+})

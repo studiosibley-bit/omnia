@@ -167,3 +167,28 @@ ${body.join('\n')}
       .trimEnd() + '\n'
   )
 }
+
+/** Every word drafted in a space — all its stories' current plans (for writing sprints). */
+export function spaceWords(doc: {
+  plans: Record<string, StoryPlan>
+  projects: Record<string, { planId?: string | null; deletedAt?: number }>
+}): number {
+  let n = 0
+  for (const p of Object.values(doc.projects)) {
+    if (p.deletedAt !== undefined || !p.planId) continue
+    const plan = doc.plans[p.planId]
+    if (plan) n += manuscriptWords(plan)
+  }
+  return n
+}
+
+export interface SprintResult {
+  at: number
+  minutes: number
+  words: number
+  goal?: number
+}
+
+/** Words per hour for a finished sprint (rounded). */
+export const wordsPerHour = (r: Pick<SprintResult, 'minutes' | 'words'>) =>
+  r.minutes > 0 ? Math.round((r.words / r.minutes) * 60) : 0

@@ -82,3 +82,13 @@
   margin: 0 auto;
   border-radius: var(--radius-md);
 }
+
+/* Dropping pictures on the block. */
+.dropArea {
+  border-radius: var(--radius-md);
+}
+
+.dropArea[data-over] {
+  outline: 2px dashed var(--color-focus);
+  outline-offset: 4px;
+}

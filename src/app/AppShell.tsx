@@ -21,6 +21,7 @@ import {
   Search,
   Sun,
   Undo2,
+  ShieldCheck,
 } from 'lucide-react'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { NavLink, Outlet, useMatch, useNavigate } from 'react-router'
@@ -33,8 +34,8 @@ import { entityTypesInOrder, liveEntities, type SpaceDoc } from '../core/doc'
 import { toast, Toaster } from '../ui/toast'
 import { Menu } from '../ui/Menu'
 import { ShortcutsDialog, useShortcutsHelp } from '../ui/ShortcutsDialog'
-import { saveFile } from '../ui/download'
-import { safeName } from '../core/exchange'
+import { saveFile, today } from '../ui/download'
+import { backupDue, safeName } from '../core/exchange'
 import { createProject } from '../core/ops'
 import { liveMaps } from '../core/maps'
 import { NewMapDialog } from '../features/maps/NewMapDialog'
@@ -48,6 +49,7 @@ import {
   resolveTheme,
   saveThemePreference,
 } from './theme'
+import { SprintButton } from '../features/sprint/Sprint'
 import styles from './AppShell.module.css'
 
 export function AppShell() {
@@ -108,6 +110,8 @@ export function AppShell() {
         <header className={styles.topbar}>
           <SearchButton />
           <div className={styles.topActions}>
+            <SprintButton />
+            <BackupNudge />
             <SaveIndicator />
             <UndoRedo />
             <HelpButton />
@@ -300,10 +304,15 @@ function TypeNavLink({
 function SpaceHeading({ space }: { space: Space }) {
   const Icon = SPACE_KIND_ICONS[space.kind]
   const navigate = useNavigate()
-  const { exportSpaceFile } = useActions()
+  const { exportSpaceFile, backupAll } = useActions()
   const [snapshots, setSnapshots] = useState(false)
   const [types, setTypes] = useState(false)
   const [renaming, setRenaming] = useState(false)
+
+  async function backUpAll() {
+    saveFile(await backupAll(), `Story Studio backup ${today()}.zip`)
+    toast('Backed up every space. Keep that file somewhere safe — you can import it any time.')
+  }
 
   async function exportNow() {
     const bytes = await exportSpaceFile(space.id)
@@ -334,7 +343,8 @@ function SpaceHeading({ space }: { space: Space }) {
             opensDialog: true,
             onSelect: () => setTypes(true),
           },
-          { label: 'Export…', icon: Download, onSelect: () => void exportNow() },
+          { label: 'Back up everything', icon: ShieldCheck, onSelect: () => void backUpAll() },
+          { label: 'Export this space…', icon: Download, onSelect: () => void exportNow() },
           {
             label: 'Snapshots…',
             icon: History,
@@ -398,6 +408,61 @@ function usePaletteShortcut() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [setOpen])
+}
+
+/**
+ * When a backup is due (a week of changes since the last one), a small
+ * "Back up" button shows in the top bar on every page — not only in the
+ * library — so the reminder is seen while you write.
+ */
+function BackupNudge() {
+  const { backupAll, getSetting } = useActions()
+  const lastSave = useWorkspace((s) => s.save.status)
+  const [days, setDays] = useState<number | 'never' | null>(null)
+  useEffect(() => {
+    let alive = true
+    const check = () =>
+      void Promise.all([
+        getSetting<number>('lastBackupAt'),
+        getSetting<number>('lastEditAt'),
+        getSetting<number>('backupSnoozedUntil'),
+      ]).then(([lastBackupAt, lastEditAt, snoozedUntil]) => {
+        if (!alive) return
+        const now = Date.now()
+        setDays(
+          backupDue({ lastBackupAt, lastEditAt, snoozedUntil, now })
+            ? lastBackupAt
+              ? Math.floor((now - lastBackupAt) / 86_400_000)
+              : 'never'
+            : null,
+        )
+      })
+    check()
+    const t = window.setInterval(check, 10 * 60_000)
+    return () => {
+      alive = false
+      window.clearInterval(t)
+    }
+  }, [getSetting, lastSave])
+  if (days === null) return null
+  return (
+    <button
+      type="button"
+      className={styles.backupNudge}
+      title={
+        days === 'never'
+          ? 'You haven’t backed up yet. One file with everything in it.'
+          : `It’s been ${days} days since your last backup. One file with everything in it.`
+      }
+      onClick={async () => {
+        saveFile(await backupAll(), `Story Studio backup ${today()}.zip`)
+        setDays(null)
+        toast('Backed up. Keep that file somewhere safe — a USB stick or cloud drive.')
+      }}
+    >
+      <ShieldCheck size={14} aria-hidden="true" /> Back up
+    </button>
+  )
 }
 
 function SaveIndicator() {
