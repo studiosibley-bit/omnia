@@ -14,6 +14,7 @@ import type { ID, Project, StoryPlan } from '../../core/model/types'
 import {
   clueStatus,
   duplicatePlan,
+  findPlanNode,
   owningScene,
   plansOf,
   switchPlan,
@@ -29,6 +30,7 @@ import { toast } from '../../ui/toast'
 import { PlanBoard } from './PlanBoard'
 import { PlanOutline } from './PlanOutline'
 import { ArcsView, CluesView, ThreadsView } from './PlanTools'
+import { ElementWorkspace } from './ElementWorkspace'
 import { SceneDetails } from './SceneDetails'
 import { StoryDashboard } from './StoryDashboard'
 import { StructureMenu } from './StructureMenu'
@@ -64,6 +66,9 @@ export function Planner({
     : 'overview'
   const sceneId = params.get('scene')
   const scene = sceneId ? owningScene(plan.outline.nodes, sceneId) : undefined
+  // A part's own workspace (D50): ?el=<line id>, over whichever view you came from.
+  const elId = params.get('el')
+  const element = elId ? findPlanNode(plan.outline.nodes, elId) : undefined
 
   const update = (changes: Record<string, string | null>) =>
     setParams(
@@ -78,11 +83,12 @@ export function Planner({
       { replace: true },
     )
   const select = (id: ID | null) => update({ scene: id })
+  const openElement = (id: ID) => update({ el: id, scene: null })
   /** From Arcs/Threads: show the scene beside the outline. */
   const openScene = (id: ID) => update({ view: 'outline', scene: id })
 
   const openClues = clueStatus(plan).filter((c) => c.state !== 'paid off').length
-  const showPanel = scene && (view === 'outline' || view === 'board')
+  const showPanel = !element && scene && (view === 'outline' || view === 'board')
   const props = { doc, plan, edit, onOpenScene: openScene }
 
   return (
@@ -96,7 +102,7 @@ export function Planner({
               role="tab"
               aria-selected={view === v}
               className={styles.tab}
-              onClick={() => update({ view: v === 'overview' ? null : v })}
+              onClick={() => update({ view: v === 'overview' ? null : v, el: null })}
             >
               {label}
               {v === 'threads' && plan.threads.length > 0 && (
@@ -122,16 +128,17 @@ export function Planner({
           role="tabpanel"
           aria-label={VIEWS.find(([v]) => v === view)![1]}
         >
-          {view === 'outline' && (
+          {!element && view === 'outline' && (
             <PlanOutline
               doc={doc}
               plan={plan}
               edit={edit}
               selectedId={scene?.id ?? null}
               onSelect={select}
+              onOpenElement={openElement}
             />
           )}
-          {view === 'board' && (
+          {!element && view === 'board' && (
             <PlanBoard
               doc={doc}
               plan={plan}
@@ -140,10 +147,20 @@ export function Planner({
               onSelect={select}
             />
           )}
-          {view === 'arcs' && <ArcsView {...props} />}
-          {view === 'threads' && <ThreadsView {...props} />}
-          {view === 'clues' && <CluesView {...props} />}
-          {view === 'overview' && (
+          {!element && view === 'arcs' && <ArcsView {...props} />}
+          {!element && view === 'threads' && <ThreadsView {...props} />}
+          {!element && view === 'clues' && <CluesView {...props} />}
+          {element && (
+            <ElementWorkspace
+              doc={doc}
+              plan={plan}
+              node={element}
+              edit={edit}
+              onBack={() => update({ el: null })}
+              onOpen={openElement}
+            />
+          )}
+          {!element && view === 'overview' && (
             <StoryDashboard
               doc={doc}
               plan={plan}
@@ -160,6 +177,7 @@ export function Planner({
             scene={scene}
             edit={edit}
             onClose={() => select(null)}
+            onOpen={() => openElement(scene.id)}
           />
         )}
       </div>

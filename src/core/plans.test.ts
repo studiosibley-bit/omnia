@@ -357,3 +357,36 @@ describe('the story at a glance', () => {
     expect(st.entries.find((e) => e.id === light.id)).toMatchObject({ scenes: 1, place: 1 })
   })
 })
+
+describe('each part’s workspace', () => {
+  it('connections read from both ends, and follow a variation’s copies', () => {
+    const s = setup('three-act')
+    const [act1, act2] = s.plan().outline.nodes
+    let o = plans.setNodeFields(s.plan().outline, act1!.id, {
+      links: [{ id: 'l1', toId: act2!.id, kind: 'foreshadows' }],
+      purpose: 'Set the hook',
+      extra: { f1: 'Grim' },
+    })
+    s.edit({ outline: o, fields: [{ id: 'f1', label: 'Mood' }] })
+    expect(plans.elementLinks(s.plan(), act1!.id).map((l) => l.kind)).toEqual(['foreshadows'])
+    expect(plans.elementLinks(s.plan(), act2!.id).map((l) => [l.kind, l.other.id])).toEqual([
+      ['foreshadowed by', act1!.id],
+    ])
+    const copy = s.apply(plans.duplicatePlan(s.doc(), s.plan().id, 'Variation', s.ctx)).plan
+    const [c1, c2] = copy.outline.nodes
+    expect(c1!.links!.map((l) => l.toId)).toEqual([c2!.id])
+    expect(c1!.purpose).toBe('Set the hook')
+    expect(copy.fields).toEqual([{ id: 'f1', label: 'Mood' }])
+    o = plans.removeElementLink(s.plan().outline, act1!.id, 'l1')
+    s.edit({ outline: o })
+    expect(plans.elementLinks(s.plan(), act2!.id)).toEqual([])
+  })
+
+  it('a unit’s scenes, in order', () => {
+    const s = setup('three-act')
+    const beat = s.plan().outline.nodes[0]!.children[1]!
+    const o = plans.appendScene(s.plan().outline, beat.id, line('x', 'X', { kind: 'scene' }))
+    s.edit({ outline: o })
+    expect(plans.scenesWithin(s.plan().outline.nodes[0]!).map((n) => n.id)).toEqual(['x'])
+  })
+})

@@ -13,6 +13,7 @@ import { useActions } from '../../state/react'
 import { Menu } from '../../ui/Menu'
 import { initials } from '../entries/display'
 import { OutlineEditor, type RowDecoration } from '../outline/OutlineEditor'
+import { OpenElementButton } from './ElementWorkspace'
 import type { PlanEdit } from './usePlanEdit'
 import styles from './Planner.module.css'
 
@@ -22,12 +23,15 @@ export function PlanOutline({
   edit,
   selectedId,
   onSelect,
+  onOpenElement,
 }: {
   doc: SpaceDoc
   plan: StoryPlan
   edit: PlanEdit
   selectedId: ID | null
   onSelect: (id: ID | null) => void
+  /** Open a part's full workspace (units; scenes open it from their details). */
+  onOpenElement?: (id: ID) => void
 }) {
   const { undo, redo } = useActions()
   /** The line with the caret; its scene's details follow it, even as lines change kind. */
@@ -122,12 +126,20 @@ export function PlanOutline({
         after:
           kind === 'scene' ? (
             <SceneGlance doc={doc} scene={n} meta={meta} />
-          ) : n.hint && n.text.trim() ? (
-            <span className={styles.hint}>{n.hint}</span>
-          ) : undefined,
+          ) : kind === 'note' ? undefined : (
+            <>
+              {n.hint && n.text.trim() && <span className={styles.hint}>{n.hint}</span>}
+              {onOpenElement && (
+                <OpenElementButton
+                  label={`${name} ${n.text.trim() || ''}`.trim()}
+                  onOpen={() => onOpenElement(n.id)}
+                />
+              )}
+            </>
+          ),
       }
     },
-    [doc, meta, plan, selectedId, onSelect, setKind],
+    [doc, meta, plan, selectedId, onSelect, setKind, onOpenElement],
   )
 
   return (

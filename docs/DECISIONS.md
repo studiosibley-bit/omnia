@@ -618,3 +618,20 @@ Outline). It holds:
 - **Subplots & clues**: each subplot with its scene count, and how many clues are still open
   (both jump to their tab).
 - The story's other panels (what belongs to it, the shared world) follow below.
+
+## D50 — Story planner, phase 3: every part gets a workspace (2026-12-01)
+
+Any part of the plan — a scene, or any unit (act, chapter, the story's own) — opens into its own
+workspace (`?el=<line>`, over the view you came from, "← Outline" and the path back up):
+- **Words**: Summary, Description, Narrative purpose, Conflict — all optional, all with "@".
+- **The story's own fields**: "Add a field" (Mood, Stakes, Word goal…) adds it to every part of
+  this plan; remove it from any part's workspace. Stored as `plan.fields`, values per part.
+- **Pictures**: visual references (same picture grid as profiles; exported with the space).
+- **Connections** to other parts: leads to, caused by, foreshadows, pays off, mirrors, contrasts
+  with, flashback to, happens alongside — or any words; read from both ends ("foreshadowed by").
+  A variation's copy keeps them, pointing at its own copies.
+- **A scene** also shows all its details (progress, point of view, place, who's in it, threads,
+  clues, turning points). **A unit** shows what's inside it (open any of it) and who & where its
+  scenes involve, worked out from them.
+- Open from: the ⤢ button beside any unit in the outline (on hover), or **Open workspace** in a
+  scene's details.

@@ -3,7 +3,7 @@
  * who and where, its threads, the clues it plants or pays off, and the
  * turning points it holds for each character's arc.
  */
-import { Plus, X } from 'lucide-react'
+import { Maximize2, Plus, X } from 'lucide-react'
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { typesForNew, type SpaceDoc } from '../../core/doc'
 import { createEntity } from '../../core/ops'
@@ -33,12 +33,18 @@ export function SceneDetails({
   scene,
   edit,
   onClose,
+  onOpen,
+  embedded = false,
 }: {
   doc: SpaceDoc
   plan: StoryPlan
   scene: PlanNode
   edit: PlanEdit
   onClose: () => void
+  /** Open the scene's full workspace. */
+  onOpen?: () => void
+  /** Inside the workspace: no header, title or summary (the workspace has them). */
+  embedded?: boolean
 }) {
   const ref = useMemo(
     () => scenesInOrder(plan.outline).find((r) => r.scene.id === scene.id),
@@ -64,33 +70,45 @@ export function SceneDetails({
     : ''
 
   return (
-    <aside className={styles.details} aria-label={`Scene ${ref?.number ?? ''} details`}>
-      <header className={styles.detailsHead}>
-        <span className={styles.detailsEyebrow}>
-          Scene {ref?.number}
-          {where && <span> · {where}</span>}
-        </span>
-        <Button
-          variant="ghost"
-          size="sm"
-          iconOnly
-          aria-label="Close scene details"
-          onClick={onClose}
-        >
-          <X size={15} />
+    <aside
+      className={embedded ? styles.detailsEmbedded : styles.details}
+      aria-label={`Scene ${ref?.number ?? ''} details`}
+    >
+      {!embedded && (
+        <header className={styles.detailsHead}>
+          <span className={styles.detailsEyebrow}>
+            Scene {ref?.number}
+            {where && <span> · {where}</span>}
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label="Close scene details"
+            onClick={onClose}
+          >
+            <X size={15} />
+          </Button>
+        </header>
+      )}
+      {!embedded && onOpen && (
+        <Button variant="secondary" size="sm" onClick={onOpen} className={styles.openWorkspace}>
+          <Maximize2 size={13} aria-hidden="true" /> Open workspace
         </Button>
-      </header>
+      )}
 
-      <MentionTextarea
-        className={styles.detailsTitle}
-        value={scene.text}
-        aria-label="Scene"
-        placeholder="What happens?"
-        singleLine
-        onChange={(text) =>
-          set('Edit scene', { text: text.replace(/\n/g, ' ') }, `scene-text:${scene.id}`)
-        }
-      />
+      {!embedded && (
+        <MentionTextarea
+          className={styles.detailsTitle}
+          value={scene.text}
+          aria-label="Scene"
+          placeholder="What happens?"
+          singleLine
+          onChange={(text) =>
+            set('Edit scene', { text: text.replace(/\n/g, ' ') }, `scene-text:${scene.id}`)
+          }
+        />
+      )}
       <Segmented
         label="Progress"
         options={STATUS}
@@ -98,15 +116,17 @@ export function SceneDetails({
         onChange={(status) => set('Scene progress', { status })}
       />
 
-      <Field label="Summary">
-        <MentionTextarea
-          className={styles.detailsText}
-          value={scene.summary ?? ''}
-          aria-label="Summary"
-          placeholder="A few lines — @mention anyone or anything"
-          onChange={(summary) => set('Edit summary', { summary }, `scene-summary:${scene.id}`)}
-        />
-      </Field>
+      {!embedded && (
+        <Field label="Summary">
+          <MentionTextarea
+            className={styles.detailsText}
+            value={scene.summary ?? ''}
+            aria-label="Summary"
+            placeholder="A few lines — @mention anyone or anything"
+            onChange={(summary) => set('Edit summary', { summary }, `scene-summary:${scene.id}`)}
+          />
+        </Field>
+      )}
 
       <Field label="Point of view">
         {pov ? (

@@ -150,6 +150,8 @@ describe('.storyworld export / import', () => {
                 text: `${mentionToken(maren.id, 'Maren')} at dawn`,
                 povId: maren.id,
                 cast: [maren.id],
+                description: `Cold. ${mentionToken(maren.id, 'Maren')} remembers.`,
+                imageIds: ['pic1'],
                 children: [],
               },
             ],
@@ -168,6 +170,9 @@ describe('.storyworld export / import', () => {
     const scene = plan.outline.nodes[0]!
     expect(scene.povId).toBe(newMaren.id)
     expect(scene.cast).toEqual([newMaren.id])
+    // A part's own words and pictures travel too (D50).
+    expect(scene.description).toContain(`(${newMaren.id})`)
+    expect(referencedImageIds(doc)).toContain('pic1')
     expect(mentionedIds(scene.text)).toEqual([newMaren.id])
     expect(plan.arcs[0]!.entityId).toBe(newMaren.id)
   })

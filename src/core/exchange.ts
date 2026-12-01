@@ -62,6 +62,13 @@ export function referencedImageIds(doc: SpaceDoc): ID[] {
   const ids = new Set<ID>()
   if (doc.space.coverImageId) ids.add(doc.space.coverImageId)
   for (const e of Object.values(doc.entities)) for (const id of e.imageIds) ids.add(id)
+  // Pictures on parts of story plans (D50).
+  const walk = (nodes: PlanNode[]) =>
+    nodes.forEach((n) => {
+      for (const id of n.imageIds ?? []) ids.add(id)
+      walk(n.children ?? [])
+    })
+  for (const p of Object.values(doc.plans)) walk(p.outline?.nodes ?? [])
   return [...ids]
 }
 
@@ -258,6 +265,13 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
       ...(n.povId ? { povId: ref(n.povId) } : {}),
       ...(n.placeId ? { placeId: ref(n.placeId) } : {}),
       ...(n.cast ? { cast: n.cast.map(ref) } : {}),
+      ...(n.description ? { description: text(n.description) } : {}),
+      ...(n.purpose ? { purpose: text(n.purpose) } : {}),
+      ...(n.conflict ? { conflict: text(n.conflict) } : {}),
+      ...(n.imageIds ? { imageIds: n.imageIds.map(ref) } : {}),
+      ...(n.extra
+        ? { extra: Object.fromEntries(Object.entries(n.extra).map(([k, v]) => [k, text(v)])) }
+        : {}),
       children: planNodes(n.children ?? []),
     }))
   const value = (v: FieldValue): FieldValue => {
@@ -323,6 +337,7 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
       projectId: ref(p.projectId),
       premise: text(p.premise ?? ''),
       synopsis: text(p.synopsis ?? ''),
+      ...(p.conflict ? { conflict: text(p.conflict) } : {}),
       outline: { nodes: planNodes(p.outline?.nodes ?? []) },
       threads: p.threads ?? [],
       clues: p.clues ?? [],

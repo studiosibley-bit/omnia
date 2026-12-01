@@ -17,14 +17,47 @@ import { Block } from './parts'
 import styles from './Gallery.module.css'
 
 export function Gallery({ entity, spaceId }: { entity: Entity; spaceId: string }) {
-  const { perform, saveImage, undo } = useActions()
+  const { perform } = useActions()
+  return (
+    <PictureGrid
+      ids={entity.imageIds}
+      spaceId={spaceId}
+      title={entity.title || 'Picture'}
+      firstLabel="Portrait"
+      empty="Portraits, clothing, objects, places — anything that helps you picture them. The first one becomes the portrait."
+      onChange={(label, next) =>
+        perform(label, (ctx, d) => updateEntity(d!, entity.id, { imageIds: next }, ctx))
+      }
+    />
+  )
+}
+
+/**
+ * A block of pictures: add several at once, view one large, remove with undo,
+ * and (when `firstLabel` is set) choose which one comes first.
+ */
+export function PictureGrid({
+  ids,
+  spaceId,
+  title,
+  empty,
+  firstLabel,
+  onChange,
+}: {
+  ids: string[]
+  spaceId: string
+  /** For the large view. */
+  title: string
+  empty: string
+  /** e.g. "Portrait": the first picture is special and any can be moved first. */
+  firstLabel?: string
+  onChange: (label: string, next: string[]) => void
+}) {
+  const { saveImage, undo } = useActions()
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [viewing, setViewing] = useState<string | null>(null)
-  const ids = entity.imageIds
-
-  const setIds = (label: string, next: string[]) =>
-    perform(label, (ctx, d) => updateEntity(d!, entity.id, { imageIds: next }, ctx))
+  const setIds = onChange
 
   async function add(files: FileList | null) {
     if (!files?.length) return
@@ -65,10 +98,7 @@ export function Gallery({ entity, spaceId }: { entity: Entity; spaceId: string }
         onChange={(e) => void add(e.target.files)}
       />
       {ids.length === 0 ? (
-        <p className={styles.empty}>
-          Portraits, clothing, objects, places — anything that helps you picture them. The first one
-          becomes the portrait.
-        </p>
+        <p className={styles.empty}>{empty}</p>
       ) : (
         <ul className={styles.grid}>
           {ids.map((id, i) => (
@@ -81,14 +111,19 @@ export function Gallery({ entity, spaceId }: { entity: Entity; spaceId: string }
               >
                 <StoredImage id={id} alt="" fallback={null} />
               </button>
-              {i === 0 && <span className={styles.badge}>Portrait</span>}
+              {i === 0 && firstLabel && <span className={styles.badge}>{firstLabel}</span>}
               <span className={styles.tools}>
-                {i > 0 && (
+                {i > 0 && firstLabel && (
                   <button
                     type="button"
-                    aria-label="Make this the portrait"
-                    title="Make this the portrait"
-                    onClick={() => setIds('Change portrait', [id, ...ids.filter((x) => x !== id)])}
+                    aria-label={`Make this the ${firstLabel.toLowerCase()}`}
+                    title={`Make this the ${firstLabel.toLowerCase()}`}
+                    onClick={() =>
+                      setIds(`Change ${firstLabel.toLowerCase()}`, [
+                        id,
+                        ...ids.filter((x) => x !== id),
+                      ])
+                    }
                   >
                     <Star size={13} />
                   </button>
@@ -115,7 +150,7 @@ export function Gallery({ entity, spaceId }: { entity: Entity; spaceId: string }
       <Dialog
         open={viewing !== null}
         onOpenChange={(o) => !o && setViewing(null)}
-        title={entity.title || 'Picture'}
+        title={title}
         width="lg"
         footer={
           <Button variant="ghost" onClick={() => setViewing(null)}>
@@ -125,7 +160,7 @@ export function Gallery({ entity, spaceId }: { entity: Entity; spaceId: string }
       >
         {viewing && (
           <div className={styles.large}>
-            <StoredImage id={viewing} alt={entity.title} fallback={null} />
+            <StoredImage id={viewing} alt={title} fallback={null} />
           </div>
         )}
       </Dialog>

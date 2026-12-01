@@ -336,6 +336,29 @@ export interface PlanNode extends OutlineNode {
   /** Thread ids (subplots) this scene belongs to. */
   threads?: ID[]
   status?: SceneStatus
+  /* The element's own workspace (D50) — any line, scene or unit. All optional. */
+  description?: string
+  /** What this part does for the story (why it's here). */
+  purpose?: string
+  conflict?: string
+  /** Pictures for reference (mood, places, faces…). */
+  imageIds?: ID[]
+  /** The plan's own fields (StoryPlan.fields), by field id. */
+  extra?: Record<ID, string>
+  /** Connections to other parts of the plan: "causes", "foreshadows"… (by line id). */
+  links?: PlanLink[]
+}
+
+export interface PlanLink {
+  id: ID
+  toId: ID
+  kind: string
+}
+
+/** A field a story adds to every part of its plan ("Mood", "Word goal"…). */
+export interface PlanField {
+  id: ID
+  label: string
 }
 
 export interface PlanThread {
@@ -395,7 +418,8 @@ export interface StoryPlan extends Meta {
   genre?: string
   themes?: string[]
   /** The main conflict: who wants what, and what stands in the way. */
-  conflict?: string
+  conflict?: string /** Extra fields shown on every part of the plan (D50). */
+  fields?: PlanField[]
 }
 
 /* ------------------------------------------------------------------ */

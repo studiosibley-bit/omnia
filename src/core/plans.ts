@@ -17,6 +17,7 @@ import type {
   PlanArc,
   PlanClue,
   PlanKind,
+  PlanLink,
   PlanNode,
   PlanThread,
   PlanUnit,
@@ -356,6 +357,7 @@ export type PlanChanges = Partial<
     | 'genre'
     | 'themes'
     | 'conflict'
+    | 'fields'
   >
 >
 
@@ -407,6 +409,14 @@ export function duplicatePlan(
     nodes.map((n) => ({
       ...n,
       ...(n.threads ? { threads: n.threads.map((t) => ids.get(t) ?? t) } : {}),
+      // Connections between parts point at the copies, not the original's lines.
+      ...(n.links
+        ? {
+            links: n.links
+              .filter((l) => ids.has(l.toId))
+              .map((l) => ({ ...l, id: ctx.newId(), toId: ids.get(l.toId)! })),
+          }
+        : {}),
       children: retag(n.children),
     }))
   const ref = (id: ID | null) => (id ? (ids.get(id) ?? null) : null)
@@ -684,4 +694,72 @@ export function storyStats(plan: StoryPlan): StoryStats {
       .map((u) => ({ key: u.key, label: u.label, count: unitCount.get(u.key)! })),
     entries: [...counts.values()].sort((a, b) => b.scenes - a.scenes || b.pov - a.pov),
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Each part's own workspace (D50)                                     */
+/* ------------------------------------------------------------------ */
+
+/** Connections between parts of a plan: offered words (any can be typed). */
+export const ELEMENT_LINK_KINDS = [
+  'leads to',
+  'caused by',
+  'foreshadows',
+  'pays off',
+  'mirrors',
+  'contrasts with',
+  'flashback to',
+  'happens alongside',
+]
+
+/** How a connection reads from the other end. */
+const LINK_INVERSE: Record<string, string> = {
+  'leads to': 'follows from',
+  'caused by': 'causes',
+  foreshadows: 'foreshadowed by',
+  'pays off': 'set up by',
+  'flashback to': 'recalled in',
+}
+
+/** Every connection touching a part, read from its side. */
+export function elementLinks(
+  plan: StoryPlan,
+  id: ID,
+): Array<{ link: PlanLink; other: PlanNode; kind: string; from: ID }> {
+  const out: Array<{ link: PlanLink; other: PlanNode; kind: string; from: ID }> = []
+  const all: PlanNode[] = []
+  const walk = (nodes: PlanNode[]) =>
+    nodes.forEach((n) => {
+      all.push(n)
+      walk(n.children)
+    })
+  walk(plan.outline.nodes)
+  const byId = new Map(all.map((n) => [n.id, n]))
+  for (const n of all) {
+    for (const l of n.links ?? []) {
+      if (n.id === id && byId.has(l.toId)) {
+        out.push({ link: l, other: byId.get(l.toId)!, kind: l.kind, from: n.id })
+      } else if (l.toId === id) {
+        out.push({ link: l, other: n, kind: LINK_INVERSE[l.kind] ?? l.kind, from: n.id })
+      }
+    }
+  }
+  return out
+}
+
+/** Every scene inside a part, in order (a scene's is just itself). */
+export function scenesWithin(node: PlanNode): PlanNode[] {
+  if (node.kind === 'scene') return [node]
+  return node.children.flatMap((c) =>
+    isLeafKind(c.kind) && c.kind !== 'scene' ? [] : scenesWithin(c),
+  )
+}
+
+/** Remove a connection wherever it's stored. */
+export function removeElementLink(outline: Outline, fromId: ID, linkId: ID): Outline {
+  const node = findPlanNode(outline.nodes, fromId)
+  if (!node) return outline
+  return setNodeFields(outline, fromId, {
+    links: (node.links ?? []).filter((l) => l.id !== linkId),
+  })
 }
