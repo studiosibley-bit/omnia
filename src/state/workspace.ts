@@ -9,7 +9,8 @@ import {
 } from '../core/history'
 import { newId as defaultNewId } from '../core/ids'
 import { exportBackup, exportSpace, importFile, referencedImageIds } from '../core/exchange'
-import type { ID, ImageRecord, SnapshotRecord, Space } from '../core/model/types'
+import type { DocRevision, ID, ImageRecord, SnapshotRecord, Space } from '../core/model/types'
+import { makeRevision } from '../core/writing'
 import { OpError, type OpContext } from '../core/ops'
 import { changeKey, patchesToChanges, type Change, type Patch } from '../core/patch'
 import type { StorageAdapter } from '../storage/adapter'
@@ -35,6 +36,11 @@ type OpResult = Patch[] | { patches: Patch[] }
 export interface PerformOptions {
   /** Rapid changes with the same key merge into one undo step (e.g. typing). */
   coalesceKey?: string
+  /**
+   * false: save it, but leave it out of the undo history. For the Writing
+   * Studio's words, whose editor keeps its own undo for typing (D67).
+   */
+  record?: boolean
 }
 
 export interface WorkspaceState {
@@ -66,6 +72,14 @@ export interface WorkspaceState {
   ): Promise<ID>
   /** A picture's bytes, or undefined if it's gone. */
   loadImage(id: ID): Promise<{ data: ArrayBuffer; mime: string } | undefined>
+  /* ---------- Document versions (D67) ---------- */
+  listRevisions(documentId: ID): Promise<DocRevision[]>
+  /** Keep the document's current words as a version. */
+  keepRevision(
+    documentId: ID,
+    options?: { label?: string; auto?: boolean },
+  ): Promise<DocRevision | null>
+  deleteRevision(id: ID): Promise<void>
   /* ---------- Safety net ---------- */
   /** A space as a `.storyworld` file. */
   exportSpaceFile(spaceId: ID): Promise<Uint8Array>
@@ -210,6 +224,7 @@ export function createWorkspaceStore({
         }
         const patches = Array.isArray(result) ? result : result.patches
         apply(patches)
+        if (options?.record === false) return result
         set((s) => ({
           history: record(s.history, {
             label,
@@ -249,6 +264,22 @@ export function createWorkspaceStore({
           inFlight = null
         })
         await inFlight
+      },
+
+      async listRevisions(documentId) {
+        return adapter.listRevisions(documentId)
+      },
+
+      async keepRevision(documentId, options) {
+        const d = get().doc?.documents[documentId]
+        if (!d || d.role === 'folder') return null
+        const revision = makeRevision(d, ctx, options)
+        await adapter.putRevision(revision)
+        return revision
+      },
+
+      async deleteRevision(id) {
+        await adapter.deleteRevision(id)
       },
 
       async saveImage(spaceId, image) {
@@ -301,6 +332,7 @@ export function createWorkspaceStore({
             ...data.mapEdges.map((record): Change => ({ table: 'mapEdges', op: 'put', record })),
             ...data.plans.map((record): Change => ({ table: 'plans', op: 'put', record })),
             ...data.mapItems.map((record): Change => ({ table: 'mapItems', op: 'put', record })),
+            ...data.documents.map((record): Change => ({ table: 'documents', op: 'put', record })),
           ]
           for (const img of data.images) await adapter.putImage(img)
           await adapter.write(changes)

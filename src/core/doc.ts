@@ -10,6 +10,7 @@ import type {
   Project,
   Space,
   StoryPlan,
+  WritingDoc,
 } from './model/types'
 import type { Patch } from './patch'
 
@@ -28,6 +29,7 @@ export interface SpaceDoc {
   mapNodes: Readonly<Record<ID, MapNode>>
   mapEdges: Readonly<Record<ID, MapEdge>>
   mapItems: Readonly<Record<ID, MapItem>>
+  documents: Readonly<Record<ID, WritingDoc>>
   plans: Readonly<Record<ID, StoryPlan>>
 }
 
@@ -42,6 +44,7 @@ export function emptyDoc(space: Space): SpaceDoc {
     mapNodes: {},
     mapEdges: {},
     mapItems: {},
+    documents: {},
     plans: {},
   }
 }
@@ -57,6 +60,7 @@ export function docFromRecords(
     mapNodes?: MapNode[]
     mapEdges?: MapEdge[]
     mapItems?: MapItem[]
+    documents?: WritingDoc[]
     plans?: StoryPlan[]
   },
 ): SpaceDoc {
@@ -72,6 +76,7 @@ export function docFromRecords(
     mapNodes: byId(records.mapNodes ?? []),
     mapEdges: byId(records.mapEdges ?? []),
     mapItems: byId(records.mapItems ?? []),
+    documents: byId(records.documents ?? []),
     plans: byId(records.plans ?? []),
   }
 }

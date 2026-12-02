@@ -1,0 +1,90 @@
+/**
+ * Under the page (D67): words and characters (of the selection, when there is
+ * one), reading time, progress to the document's goal, and whether it's saved.
+ */
+import type { Editor } from '@tiptap/core'
+import { useEditorState } from '@tiptap/react'
+import { Check, CircleAlert, LoaderCircle } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useWorkspace } from '../../../state/react'
+import styles from '../Writing.module.css'
+
+function count(editor: Editor) {
+  const doc = editor.state.doc
+  return {
+    words: words(doc.textBetween(0, doc.content.size, ' ', ' ')),
+    chars: doc.textContent.length,
+  }
+}
+
+const words = (text: string) => text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length
+
+export function StatusBar({ editor, goal }: { editor: Editor; goal?: number }) {
+  const save = useWorkspace((s) => s.save)
+  // The whole-document count is refreshed a moment after typing pauses, so long books
+  // stay quick to type in; the selection's count is live.
+  const [totals, setTotals] = useState(() => count(editor))
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const onUpdate = () => {
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(() => setTotals(count(editor)), 250)
+    }
+    editor.on('update', onUpdate)
+    return () => {
+      if (timer) clearTimeout(timer)
+      editor.off('update', onUpdate)
+    }
+  }, [editor])
+  const picked = useEditorState({
+    editor,
+    selector: ({ editor: e }) => {
+      const { from, to, empty } = e.state.selection
+      if (empty) return { words: 0, chars: 0 }
+      const text = e.state.doc.textBetween(from, to, ' ', ' ')
+      return { words: words(text), chars: text.length }
+    },
+  })
+  const st = { ...totals, pickedWords: picked.words, pickedChars: picked.chars }
+  const minutes = Math.max(1, Math.round(st.words / 230))
+  return (
+    <footer className={styles.status} aria-label="Document status">
+      <span>
+        {st.pickedWords > 0 ? (
+          <>
+            <strong>{st.pickedWords.toLocaleString()}</strong> of {st.words.toLocaleString()} words
+            selected · {st.pickedChars.toLocaleString()} characters
+          </>
+        ) : (
+          <>
+            <strong>{st.words.toLocaleString()}</strong> words · {st.chars.toLocaleString()}{' '}
+            characters · {minutes} min read
+          </>
+        )}
+      </span>
+      {goal ? (
+        <span className={styles.goal} title={`Goal: ${goal.toLocaleString()} words`}>
+          <span className={styles.goalBar}>
+            <span style={{ width: `${Math.min(100, (st.words / goal) * 100)}%` }} />
+          </span>
+          {Math.min(100, Math.round((st.words / goal) * 100))}% of {goal.toLocaleString()}
+        </span>
+      ) : null}
+      <span className={styles.saved} data-status={save.status} aria-live="polite">
+        {save.status === 'saving' ? (
+          <>
+            <LoaderCircle size={13} className={styles.spin} aria-hidden="true" /> Saving…
+          </>
+        ) : save.status === 'error' ? (
+          <>
+            <CircleAlert size={13} aria-hidden="true" /> Not saved yet — retrying
+          </>
+        ) : (
+          <>
+            <Check size={13} aria-hidden="true" /> Saved
+          </>
+        )}
+      </span>
+    </footer>
+  )
+}

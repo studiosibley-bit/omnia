@@ -13,6 +13,8 @@ import type {
   Project,
   SnapshotRecord,
   Space,
+  DocRevision,
+  WritingDoc,
   StoryPlan,
   TableName,
 } from '../core/model/types'
@@ -166,6 +168,14 @@ export const MIGRATIONS: readonly DbMigration[] = [
       }
     },
   },
+  {
+    // The Writing Studio (D67): documents, and their saved versions (loaded when asked for).
+    version: 12,
+    stores: {
+      documents: 'id, spaceId, projectId, parentId',
+      docRevisions: 'id, spaceId, documentId',
+    },
+  },
 ]
 
 async function runConsolidation(tx: Transaction) {
@@ -201,6 +211,7 @@ const DATA_TABLES: TableName[] = [
   'mapEdges',
   'plans',
   'mapItems',
+  'documents',
 ]
 
 export function openDatabase(
@@ -228,18 +239,29 @@ export function createIndexedDbAdapter(db: Dexie = openDatabase()): StorageAdapt
       return db.transaction('r', DATA_TABLES, async () => {
         const space = await db.table<Space, string>('spaces').get(spaceId)
         if (!space) return null
-        const [projects, entityTypes, entities, links, maps, mapNodes, mapEdges, plans, mapItems] =
-          await Promise.all([
-            bySpace<Project>('projects', spaceId),
-            bySpace<EntityType>('entityTypes', spaceId),
-            bySpace<Entity>('entities', spaceId),
-            bySpace<Link>('links', spaceId),
-            bySpace<MindMap>('maps', spaceId),
-            bySpace<MapNode>('mapNodes', spaceId),
-            bySpace<MapEdge>('mapEdges', spaceId),
-            bySpace<StoryPlan>('plans', spaceId),
-            bySpace<MapItem>('mapItems', spaceId),
-          ])
+        const [
+          projects,
+          entityTypes,
+          entities,
+          links,
+          maps,
+          mapNodes,
+          mapEdges,
+          plans,
+          mapItems,
+          documents,
+        ] = await Promise.all([
+          bySpace<Project>('projects', spaceId),
+          bySpace<EntityType>('entityTypes', spaceId),
+          bySpace<Entity>('entities', spaceId),
+          bySpace<Link>('links', spaceId),
+          bySpace<MindMap>('maps', spaceId),
+          bySpace<MapNode>('mapNodes', spaceId),
+          bySpace<MapEdge>('mapEdges', spaceId),
+          bySpace<StoryPlan>('plans', spaceId),
+          bySpace<MapItem>('mapItems', spaceId),
+          bySpace<WritingDoc>('documents', spaceId),
+        ])
         return docFromRecords(space, {
           projects,
           entityTypes,
@@ -250,6 +272,7 @@ export function createIndexedDbAdapter(db: Dexie = openDatabase()): StorageAdapt
           mapEdges,
           plans,
           mapItems,
+          documents,
         })
       })
     },
@@ -305,8 +328,26 @@ export function createIndexedDbAdapter(db: Dexie = openDatabase()): StorageAdapt
       await db.table('snapshots').delete(id)
     },
 
+    async listRevisions(documentId) {
+      const rows = await db
+        .table<DocRevision, string>('docRevisions')
+        .where('documentId')
+        .equals(documentId)
+        .toArray()
+      return rows.sort((a, b) => b.createdAt - a.createdAt)
+    },
+
+    async putRevision(revision) {
+      await db.table<DocRevision, string>('docRevisions').put(revision)
+    },
+
+    async deleteRevision(id) {
+      await db.table('docRevisions').delete(id)
+    },
+
     async purgeSpace(spaceId) {
       await db.table('snapshots').where('spaceId').equals(spaceId).delete()
+      await db.table('docRevisions').where('spaceId').equals(spaceId).delete()
       await db.transaction('rw', [...DATA_TABLES, 'images'], async () => {
         await db.table('images').where('spaceId').equals(spaceId).delete()
         for (const table of DATA_TABLES) {

@@ -405,3 +405,13 @@
 .backupNudge:hover {
   background: color-mix(in srgb, var(--color-cat-amber) 24%, transparent);
 }
+
+/* Writing Studio focus mode (D67): only the page — the app's sidebar and top bar step aside. */
+:global(:root[data-writing-focus]) .sidebar,
+:global(:root[data-writing-focus]) .topbar {
+  display: none;
+}
+
+:global(:root[data-writing-focus]) .shell {
+  grid-template-columns: 1fr;
+}

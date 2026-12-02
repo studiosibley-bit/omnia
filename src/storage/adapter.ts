@@ -1,5 +1,5 @@
 import type { SpaceDoc } from '../core/doc'
-import type { ID, ImageRecord, SnapshotRecord, Space } from '../core/model/types'
+import type { DocRevision, ID, ImageRecord, SnapshotRecord, Space } from '../core/model/types'
 import type { Change } from '../core/patch'
 
 /**
@@ -18,6 +18,10 @@ export interface StorageAdapter {
   /** Pictures are stored apart from the space data and loaded on demand. */
   putImage(image: ImageRecord): Promise<void>
   getImage(id: ID): Promise<ImageRecord | undefined>
+  /** A document's saved versions (D67), newest first. Kept apart; loaded when asked for. */
+  listRevisions(documentId: ID): Promise<DocRevision[]>
+  putRevision(revision: DocRevision): Promise<void>
+  deleteRevision(id: ID): Promise<void>
   /** Saved copies of a space, newest first (without their bytes). */
   listSnapshots(spaceId: ID): Promise<Array<Omit<SnapshotRecord, 'data'>>>
   getSnapshot(id: ID): Promise<SnapshotRecord | undefined>

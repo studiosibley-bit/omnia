@@ -1054,3 +1054,76 @@ want to forget about, but don't know where or how you're incorporating them yet.
   scene once placed, and "From the plan" offers waiting items. An idea card's "Make it a scene"
   menu adds "Not sure where yet — keep it for later" (`cardToUnplaced`). Open on such a card
   goes to the Outline, where the list is.
+
+## D67 — Writing Studio, phase 1: the editor (2026-12-02)
+
+A real writing environment in every space (story, planning and research), built in phases, each
+tested before the next.
+
+**Framework: Tiptap 3 (on ProseMirror), MIT.** Compared with Lexical (MIT, but more to build
+by hand) and CKEditor 5 (GPL or paid; its pagination, Word import/export and footnotes are paid
+add-ons). Tiptap's strict document schema suits the screenplay mode to come, and its free
+extensions cover tables, images, links, alignment, fonts, line height, Markdown and undo.
+Approved packages: the Tiptap packages, `mammoth` (DOCX import) and `docx` (DOCX export).
+PDF will come from the app's own print-to-PDF. The editor is its own chunk (about 160 KB
+compressed), loaded only when a document opens.
+
+**Data.**
+- `documents` table (Dexie v12): one record per document or folder (`WritingDoc`) with its body
+  as Tiptap JSON (`RichContent`), kind, settings, tags, favourite, archived, status, goal,
+  cached word count, and `planNodeId` for the scene it writes (phase 3). It's part of the
+  space, so backups, exports, snapshots and imports carry it, with fresh ids; pictures and
+  @-mentions inside the text are remapped (`mapContent`).
+- `docRevisions` table: version history kept apart and loaded when asked for.
+- Pictures in documents are stored like every other picture, by id, not inside the text.
+- Pure helpers (`core/richText.ts`) read bodies without the editor: plain text, words,
+  characters, headings, pictures.
+
+**Undo.** Structural changes (new, rename, move, trash, settings) are app undo steps. Typing uses
+the editor's own undo (the app's ⌘Z already leaves editable text alone). Saving words uses
+`perform(…, { record: false })`, so typing never floods the app's undo history.
+
+**Autosave, built not to lose writing.**
+- Saves half a second after a pause, at least every 4 seconds of non-stop typing, and on blur.
+  When you leave the document, the page is hidden, or the app closes, it saves and writes to
+  disk straight away.
+- At the very last moment (`pagehide` / `beforeunload` / hidden), a rescue copy is also written
+  synchronously to local storage. If it's newer than what's stored, it's restored next time
+  ("Recovered writing that hadn't finished saving"), then cleared once safely saved. Tested:
+  text typed 30 ms before a reload survived.
+- Versions are kept automatically every 20 minutes of writing and when you come back after a
+  break, and by hand with an optional name. Restoring first keeps what's there, and can be
+  undone with ⌘Z.
+
+**Editor (phase 1).**
+- Toolbar: undo and redo; Normal, Title, Heading, Subheading, Small heading; font family and
+  size; bold, italic, underline, strikethrough; alignment (left, centre, right, justify);
+  bulleted and numbered lists; indent and outdent (Tab and ⇧Tab outside lists and tables);
+  block quotes; links (⌘K while writing); pictures (25, 50, 75 or 100% wide, left, centre or
+  right); tables (rows, columns, header row, merge and split, delete); page breaks (⌘Enter);
+  divider; clear formatting.
+- Find and replace (⌘F): highlights every match, with match case and whole words; replace one
+  or all, each one undo step.
+- Status bar: words and characters (of the selection when there is one), reading time,
+  progress to the document's word goal, and save state.
+- Side panel: Outline (headings; click to jump), Details (kind, typeface, size, line spacing,
+  page width, book-style paragraph indents, goal, status, tags), History.
+- Focus mode (⇧⌘F; Esc leaves) hides the app's own sidebar and top bar as well, leaving the
+  page. (A separate full-screen button did the same job, so it was removed.)
+- Kinds: Novel/Book, Short story, Screenplay, Television script, Essay/Academic paper,
+  Article/Blog post, Journal, Notes, Research document, Business document, Custom. Each has
+  default settings, and every kind **starts blank**, with a grey hint for that kind on the
+  empty page ("Chapter one begins here…", "INT. LOCATION — DAY") rather than text to delete
+  (after your feedback). Screenplay and TV are plain lines until phase 4 adds their editor.
+- Trash lists documents. A trashed folder shows once and comes back whole; "Delete forever"
+  removes it.
+
+**Long documents.** Tested with about 120,000 words: about 1.7 ms of editor work per keystroke,
+and it reloads intact. The whole-document word count refreshes a quarter-second after typing
+pauses rather than on every key.
+
+**Still to come**: the writing dashboard and document management (phase 2); story
+manuscripts with the outline as organizer, and scene drafts migrated into documents (3);
+screenplay and TV editor (4); footnotes, comments, print layout with headers, footers and page
+numbers, and goals and statistics (5); import and export of DOCX, PDF, Markdown, TXT and
+Fountain (6).

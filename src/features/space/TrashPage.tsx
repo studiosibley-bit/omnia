@@ -1,7 +1,8 @@
-import { GitFork, LayoutDashboard, RotateCcw, Trash2 } from 'lucide-react'
+import { FileText, Folder, GitFork, LayoutDashboard, RotateCcw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { purgeMap, restoreMap } from '../../core/maps'
-import type { Entity, MindMap } from '../../core/model/types'
+import type { Entity, MindMap, WritingDoc } from '../../core/model/types'
+import { purgeDocument, restoreDocumentTree } from '../../core/writing'
 import { purgeEntity, restoreEntity } from '../../core/ops'
 import { useActions, useWorkspace } from '../../state/react'
 import { Button } from '../../ui/Button'
@@ -11,7 +12,10 @@ import { EntityIcon } from '../../ui/icons'
 import { toast } from '../../ui/toast'
 import styles from './TrashPage.module.css'
 
-type Trashed = { kind: 'entry'; item: Entity } | { kind: 'map'; item: MindMap }
+type Trashed =
+  | { kind: 'entry'; item: Entity }
+  | { kind: 'map'; item: MindMap }
+  | { kind: 'document'; item: WritingDoc }
 
 const countLabel = (n: number) => plural(n, 'item', 'items')
 
@@ -27,6 +31,14 @@ export function TrashPage() {
     ...Object.values(doc.maps)
       .filter((m) => m.deletedAt !== undefined)
       .map((item) => ({ kind: 'map' as const, item })),
+    // Writing (D67): a trashed folder shows once; its contents come back with it.
+    ...Object.values(doc.documents ?? {})
+      .filter((d) => {
+        if (d.deletedAt === undefined) return false
+        const parent = d.parentId ? doc.documents[d.parentId] : undefined
+        return !parent || parent.deletedAt !== d.deletedAt
+      })
+      .map((item) => ({ kind: 'document' as const, item })),
   ].sort((a, b) => b.item.deletedAt! - a.item.deletedAt!)
 
   function purge(items: Trashed[]) {
@@ -36,9 +48,13 @@ export function TrashPage() {
           ? d!.entities[t.item.id]
             ? purgeEntity(d!, t.item.id)
             : []
-          : d!.maps[t.item.id]
-            ? purgeMap(d!, t.item.id)
-            : [],
+          : t.kind === 'document'
+            ? d!.documents[t.item.id]
+              ? purgeDocument(d!, t.item.id)
+              : []
+            : d!.maps[t.item.id]
+              ? purgeMap(d!, t.item.id)
+              : [],
       ),
     )
     toast(
@@ -68,8 +84,8 @@ export function TrashPage() {
 
       {trashed.length === 0 ? (
         <p className={styles.empty}>
-          When you move an entry or a map to the trash it waits here, so nothing is ever lost by
-          accident.
+          When you move an entry, a map or a piece of writing to the trash it waits here, so nothing
+          is ever lost by accident.
         </p>
       ) : (
         <ul className={styles.list}>
@@ -85,12 +101,29 @@ export function TrashPage() {
                     size={16}
                     style={{ color: `var(--color-cat-${type?.color ?? 'violet'})` }}
                   />
+                ) : t.kind === 'document' ? (
+                  t.item.role === 'folder' ? (
+                    <Folder size={16} style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
+                  ) : (
+                    <FileText
+                      size={16}
+                      style={{ color: 'var(--color-accent)' }}
+                      aria-hidden="true"
+                    />
+                  )
                 ) : (
                   <MapIcon size={16} style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
                 )}
                 <span className={styles.name}>{t.item.title || 'Untitled'}</span>
                 <span className={styles.rowMeta}>
-                  {t.kind === 'entry' ? type?.name : 'Map'} · deleted {timeAgo(t.item.deletedAt!)}
+                  {t.kind === 'entry'
+                    ? type?.name
+                    : t.kind === 'document'
+                      ? t.item.role === 'folder'
+                        ? 'Folder of writing'
+                        : 'Document'
+                      : 'Map'}{' '}
+                  · deleted {timeAgo(t.item.deletedAt!)}
                 </span>
                 <Button
                   size="sm"
@@ -99,7 +132,9 @@ export function TrashPage() {
                     perform('Restore', (ctx, d) =>
                       t.kind === 'entry'
                         ? restoreEntity(d!, t.item.id, ctx)
-                        : restoreMap(d!, t.item.id, ctx),
+                        : t.kind === 'document'
+                          ? restoreDocumentTree(d!, t.item.id, ctx)
+                          : restoreMap(d!, t.item.id, ctx),
                     )
                   }
                 >

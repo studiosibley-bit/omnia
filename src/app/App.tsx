@@ -9,12 +9,15 @@ import { TrashPage } from '../features/space/TrashPage'
 import { StoryPage } from '../features/space/StoryPage'
 import { EntryPage } from '../features/entries/EntryPage'
 import { TypePage } from '../features/entries/TypePage'
+import { WritingHome } from '../features/writing/WritingHome'
 import { WorkspaceProvider } from '../state/react'
 import type { WorkspaceStore } from '../state/workspace'
 import { AppShell } from './AppShell'
 
 // The map canvas brings a large library; load it only when a map is opened.
 const MapPage = lazy(() => import('../features/maps/MapPage'))
+// The Writing Studio's editor is large too (D67): loaded when a document is opened.
+const WritingPage = lazy(() => import('../features/writing/WritingPage'))
 
 /*
  * Hash-based routes (#/space/…) work identically in the browser and inside the
@@ -34,6 +37,15 @@ export const routes: RouteObject[] = [
           { path: 'entry/:entryId', element: <EntryPage /> },
           { path: 'trash', element: <TrashPage /> },
           { path: 'story/:projectId', element: <StoryPage /> },
+          { path: 'write', element: <WritingHome /> },
+          {
+            path: 'write/:docId',
+            element: (
+              <Suspense fallback={null}>
+                <WritingPage />
+              </Suspense>
+            ),
+          },
           {
             path: 'map/:mapId',
             element: (

@@ -16,6 +16,7 @@ import {
   History,
   Shapes,
   Trash2,
+  PenLine,
   Plus,
   Redo2,
   Search,
@@ -61,6 +62,7 @@ export function AppShell() {
   const doc = useWorkspace((s) => s.doc)
   const inSpace = spaceMatch && doc && doc.space.id === spaceMatch.params.spaceId
   const onMap = useMatch('/space/:spaceId/map/:mapId')
+  const onWriting = useMatch('/space/:spaceId/write/:docId')
   useUndoShortcuts()
   useErrorToasts()
   usePaletteShortcut()
@@ -129,7 +131,7 @@ export function AppShell() {
             <ThemeToggle />
           </div>
         </header>
-        <main className={styles.main} data-bleed={onMap ? true : undefined}>
+        <main className={styles.main} data-bleed={onMap || onWriting ? true : undefined}>
           <Outlet />
         </main>
       </div>
@@ -149,13 +151,28 @@ function SpaceNav({ doc }: { doc: SpaceDoc }) {
   const base = `/space/${doc.space.id}`
   const trashed =
     Object.values(doc.entities).filter((e) => e.deletedAt !== undefined).length +
-    Object.values(doc.maps).filter((m) => m.deletedAt !== undefined).length
+    Object.values(doc.maps).filter((m) => m.deletedAt !== undefined).length +
+    Object.values(doc.documents ?? {}).filter(
+      (d) =>
+        d.deletedAt !== undefined &&
+        (!d.parentId || doc.documents[d.parentId]?.deletedAt !== d.deletedAt),
+    ).length
+  const writingCount = Object.values(doc.documents ?? {}).filter(
+    (d) => d.deletedAt === undefined && d.role === 'document' && !d.archived && !d.template,
+  ).length
   return (
     <ul className={styles.navList}>
       <li>
         <NavLink to={base} end className={styles.navItem}>
           <LayoutDashboard size={17} strokeWidth={1.75} aria-hidden="true" />
           Overview
+        </NavLink>
+      </li>
+      <li>
+        <NavLink to={`${base}/write`} className={styles.navItem}>
+          <PenLine size={17} strokeWidth={1.75} aria-hidden="true" />
+          <span className={styles.navLabel}>Writing</span>
+          {writingCount > 0 && <span className={styles.navCount}>{writingCount}</span>}
         </NavLink>
       </li>
       {doc.space.kind === 'story' && <StoriesNav doc={doc} />}

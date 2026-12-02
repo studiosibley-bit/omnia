@@ -599,6 +599,99 @@ export interface StoryPlan extends Meta {
 }
 
 /* ------------------------------------------------------------------ */
+/* Writing Studio (D67)                                                */
+/* ------------------------------------------------------------------ */
+
+/** What kind of writing a document is: it sets its defaults, templates and tools. */
+export type WritingKind =
+  | 'novel'
+  | 'short-story'
+  | 'screenplay'
+  | 'tv'
+  | 'essay'
+  | 'article'
+  | 'journal'
+  | 'notes'
+  | 'research'
+  | 'business'
+  | 'custom'
+
+/** A rich-text body as stored (ProseMirror/Tiptap JSON). */
+export interface RichContent {
+  type: string
+  attrs?: Record<string, unknown>
+  content?: RichContent[]
+  marks?: Array<{ type: string; attrs?: Record<string, unknown> }>
+  text?: string
+}
+
+/** How a document looks and prints. Every field is optional; the kind fills in the rest. */
+export interface WritingSettings {
+  font?: string
+  /** Body text size, in points. */
+  size?: number
+  lineHeight?: number
+  /** Reading width of the writing column. */
+  width?: 'narrow' | 'medium' | 'wide'
+  /** Indent the first line of each paragraph (books) rather than spacing paragraphs apart. */
+  indent?: boolean
+  page?: 'letter' | 'a4'
+  /** Page margins, in inches. */
+  margin?: number
+  header?: string
+  footer?: string
+  pageNumbers?: boolean
+}
+
+/**
+ * A piece of writing (D67): a whole essay, one chapter or scene of a book, a
+ * screenplay, a journal… Folders and the parts of a long project are records
+ * too (`role`), so a project's documents form a tree you can rearrange.
+ */
+export interface WritingDoc extends Meta {
+  spaceId: ID
+  /** The project or story it belongs to; null = a standalone document in the space. */
+  projectId: ID | null
+  /** The folder or part it sits in (null = top level). */
+  parentId: ID | null
+  /** Order among its siblings. */
+  order: number
+  role: 'document' | 'folder'
+  title: string
+  kind: WritingKind
+  /** The words (null for folders). */
+  content: RichContent | null
+  settings?: WritingSettings
+  /** Cached word count of `content`, kept up to date as you write. */
+  words: number
+  tags?: string[]
+  favorite?: boolean
+  archived?: boolean
+  status?: 'draft' | 'revising' | 'done'
+  /** A word target for this document. */
+  goal?: number
+  /** The scene (or chapter) of a story plan this is the writing of. */
+  planNodeId?: ID | null
+  /** Offered as a starting point when making new documents. */
+  template?: boolean
+  /** When you last had it open (for Recent). */
+  openedAt?: number
+}
+
+/** A saved version of a document's words (D67), kept apart and loaded when asked for. */
+export interface DocRevision {
+  id: ID
+  spaceId: ID
+  documentId: ID
+  content: RichContent
+  words: number
+  createdAt: number
+  /** Kept by you ("Before the big rewrite"), or automatically. */
+  label?: string
+  auto?: boolean
+}
+
+/* ------------------------------------------------------------------ */
 /* Tables                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -613,6 +706,7 @@ export interface RecordMap {
   mapEdges: MapEdge
   plans: StoryPlan
   mapItems: MapItem
+  documents: WritingDoc
 }
 
 export type TableName = keyof RecordMap
@@ -628,4 +722,5 @@ export const TABLES: readonly TableName[] = [
   'mapEdges',
   'plans',
   'mapItems',
+  'documents',
 ] as const
