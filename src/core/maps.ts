@@ -13,7 +13,7 @@ import { mentionedIds, readText } from './mentions'
 import type { CatColor, Entity, ID, Link, MapEdge, MapNode, MapStyle, MindMap } from './model/types'
 import { addLink, cleanTitle, createEntity, OpError, type OpContext } from './ops'
 import type { Patch } from './patch'
-import { currentPlan, findPlanNode } from './plans'
+import { currentPlan, findInPlan } from './plans'
 
 /* ------------------------------------------------------------------ */
 /* Queries                                                             */
@@ -79,7 +79,7 @@ export function cardLabel(doc: SpaceDoc, node: MapNode): string {
   if (node.planNodeId) {
     const storyId = doc.maps[node.mapId]?.storyId
     const plan = storyId ? currentPlan(doc, storyId) : undefined
-    const part = plan ? findPlanNode(plan.outline.nodes, node.planNodeId) : undefined
+    const part = plan ? findInPlan(plan, node.planNodeId) : undefined
     if (part) return readText(part.text) || 'Untitled'
   }
   return readText(node.text)

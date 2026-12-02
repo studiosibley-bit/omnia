@@ -3,7 +3,7 @@
  * who and where, its threads, the clues it plants or pays off, and the
  * turning points it holds for each character's arc.
  */
-import { Maximize2, Plus, X } from 'lucide-react'
+import { Hourglass, Maximize2, Plus, X } from 'lucide-react'
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { typesForNew, type SpaceDoc } from '../../core/doc'
 import { createEntity } from '../../core/ops'
@@ -11,12 +11,19 @@ import { useActions } from '../../state/react'
 import { newId } from '../../core/ids'
 import { readText } from '../../core/mentions'
 import type { ID, PlanNode, SceneStatus, StoryPlan } from '../../core/model/types'
-import { addThread, sceneEntityIds, scenesInOrder, setNodeFields } from '../../core/plans'
+import {
+  addThread,
+  sceneEntityIds,
+  scenesInOrder,
+  setNodeFields,
+  unplaceScene,
+} from '../../core/plans'
 import { sameTimeAs, storyTimeline } from '../../core/storyTime'
 import { LineInput } from '../../ui/LineInput'
 import { Button } from '../../ui/Button'
 import { Menu } from '../../ui/Menu'
 import { Segmented } from '../../ui/Segmented'
+import { toast } from '../../ui/toast'
 import { EntityPicker } from '../entries/EntityPicker'
 import { EntryLink } from '../entries/parts'
 import { MentionTextarea } from '../mentions/MentionTextarea'
@@ -48,6 +55,7 @@ export function SceneDetails({
   /** Inside the workspace: no header, title or summary (the workspace has them). */
   embedded?: boolean
 }) {
+  const { undo } = useActions()
   const ref = useMemo(
     () => scenesInOrder(plan.outline).find((r) => r.scene.id === scene.id),
     [plan.outline, scene.id],
@@ -224,6 +232,26 @@ export function SceneDetails({
       <Field label="Character arcs">
         <ArcMoments doc={doc} plan={plan} scene={scene} edit={edit} />
       </Field>
+
+      {!embedded && (
+        // Not sure where it belongs after all (D66): back to the waiting list, nothing lost.
+        <Button
+          variant="ghost"
+          size="sm"
+          className={styles.unplace}
+          title="Take it out of the outline and keep it on the Not placed yet list"
+          onClick={() => {
+            const name = readText(scene.text) || 'This scene'
+            edit('Not placed yet', (p) => unplaceScene(p, scene.id))
+            onClose()
+            toast(`“${name}” is waiting in Not placed yet`, {
+              action: { label: 'Undo', run: () => undo() },
+            })
+          }}
+        >
+          <Hourglass size={13} aria-hidden="true" /> Not sure where it goes yet
+        </Button>
+      )}
     </aside>
   )
 }

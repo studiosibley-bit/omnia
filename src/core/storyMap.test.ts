@@ -4,10 +4,19 @@ import { addNode, cardLabel, connectNodes, edgesOf, nodesOf, removeNodes } from 
 import type { PlanNode } from './model/types'
 import { createProject } from './ops'
 import type { Patch } from './patch'
-import { currentPlan, findPlanNode, scenesInOrder, startPlan, updatePlan } from './plans'
+import {
+  currentPlan,
+  findPlanNode,
+  placeUnplaced,
+  scenesInOrder,
+  startPlan,
+  unplacedOf,
+  updatePlan,
+} from './plans'
 import {
   addPlanCard,
   cardToScene,
+  cardToUnplaced,
   planCardInfo,
   planPartsOffBoard,
   renamePlanCard,
@@ -108,5 +117,40 @@ describe('a story’s plot board (D54)', () => {
     ])
     s.apply(addPlanCard(s.doc(), map.id, 's1', { x: 0, y: 400 }, s.ctx))
     expect(() => addPlanCard(s.doc(), map.id, 's1', { x: 0, y: 0 }, s.ctx)).toThrow()
+  })
+})
+
+describe('not placed yet on the plot board (D66)', () => {
+  it('keeps an idea card for later, labels it, and follows it into the outline', () => {
+    const s = setup()
+    const { map } = s.apply(startStoryMap(s.doc(), s.story.id, s.ctx))
+    const idea = s.apply(
+      addNode(s.doc(), { mapId: map.id, text: 'A wedding goes wrong' }, s.ctx),
+    ).node
+    const { itemId } = s.apply(cardToUnplaced(s.doc(), idea.id, s.ctx))
+    let plan = currentPlan(s.doc(), s.story.id)!
+    expect(unplacedOf(plan).map((n) => n.text)).toEqual(['A wedding goes wrong'])
+    const card = s.doc().mapNodes[idea.id]!
+    expect(card.planNodeId).toBe(itemId)
+    expect(planCardInfo(s.doc(), card)?.label).toBe('Not placed yet')
+    // Placed in Act 2: the same card now shows it as a scene.
+    s.apply(updatePlan(s.doc(), plan.id, placeUnplaced(plan, itemId, 'a2'), s.ctx))
+    plan = currentPlan(s.doc(), s.story.id)!
+    expect(planCardInfo(s.doc(), card)?.label).toBe('Scene 4')
+    expect(unplacedOf(plan)).toHaveLength(0)
+  })
+
+  it('offers waiting items under "From the plan"', () => {
+    const s = setup()
+    const { map } = s.apply(startStoryMap(s.doc(), s.story.id, s.ctx))
+    const idea = s.apply(addNode(s.doc(), { mapId: map.id, text: 'The bridge falls' }, s.ctx)).node
+    const { itemId } = s.apply(cardToUnplaced(s.doc(), idea.id, s.ctx))
+    expect(planPartsOffBoard(s.doc(), s.doc().maps[map.id]!).some((p) => p.id === itemId)).toBe(
+      false,
+    )
+    s.apply(removeNodes(s.doc(), [idea.id], s.ctx))
+    expect(
+      planPartsOffBoard(s.doc(), s.doc().maps[map.id]!).find((p) => p.id === itemId)?.label,
+    ).toBe('Not placed yet: The bridge falls')
   })
 })

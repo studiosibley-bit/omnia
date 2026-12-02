@@ -470,3 +470,49 @@ describe('arcs and subplots (D53)', () => {
     expect(plans.findPlanNode(next.nodes, 's3')!.threads).toEqual(['t2', 't1'])
   })
 })
+
+describe('not placed yet (D66)', () => {
+  it('notes things down, edits and reorders them, and places one as a scene with its notes', () => {
+    const s = setup()
+    s.edit(plans.addUnplaced(s.plan(), 'Maren learns the truth\n', 'u1'))
+    s.edit(plans.addUnplaced(s.plan(), 'The bridge falls', 'u2'))
+    expect(plans.unplacedOf(s.plan()).map((n) => n.text)).toEqual([
+      'Maren learns the truth',
+      'The bridge falls',
+    ])
+    s.edit(plans.setPlanNodeFields(s.plan(), 'u1', { summary: 'Before the storm' }))
+    s.edit(plans.moveUnplaced(s.plan(), 'u2', -1))
+    expect(plans.unplacedOf(s.plan()).map((n) => n.id)).toEqual(['u2', 'u1'])
+    // Not in the story yet: no scene numbers, no stats.
+    expect(plans.scenesInOrder(s.plan().outline).some((r) => r.scene.id === 'u1')).toBe(false)
+    expect(plans.findInPlan(s.plan(), 'u1')?.summary).toBe('Before the storm')
+
+    const act2 = s.plan().outline.nodes[1]!
+    s.edit(plans.placeUnplaced(s.plan(), 'u1', act2.id))
+    const placed = plans.findPlanNode(s.plan().outline.nodes, 'u1')!
+    expect(placed).toMatchObject({ kind: 'scene', summary: 'Before the storm' })
+    expect(s.plan().outline.nodes[1]!.children.at(-1)!.id).toBe('u1')
+    expect(plans.unplacedOf(s.plan()).map((n) => n.id)).toEqual(['u2'])
+
+    // Not sure after all: back to the list, nothing lost.
+    s.edit(plans.unplaceScene(s.plan(), 'u1'))
+    expect(plans.findPlanNode(s.plan().outline.nodes, 'u1')).toBeUndefined()
+    expect(plans.unplacedOf(s.plan()).at(-1)).toMatchObject({
+      id: 'u1',
+      summary: 'Before the storm',
+    })
+    expect(() => plans.unplaceScene(s.plan(), act2.id)).toThrow()
+
+    s.edit(plans.removeUnplaced(s.plan(), 'u2'))
+    expect(plans.unplacedOf(s.plan()).map((n) => n.id)).toEqual(['u1'])
+  })
+
+  it('a variation keeps its own copy of the list', () => {
+    const s = setup()
+    s.edit(plans.addUnplaced(s.plan(), 'A wedding', 'u1'))
+    const copy = s.apply(plans.duplicatePlan(s.doc(), s.plan().id, 'Variation', s.ctx)).plan
+    expect(copy.unplaced).toHaveLength(1)
+    expect(copy.unplaced![0]!.id).not.toBe('u1')
+    expect(copy.unplaced![0]!.text).toBe('A wedding')
+  })
+})

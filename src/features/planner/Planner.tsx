@@ -33,6 +33,7 @@ import { StoryboardView } from './PlanViews'
 import { ManuscriptView } from './ManuscriptView'
 import { MoodBoard } from './MoodBoard'
 import { StoryMapView } from './StoryMapView'
+import { Unplaced } from './Unplaced'
 import { PlanTimeline, type TimelineOrder } from './PlanTimeline'
 import { CluesView } from './PlanTools'
 import { CharactersView, SubplotsView } from './PlanArcs'
@@ -167,14 +168,18 @@ export function Planner({
           aria-label={VIEWS.find(([v]) => v === view)![1]}
         >
           {!element && view === 'outline' && (
-            <PlanOutline
-              doc={doc}
-              plan={plan}
-              edit={edit}
-              selectedId={scene?.id ?? null}
-              onSelect={select}
-              onOpenElement={openElement}
-            />
+            // The outline, with what's not placed yet beside it (D66).
+            <div className={styles.withWaiting}>
+              <PlanOutline
+                doc={doc}
+                plan={plan}
+                edit={edit}
+                selectedId={scene?.id ?? null}
+                onSelect={select}
+                onOpenElement={openElement}
+              />
+              <Unplaced plan={plan} edit={edit} variant="side" onPlaced={select} />
+            </div>
           )}
           {!element && view === 'board' && (
             <PlanBoard
@@ -223,6 +228,7 @@ export function Planner({
               doc={doc}
               story={story}
               plan={plan}
+              edit={edit}
               selectedId={scene?.id ?? null}
               onSelect={select}
               onOpenElement={openElement}

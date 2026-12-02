@@ -591,6 +591,11 @@ export interface StoryPlan extends Meta {
   fields?: PlanField[]
   /** How long the whole manuscript should be, in words (D55). */
   wordGoal?: number
+  /**
+   * Not placed yet (D66): events and scenes you know need to happen but don't
+   * know where yet. Kept as scenes-in-waiting, so placing one keeps all of it.
+   */
+  unplaced?: PlanNode[]
 }
 
 /* ------------------------------------------------------------------ */

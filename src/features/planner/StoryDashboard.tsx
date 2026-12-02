@@ -38,6 +38,7 @@ import {
   Zap,
   CalendarRange,
   FilePlus2,
+  Hourglass,
 } from 'lucide-react'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { typesForNew, type SpaceDoc } from '../../core/doc'
@@ -60,6 +61,7 @@ import {
   setNodeFields,
   storyStats,
   unitLabel,
+  unplacedOf,
 } from '../../core/plans'
 import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
@@ -80,6 +82,7 @@ import { HubSceneDetails } from './HubSceneDetails'
 import { TimelineStrip } from './HubTimeline'
 import { ORDER_OPTIONS, type TimelineOrder } from './PlanTimeline'
 import { StoryMap } from './StoryMap'
+import { Unplaced } from './Unplaced'
 import { StructureMenu } from './StructureMenu'
 import type { PlanEdit } from './usePlanEdit'
 import hub from './Hub.module.css'
@@ -442,6 +445,7 @@ function HubOutline({
   const tops = plan.outline.nodes.filter((n) => n.kind !== 'note')
   const topKind = tops.find((n) => !isLeafKind(n.kind))?.kind ?? 'act'
   const topLabel = unitLabel(plan, topKind)
+  const waiting = unplacedOf(plan).length
   // Top-level parts start open; deeper ones start folded, except the one holding the picked scene.
   const [open, setOpen] = useState<Set<ID>>(() => {
     const set = new Set(tops.map((n) => n.id))
@@ -606,6 +610,14 @@ function HubOutline({
           </ul>
         )}
       </div>
+      {/* Not placed yet (D66): folded away under the outline, with a count. */}
+      <details className={hub.waiting}>
+        <summary>
+          <Hourglass size={14} aria-hidden="true" /> Not placed yet
+          {waiting > 0 && <span className={hub.waitingCount}>{waiting}</span>}
+        </summary>
+        <Unplaced plan={plan} edit={edit} variant="compact" onPlaced={onSelect} />
+      </details>
       <button type="button" className={hub.addPart} onClick={addPart}>
         <Plus size={14} aria-hidden="true" /> Add {topLabel}
       </button>

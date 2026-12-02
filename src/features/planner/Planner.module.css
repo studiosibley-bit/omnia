@@ -191,6 +191,7 @@
 
 .main {
   min-width: 0;
+  container: planmain / inline-size;
 }
 
 .muted {
@@ -2092,4 +2093,26 @@ li:hover > .openElement,
   .barTitle {
     display: none;
   }
+}
+
+/* The outline (or plot board) with "Not placed yet" beside it (D66); stacked when narrow.
+   Measured against the main column, so it stacks when a scene's details open beside it. */
+.withWaiting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@container planmain (min-width: 52rem) {
+  .withWaiting {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+  }
+}
+
+/* "Not sure where it goes yet" at the foot of a scene's details (D66). */
+.unplace {
+  justify-self: start;
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
 }

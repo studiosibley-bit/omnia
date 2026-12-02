@@ -394,6 +394,7 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
       synopsis: text(p.synopsis ?? ''),
       ...(p.conflict ? { conflict: text(p.conflict) } : {}),
       outline: { nodes: planNodes(p.outline?.nodes ?? []) },
+      ...(p.unplaced ? { unplaced: planNodes(p.unplaced) } : {}),
       threads: p.threads ?? [],
       clues: p.clues ?? [],
       arcs: (p.arcs ?? []).map((a) => ({

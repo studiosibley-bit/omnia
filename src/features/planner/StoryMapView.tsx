@@ -14,6 +14,8 @@ import { startStoryMap, storyMapOf } from '../../core/storyMap'
 import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { StoryMap } from './StoryMap'
+import { Unplaced } from './Unplaced'
+import type { PlanEdit } from './usePlanEdit'
 import styles from './Planner.module.css'
 
 const PlotBoard = lazy(() => import('../maps/PlotBoard'))
@@ -24,6 +26,7 @@ export function StoryMapView({
   doc,
   story,
   plan,
+  edit,
   selectedId,
   onSelect,
   onOpenElement,
@@ -31,6 +34,7 @@ export function StoryMapView({
   doc: SpaceDoc
   story: Project
   plan: StoryPlan
+  edit: PlanEdit
   selectedId: ID | null
   onSelect: (id: ID) => void
   onOpenElement: (id: ID) => void
@@ -82,9 +86,14 @@ export function StoryMapView({
           tall
         />
       ) : map ? (
-        <Suspense fallback={<p className={styles.muted}>Opening the board…</p>}>
-          <PlotBoard map={map} />
-        </Suspense>
+        // The board, with what's not placed yet beside it (D66): add any of them to the board
+        // from "From the plan", or keep an idea card for later.
+        <div className={styles.withWaiting} data-board>
+          <Suspense fallback={<p className={styles.muted}>Opening the board…</p>}>
+            <PlotBoard map={map} />
+          </Suspense>
+          <Unplaced plan={plan} edit={edit} variant="side" />
+        </div>
       ) : (
         <div className={styles.mapStart}>
           <Network size={28} aria-hidden="true" />

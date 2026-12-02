@@ -78,10 +78,11 @@ import {
   type MindMap,
 } from '../../core/model/types'
 import { removeLink, updateEntity, updateLink } from '../../core/ops'
-import { currentPlan, isLeafKind, scenesInOrder, unitLabel } from '../../core/plans'
+import { currentPlan, isLeafKind, scenesInOrder, unitLabel, unplacedOf } from '../../core/plans'
 import {
   addPlanCard,
   cardToScene,
+  cardToUnplaced,
   planCardInfo,
   planPartsOffBoard,
   PLOT_LINE_WORDS,
@@ -670,7 +671,13 @@ export function MapCanvas({ map }: { map: MindMap }) {
     toggleCollapse,
     openEntry: (entityId) => navigate(`/space/${doc.space.id}/entry/${entityId}`),
     openPlanPart: (planNodeId) =>
-      story && navigate(`/space/${doc.space.id}/story/${story.id}?el=${planNodeId}`),
+      story &&
+      navigate(
+        // Not placed yet (D66): it waits on the list beside the outline.
+        storyPlan && unplacedOf(storyPlan).some((n) => n.id === planNodeId)
+          ? `/space/${doc.space.id}/story/${story.id}?view=outline`
+          : `/space/${doc.space.id}/story/${story.id}?el=${planNodeId}`,
+      ),
     startLineEdit: (id) => {
       setSelectedLine(id)
       setEditingLine(id)
@@ -989,6 +996,11 @@ export function MapCanvas({ map }: { map: MindMap }) {
     toast(n ? `Added to the outline as scene ${n}` : 'Added to the outline')
   }
 
+  function keepForLater(cardId: ID) {
+    const r = perform('Keep for later', (ctx, d) => cardToUnplaced(d!, cardId, ctx))
+    if (r) toast('Kept on the story’s Not placed yet list')
+  }
+
   function addFromPlan(planNodeId: ID) {
     const c = viewCentre()
     const r = perform('Add to the board', (ctx, d) =>
@@ -1203,6 +1215,11 @@ export function MapCanvas({ map }: { map: MindMap }) {
                         {
                           label: 'At the end of the story',
                           onSelect: () => makeScene(solo.id, null),
+                        },
+                        {
+                          // Not sure where yet (D66): it waits on the story's list.
+                          label: 'Not sure where yet — keep it for later',
+                          onSelect: () => keepForLater(solo.id),
                         },
                       ]}
                     />

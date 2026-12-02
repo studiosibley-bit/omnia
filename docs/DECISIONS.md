@@ -1032,3 +1032,25 @@ with its own colour, thickness, style and layer.
   outlines and badges) are drawn in one group that slides, so nothing inside it redraws until
   you let go. That brought a move down to about 9 ms, with a single save of about 70 ms on
   release. Unchanged objects never redraw (memoised shapes, stable props).
+
+## D66 — Not placed yet (2026-12-02)
+
+From the writing group: "a place for future events: things you know need to happen and don't
+want to forget about, but don't know where or how you're incorporating them yet."
+- **Kept as scenes-in-waiting** (`StoryPlan.unplaced`, the same kind of record as an outline
+  scene), so an item can carry a note now and keep it when placed. Each plan version keeps its
+  own list (`duplicatePlan` copies it). It's carried through export and import. Waiting items
+  aren't in the story yet: no scene numbers, progress, timeline or manuscript until placed.
+- **Beside the Outline** (and beside the plot board): a "Not placed yet" column. Jot one down,
+  add a note (why it matters, who's in it, ideas for where), reorder, or remove it (with Undo).
+  **Place** puts it at the end of any act, chapter or other part, or at the end of the story. It
+  becomes a scene, opens its details, and offers Undo. The column stacks under the outline when
+  a scene's details are open.
+- **Back again**: "Not sure where it goes yet", at the foot of a scene's details, takes it out of
+  the outline onto the list, with everything on it (`unplaceScene`).
+- **Overview**: the Story Outline panel has a folded "Not placed yet" section with a count, a
+  quick add and Place, so the mockup's hub grid is unchanged.
+- **Plot board**: a card can stand for a waiting item (labelled "Not placed yet"). It shows as a
+  scene once placed, and "From the plan" offers waiting items. An idea card's "Make it a scene"
+  menu adds "Not sure where yet — keep it for later" (`cardToUnplaced`). Open on such a card
+  goes to the Outline, where the list is.

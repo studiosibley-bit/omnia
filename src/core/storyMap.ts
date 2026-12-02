@@ -12,14 +12,17 @@ import type { ID, MapNode, MindMap, PlanNode, StoryPlan } from './model/types'
 import { OpError, type OpContext } from './ops'
 import type { Patch } from './patch'
 import {
+  addUnplaced,
   appendScene,
   currentPlan,
+  findInPlan,
   findPlanNode,
   isLeafKind,
   scenesInOrder,
   scenesWithin,
-  setNodeFields,
+  setPlanNodeFields,
   unitLabel,
+  unplacedOf,
   updatePlan,
 } from './plans'
 
@@ -50,8 +53,11 @@ export function planCardInfo(
   if (!node.planNodeId) return undefined
   const storyId = doc.maps[node.mapId]?.storyId
   const plan = storyId ? currentPlan(doc, storyId) : undefined
-  const part = plan ? findPlanNode(plan.outline.nodes, node.planNodeId) : undefined
+  const part = plan ? findInPlan(plan, node.planNodeId) : undefined
   if (!plan || !part) return undefined
+  // Waiting for a place in the story (D66): the card says so.
+  if (!findPlanNode(plan.outline.nodes, part.id))
+    return { plan, node: part, label: 'Not placed yet', title: readText(part.text) || 'Untitled' }
   const number =
     part.kind === 'scene'
       ? scenesInOrder(plan.outline).find((r) => r.scene.id === part.id)?.number
@@ -160,12 +166,7 @@ export function renamePlanCard(doc: SpaceDoc, nodeId: ID, title: string, ctx: Op
   const text = title.replace(/\s+/g, ' ').trim()
   if (!text) return []
   return [
-    ...updatePlan(
-      doc,
-      info.plan.id,
-      { outline: setNodeFields(info.plan.outline, info.node.id, { text }) },
-      ctx,
-    ),
+    ...updatePlan(doc, info.plan.id, setPlanNodeFields(info.plan, info.node.id, { text }), ctx),
     ...updateNode(doc, nodeId, { text }, ctx),
   ]
 }
@@ -234,5 +235,41 @@ export function planPartsOffBoard(doc: SpaceDoc, map: MindMap) {
       if (!isLeafKind(n.kind)) walk(n.children, depth + 1)
     })
   walk(plan.outline.nodes, 0)
+  for (const n of unplacedOf(plan))
+    if (!on.has(n.id))
+      out.push({ id: n.id, depth: 0, label: `Not placed yet: ${readText(n.text) || 'Untitled'}` })
   return out
+}
+
+/**
+ * Keep an idea card for later (D66): it goes on the story's "Not placed yet"
+ * list, and the card now stands for it — place it in the outline when you know where.
+ */
+export function cardToUnplaced(
+  doc: SpaceDoc,
+  nodeId: ID,
+  ctx: OpContext,
+): { itemId: ID; patches: Patch[] } {
+  const card = doc.mapNodes[nodeId]
+  if (!card) throw new OpError('Card not found')
+  if (card.planNodeId || card.entityId) throw new OpError('That card already stands for something')
+  const storyId = doc.maps[card.mapId]?.storyId
+  const plan = storyId ? currentPlan(doc, storyId) : undefined
+  if (!plan) throw new OpError('This board’s story has no plan yet')
+  const text = readText(card.text).replace(/\s+/g, ' ').trim()
+  if (!text) throw new OpError('Write the idea on the card first')
+  const itemId = ctx.newId()
+  const before = doc.mapNodes[nodeId]!
+  return {
+    itemId,
+    patches: [
+      ...updatePlan(doc, plan.id, addUnplaced(plan, card.text, itemId), ctx),
+      {
+        table: 'mapNodes',
+        id: nodeId,
+        before,
+        after: { ...before, planNodeId: itemId, updatedAt: ctx.now() },
+      },
+    ],
+  }
 }

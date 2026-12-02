@@ -350,6 +350,7 @@ export type PlanChanges = Partial<
     | 'premise'
     | 'synopsis'
     | 'outline'
+    | 'unplaced'
     | 'threads'
     | 'clues'
     | 'arcs'
@@ -429,6 +430,7 @@ export function duplicatePlan(
     createdAt: at,
     updatedAt: at,
     outline: { nodes: retag(outline.nodes) },
+    ...(source.unplaced ? { unplaced: retag(copy(source.unplaced)) } : {}),
     threads,
     clues: source.clues.map((c) => ({
       ...c,
@@ -864,4 +866,84 @@ export function removeElementLink(outline: Outline, fromId: ID, linkId: ID): Out
   return setNodeFields(outline, fromId, {
     links: (node.links ?? []).filter((l) => l.id !== linkId),
   })
+}
+
+/* ------------------------------------------------------------------ */
+/* Not placed yet (D66)                                                */
+/* ------------------------------------------------------------------ */
+
+/** Events and scenes waiting for a place in the story, in the order you keep them. */
+export function unplacedOf(plan: Pick<StoryPlan, 'unplaced'>): PlanNode[] {
+  return plan.unplaced ?? []
+}
+
+/** A part of the plan wherever it is: in the outline, or not placed yet. */
+export function findInPlan(plan: Pick<StoryPlan, 'outline' | 'unplaced'>, id: ID) {
+  return findPlanNode(plan.outline.nodes, id) ?? unplacedOf(plan).find((n) => n.id === id)
+}
+
+/** Note down something that needs to happen, without deciding where yet. */
+export function addUnplaced(
+  plan: StoryPlan,
+  text: string,
+  id: ID,
+  extra: Partial<PlanNode> = {},
+): PlanChanges {
+  const node: PlanNode = {
+    ...extra,
+    id,
+    text: text.replace(/\s*\n\s*/g, ' ').trim(),
+    children: [],
+    kind: 'scene',
+    status: 'idea',
+  }
+  return { unplaced: [...unplacedOf(plan), node] }
+}
+
+/** Change a part of the plan, whether it's in the outline or still waiting. */
+export function setPlanNodeFields(
+  plan: StoryPlan,
+  id: ID,
+  changes: Partial<PlanNode>,
+): PlanChanges {
+  if (unplacedOf(plan).some((n) => n.id === id))
+    return {
+      unplaced: unplacedOf(plan).map((n) => (n.id === id ? { ...n, ...changes } : n)),
+    }
+  return { outline: setNodeFields(plan.outline, id, changes) }
+}
+
+export function removeUnplaced(plan: StoryPlan, id: ID): PlanChanges {
+  return { unplaced: unplacedOf(plan).filter((n) => n.id !== id) }
+}
+
+/** Move a waiting item up or down the list. */
+export function moveUnplaced(plan: StoryPlan, id: ID, dir: -1 | 1): PlanChanges {
+  const list = [...unplacedOf(plan)]
+  const i = list.findIndex((n) => n.id === id)
+  const j = i + dir
+  if (i < 0 || j < 0 || j >= list.length) return {}
+  ;[list[i], list[j]] = [list[j]!, list[i]!]
+  return { unplaced: list }
+}
+
+/**
+ * Give a waiting item its place: it becomes a scene at the end of `parentId`
+ * (an act, chapter…; null = the end of the story), keeping everything noted on it.
+ */
+export function placeUnplaced(plan: StoryPlan, id: ID, parentId: ID | null): PlanChanges {
+  const node = unplacedOf(plan).find((n) => n.id === id)
+  if (!node) throw new OpError('That isn’t waiting to be placed')
+  return {
+    outline: appendScene(plan.outline, parentId, node),
+    unplaced: unplacedOf(plan).filter((n) => n.id !== id),
+  }
+}
+
+/** Not sure where a scene goes after all: take it out of the outline and keep it waiting. */
+export function unplaceScene(plan: StoryPlan, id: ID): PlanChanges {
+  const node = findPlanNode(plan.outline.nodes, id)
+  if (!node || (node.kind ?? 'scene') !== 'scene') throw new OpError('Only a scene can wait')
+  const { outline } = detachNode(plan.outline, id)
+  return { outline, unplaced: [...unplacedOf(plan), node] }
 }
