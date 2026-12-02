@@ -11,8 +11,20 @@
  * - ⌘/Ctrl+D duplicates, Delete removes, ⌘/Ctrl+A selects all, Esc clears.
  *   Undo and redo are the app's own. Everything saves as you go.
  */
-import { Hand, Maximize, Minus, MousePointer2, Plus, Search, Tag, Type } from 'lucide-react'
 import {
+  Hand,
+  Maximize,
+  Minus,
+  MousePointer2,
+  Pentagon,
+  Plus,
+  Search,
+  Spline,
+  Tag,
+  Type,
+} from 'lucide-react'
+import {
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -25,14 +37,19 @@ import {
 import {
   addItems,
   boundsOf,
+  drawOrder,
   duplicateItems,
+  followEnds,
   freeSpot,
   itemBounds,
   itemsOf,
+  pathD,
   removeItems,
+  simplify,
   textWidth,
   updateAtlas,
   updateItems,
+  withBox,
   withGroups,
 } from '../../core/atlas'
 import type { ID, MapItem, MindMap } from '../../core/model/types'
@@ -40,10 +57,21 @@ import { useActions, useWorkspace } from '../../state/react'
 import { ASSETS, AssetGlyph, AssetIcon, assetOf, CATEGORIES, type Asset } from './assets'
 import { LOOKS } from './looks'
 import { AtlasProperties } from './AtlasProperties'
+import {
+  AREA_PRESETS,
+  AreaPatterns,
+  dashFor,
+  LINE_PRESETS,
+  PresetIcon,
+  StrokeShape,
+  type StrokePreset,
+} from './strokes'
 import styles from './Atlas.module.css'
 
 type Cam = { x: number; y: number; k: number }
-type Tool = 'select' | 'pan'
+type Tool = 'select' | 'pan' | 'draw'
+type Pt = [number, number]
+type Draft = { points: Pt[]; ends: [ID | null, ID | null] }
 
 /** Where a new object of each kind goes, by default (layers are renamable). */
 const LAYER_FOR: Record<string, string> = {
@@ -64,6 +92,51 @@ type Gesture =
   | { kind: 'marquee'; start: [number, number]; add: boolean }
   | { kind: 'resize'; id: ID; start: [number, number] }
   | { kind: 'rotate'; id: ID; start: [number, number] }
+  /** Drawing: press and drag adds points freehand. */
+  | { kind: 'sketch' }
+  /** Dragging one point of a line or area (or a new one, between two). */
+  | { kind: 'vertex'; id: ID; index: number; insert: boolean; moved: boolean }
+
+/**
+ * A line joined to objects is drawn up to their edge, not through them (its
+ * points stay on their centres, so it still follows them).
+ */
+function trimEnds(m: MapItem, byId: ReadonlyMap<ID, MapItem>): MapItem {
+  const pts = m.points
+  if (!pts || pts.length < 2 || !m.ends) return m
+  const out = pts.map((p) => [...p] as Pt)
+  const pull = (i: number, toward: number, id: ID | null) => {
+    const o = id ? byId.get(id) : undefined
+    if (!o || o.kind === 'path' || o.kind === 'area') return
+    const [x, y] = out[i]!
+    const [tx, ty] = out[toward]!
+    const len = Math.hypot(tx - x, ty - y)
+    const r = Math.min(o.w, o.h) * 0.45
+    if (len <= r * 1.2) return
+    out[i] = [x + ((tx - x) / len) * r, y + ((ty - y) / len) * r]
+  }
+  pull(0, 1, m.ends[0])
+  pull(out.length - 1, out.length - 2, m.ends[1])
+  return { ...m, points: out }
+}
+
+/** The point halfway along segment i (on the curve, when it's smooth). */
+function midOf(points: readonly Pt[], i: number, smooth: boolean, closed: boolean): Pt {
+  const n = points.length
+  const P = (j: number) =>
+    closed ? points[((j % n) + n) % n]! : points[Math.max(0, Math.min(n - 1, j))]!
+  const p1 = P(i)
+  const p2 = P(i + 1)
+  if (!smooth || n < 3) return [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2]
+  const p0 = P(i - 1)
+  const p3 = P(i + 2)
+  const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6]
+  const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]
+  return [
+    (p1[0] + 3 * c1[0]! + 3 * c2[0]! + p2[0]) / 8,
+    (p1[1] + 3 * c1[1]! + 3 * c2[1]! + p2[1]) / 8,
+  ]
+}
 
 export function AtlasEditor({ map }: { map: MindMap }) {
   const doc = useWorkspace((s) => s.doc)!
@@ -85,7 +158,20 @@ export function AtlasEditor({ map }: { map: MindMap }) {
     scale?: number
     rotation?: number
     box?: [number, number, number, number]
+    points?: Pt[]
+    ends?: [ID | null, ID | null]
   }>({})
+  /** What the draw tool draws, remembered for lines and areas separately. */
+  const [presets, setPresets] = useState<{ path: StrokePreset; area: StrokePreset }>({
+    path: LINE_PRESETS[0]!,
+    area: AREA_PRESETS[0]!,
+  })
+  const [drawKind, setDrawKind] = useState<'path' | 'area'>('path')
+  const preset = presets[drawKind]
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const [hover, setHover] = useState<Pt | null>(null)
+  /** A press-and-drag stroke in progress (a ref, so fast moves never drop points). */
+  const sketch = useRef<{ sx: number; sy: number; added: number; draft: Draft } | null>(null)
   const [query, setQuery] = useState('')
 
   const all = useMemo(() => itemsOf(doc, map.id), [doc, map.id])
@@ -98,7 +184,14 @@ export function AtlasEditor({ map }: { map: MindMap }) {
     () => new Set(layers.filter((l) => l.locked).map((l) => l.id)),
     [layers],
   )
-  const items = useMemo(() => all.filter((m) => !hiddenLayers.has(m.layerId)), [all, hiddenLayers])
+  const items = useMemo(
+    () =>
+      drawOrder(
+        all.filter((m) => !hiddenLayers.has(m.layerId)),
+        layers.map((l) => l.id),
+      ),
+    [all, hiddenLayers, layers],
+  )
   const editable = useCallback((m: MapItem) => !lockedLayers.has(m.layerId), [lockedLayers])
   const byId = useMemo(() => new Map(all.map((m) => [m.id, m])), [all])
   // Forget selected objects that were deleted (or undone away).
@@ -177,6 +270,74 @@ export function AtlasEditor({ map }: { map: MindMap }) {
   const layerFor = (category: string) =>
     layers.find((l) => l.name === LAYER_FOR[category])?.id ?? layers[0]!.id
 
+  const layerNamed = (name: string) => layers.find((l) => l.name === name)?.id ?? layers[0]!.id
+
+  function startDrawing(p: StrokePreset) {
+    setPresets((s) => ({ ...s, [p.kind]: p }))
+    setDrawKind(p.kind)
+    setTool('draw')
+    setDraft(null)
+    setSelected(new Set())
+    wrap.current?.focus({ preventScroll: true })
+  }
+
+  /**
+   * Where a point lands: on an object's centre (so a road joins the town) or a
+   * line's end, when close enough. Alt/Option places it exactly.
+   */
+  function snap(p: Pt, exact: boolean, exclude?: ID): { p: Pt; id: ID | null } {
+    if (exact) return { p, id: null }
+    const r = 14 / cam.k
+    let best: { p: Pt; id: ID | null; d: number } | null = null
+    for (const m of items) {
+      if (m.id === exclude) continue
+      if (m.kind === 'icon' || m.kind === 'entry') {
+        const d = Math.hypot(p[0] - m.x, p[1] - m.y)
+        if (d < Math.max(m.w / 2, r) && (!best || d < best.d)) best = { p: [m.x, m.y], id: m.id, d }
+      } else if (m.kind === 'path' && m.points && m.points.length > 1) {
+        for (const q of [m.points[0]!, m.points[m.points.length - 1]!]) {
+          const d = Math.hypot(p[0] - q[0], p[1] - q[1])
+          if (d < r && (!best || d < best.d)) best = { p: [q[0], q[1]], id: null, d }
+        }
+      }
+    }
+    return best ?? { p, id: null }
+  }
+
+  function finishDraft(d: Draft | null = draft, freehand = false) {
+    setDraft(null)
+    setHover(null)
+    if (!d) return
+    const area = preset.kind === 'area'
+    const pts = freehand ? simplify(d.points, 1.5 / cam.k) : d.points
+    if (pts.length < (area ? 3 : 2)) return
+    const r = perform(`Draw ${preset.label.toLowerCase()}`, (ctx, doc2) =>
+      addItems(
+        doc2!,
+        map.id,
+        [
+          {
+            kind: preset.kind,
+            asset: preset.key,
+            layerId: layerNamed(preset.layer),
+            ...withBox(pts),
+            rotation: 0,
+            color: preset.color,
+            ...(preset.fill ? { fill: preset.fill } : {}),
+            strokeWidth: preset.width,
+            lineStyle: preset.style,
+            smooth: freehand || preset.smooth,
+            label: '',
+            ...(!area && (d.ends[0] || d.ends[1]) ? { ends: d.ends } : {}),
+          },
+        ],
+        ctx,
+      ),
+    )
+    setTool('select')
+    if (r) setSelected(new Set([r.items[0]!.id]))
+  }
+
   function addAsset(asset: Asset, at?: [number, number]) {
     const [x, y] =
       at ??
@@ -253,6 +414,40 @@ export function AtlasEditor({ map }: { map: MindMap }) {
       setGesture({ kind: 'pan', sx: e.clientX, sy: e.clientY, cam })
       return
     }
+    if (tool === 'draw') {
+      const s = snap(p, e.altKey)
+      let next: Draft = draft ?? { points: [s.p], ends: [s.id, null] }
+      if (draft) {
+        const first = draft.points[0]!
+        const last = draft.points[draft.points.length - 1]!
+        // An area closes when you click its first point again.
+        if (
+          preset.kind === 'area' &&
+          draft.points.length >= 3 &&
+          Math.hypot(first[0] - p[0], first[1] - p[1]) * cam.k < 10
+        ) {
+          finishDraft(draft)
+          return
+        }
+        if (Math.hypot(last[0] - s.p[0], last[1] - s.p[1]) * cam.k > 4)
+          next = { points: [...draft.points, s.p], ends: [draft.ends[0], s.id] }
+      }
+      setDraft(next)
+      sketch.current = { sx: e.clientX, sy: e.clientY, added: 0, draft: next }
+      setGesture({ kind: 'sketch' })
+      return
+    }
+    if ((handle === 'vertex' || handle === 'insert') && sel.size === 1) {
+      const index = Number(target.closest('[data-handle]')!.getAttribute('data-index'))
+      setGesture({
+        kind: 'vertex',
+        id: [...sel][0]!,
+        index,
+        insert: handle === 'insert',
+        moved: false,
+      })
+      return
+    }
     if (handle && sel.size === 1) {
       const only = [...sel][0]!
       setGesture({ kind: handle === 'rotate' ? 'rotate' : 'resize', id: only, start: p })
@@ -282,6 +477,20 @@ export function AtlasEditor({ map }: { map: MindMap }) {
   }
 
   function onPointerMove(e: PointerEvent<SVGSVGElement>) {
+    if (tool === 'draw' && (!gesture || gesture.kind === 'sketch')) {
+      const p = toWorld(e.clientX, e.clientY)
+      setHover(snap(p, e.altKey).p)
+      const k = sketch.current
+      if (gesture?.kind === 'sketch' && k) {
+        if (Math.hypot(e.clientX - k.sx, e.clientY - k.sy) < 6) return
+        k.draft = { points: [...k.draft.points, p], ends: [k.draft.ends[0], null] }
+        k.sx = e.clientX
+        k.sy = e.clientY
+        k.added++
+        setDraft(k.draft)
+      }
+      return
+    }
     if (!gesture) return
     if (gesture.kind === 'pan') {
       setCam({
@@ -292,6 +501,24 @@ export function AtlasEditor({ map }: { map: MindMap }) {
       return
     }
     const p = toWorld(e.clientX, e.clientY)
+    if (gesture.kind === 'sketch') return
+    if (gesture.kind === 'vertex') {
+      const m = byId.get(gesture.id)!
+      const base = m.points ?? []
+      const isEnd =
+        m.kind === 'path' &&
+        !gesture.insert &&
+        (gesture.index === 0 || gesture.index === base.length - 1)
+      const s = isEnd ? snap(p, e.altKey, m.id) : { p, id: null }
+      const pts: Pt[] = gesture.insert
+        ? [...base.slice(0, gesture.index + 1), s.p, ...base.slice(gesture.index + 1)]
+        : base.map((q, i) => (i === gesture.index ? s.p : q))
+      if (!gesture.moved) setGesture({ ...gesture, moved: true })
+      const ends: [ID | null, ID | null] = [...(m.ends ?? [null, null])] as [ID | null, ID | null]
+      if (isEnd) ends[gesture.index === 0 ? 0 : 1] = s.id
+      setPreview({ points: pts, ends })
+      return
+    }
     if (gesture.kind === 'move') {
       let dx = p[0] - gesture.start[0]
       let dy = p[1] - gesture.start[1]
@@ -323,17 +550,37 @@ export function AtlasEditor({ map }: { map: MindMap }) {
     const pv = preview
     setPreview({})
     if (!g) return
-    if (g.kind === 'move' && g.moved && (pv.dx || pv.dy)) {
-      const changes = new Map<ID, Partial<MapItem>>()
-      for (const id of g.ids) {
-        const m = byId.get(id)!
-        changes.set(id, {
-          x: m.x + pv.dx!,
-          y: m.y + pv.dy!,
-          ...(m.points ? { points: m.points.map(([x, y]) => [x + pv.dx!, y + pv.dy!]) } : {}),
-        })
+    if (g.kind === 'sketch') {
+      // A press-and-drag stroke is a whole freehand line: it's done when you let go.
+      const k = sketch.current
+      sketch.current = null
+      if (k && k.added >= 3) {
+        const pts = [...k.draft.points]
+        const s = snap(pts[pts.length - 1]!, false)
+        pts[pts.length - 1] = s.p
+        finishDraft({ points: pts, ends: [k.draft.ends[0], s.id] }, true)
       }
-      perform(g.ids.length > 1 ? 'Move objects' : 'Move', (ctx, d) => updateItems(d!, changes, ctx))
+      return
+    }
+    if (g.kind === 'vertex') {
+      if (g.moved && pv.points) {
+        const m = byId.get(g.id)!
+        perform('Edit shape', (ctx, d) =>
+          updateItems(
+            d!,
+            new Map([
+              [g.id, { ...withBox(pv.points!), ...(m.kind === 'path' ? { ends: pv.ends } : {}) }],
+            ]),
+            ctx,
+          ),
+        )
+      }
+      return
+    }
+    if (g.kind === 'move' && g.moved && (pv.dx || pv.dy)) {
+      perform(g.ids.length > 1 ? 'Move objects' : 'Move', (ctx, d) =>
+        updateItems(d!, moveChanges(g.ids, pv.dx ?? 0, pv.dy ?? 0), ctx),
+      )
     } else if (g.kind === 'marquee' && pv.box) {
       const [ax, ay, bx, by] = pv.box
       const x1 = Math.min(ax, bx)
@@ -363,6 +610,29 @@ export function AtlasEditor({ map }: { map: MindMap }) {
     }
   }
 
+  /**
+   * Moving objects by dx, dy: lines attached to them follow; a line moved on its
+   * own lets go of objects that stay behind.
+   */
+  function moveChanges(ids: readonly ID[], dx: number, dy: number) {
+    const moving = new Set(ids)
+    const changes = new Map<ID, Partial<MapItem>>()
+    for (const id of ids) {
+      const m = byId.get(id)!
+      changes.set(id, {
+        x: m.x + dx,
+        y: m.y + dy,
+        ...(m.points ? { points: m.points.map(([x, y]) => [x + dx, y + dy]) } : {}),
+        ...(m.ends
+          ? { ends: m.ends.map((e) => (e && moving.has(e) ? e : null)) as [ID | null, ID | null] }
+          : {}),
+      })
+    }
+    const follow = followEnds(all, new Map(ids.map((id) => [id, [dx, dy] as Pt])))
+    for (const [id, c] of follow) changes.set(id, c)
+    return changes
+  }
+
   /* ---------- Keyboard ---------- */
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -370,6 +640,24 @@ export function AtlasEditor({ map }: { map: MindMap }) {
     if (t.closest('input, textarea, select, [contenteditable="true"]')) return
     const mod = e.metaKey || e.ctrlKey
     const ids = [...sel].filter((id) => editable(byId.get(id)!))
+    if (tool === 'draw') {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        return finishDraft()
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        if (draft) setDraft(null)
+        else setTool('select')
+        return
+      }
+      if ((e.key === 'Backspace' || e.key === 'Delete') && draft) {
+        e.preventDefault()
+        const points = draft.points.slice(0, -1)
+        setDraft(points.length ? { ...draft, points } : null)
+        return
+      }
+    }
     if (e.key === ' ' && !space) {
       e.preventDefault()
       setSpace(true)
@@ -391,26 +679,40 @@ export function AtlasEditor({ map }: { map: MindMap }) {
       const step = e.shiftKey ? 10 : 1
       const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0
       const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0
-      const changes = new Map<ID, Partial<MapItem>>()
-      for (const id of ids) {
-        const m = byId.get(id)!
-        changes.set(id, {
-          x: m.x + dx,
-          y: m.y + dy,
-          ...(m.points ? { points: m.points.map(([x, y]) => [x + dx, y + dy]) } : {}),
-        })
-      }
-      perform('Nudge', (ctx, d) => updateItems(d!, changes, ctx), {
+      perform('Nudge', (ctx, d) => updateItems(d!, moveChanges(ids, dx, dy), ctx), {
         coalesceKey: `nudge:${map.id}`,
       })
-    } else if (!mod && e.key.toLowerCase() === 'v') setTool('select')
-    else if (!mod && e.key.toLowerCase() === 'h') setTool('pan')
+    } else if (!mod && e.key.toLowerCase() === 'v') {
+      setTool('select')
+      setDraft(null)
+    } else if (!mod && e.key.toLowerCase() === 'h') setTool('pan')
+    else if (!mod && e.key.toLowerCase() === 'l') startDrawing(presets.path)
+    else if (!mod && e.key.toLowerCase() === 'a') startDrawing(presets.area)
   }
 
   /* ---------- Drawing ---------- */
 
   const labelsOn = atlas.labels !== false
-  const shown = (m: MapItem) => {
+  // Joined lines, drawn to the edge of what they join (kept steady so they don't redraw needlessly).
+  const trimmed = useMemo(
+    () => new Map(items.filter((m) => m.ends).map((m) => [m.id, trimEnds(m, byId)])),
+    [items, byId],
+  )
+  const following = useMemo(
+    () =>
+      gesture?.kind === 'move' && (preview.dx || preview.dy)
+        ? followEnds(
+            all,
+            new Map(gesture.ids.map((id) => [id, [preview.dx ?? 0, preview.dy ?? 0] as Pt])),
+          )
+        : null,
+    [gesture, preview.dx, preview.dy, all],
+  )
+  const shown = (m: MapItem): MapItem => {
+    const f = following?.get(m.id)
+    if (f) return { ...m, ...f }
+    if (gesture?.kind === 'vertex' && gesture.id === m.id && preview.points)
+      return { ...m, ...withBox(preview.points) }
     if (!sel.has(m.id)) return m
     let out = m
     if (preview.dx !== undefined || preview.dy !== undefined) {
@@ -452,6 +754,38 @@ export function AtlasEditor({ map }: { map: MindMap }) {
           <Type size={16} aria-hidden="true" /> Text label
         </button>
         <div className={styles.assetScroll}>
+          {[
+            { key: 'lines', label: 'Draw lines', list: LINE_PRESETS },
+            { key: 'areas', label: 'Draw areas', list: AREA_PRESETS },
+          ].map((group) => {
+            const q = query.trim().toLowerCase()
+            const list = q
+              ? group.list.filter((p) => p.label.toLowerCase().includes(q))
+              : group.list
+            if (!list.length) return null
+            return (
+              <section key={group.key} aria-label={group.label}>
+                <h3 className={styles.catHead}>{group.label}</h3>
+                <ul className={styles.assets}>
+                  {list.map((p) => (
+                    <li key={p.key}>
+                      <button
+                        type="button"
+                        className={styles.asset}
+                        data-draw
+                        aria-pressed={tool === 'draw' && preset.key === p.key}
+                        title={`Draw a ${p.label.toLowerCase()} — click points on the map, or press and drag`}
+                        onClick={() => startDrawing(p)}
+                      >
+                        <PresetIcon preset={p} />
+                        <span>{p.label}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          })}
           {CATEGORIES.map((c) => {
             const list = filtered.filter((a) => a.category === c.key)
             if (!list.length) return null
@@ -482,7 +816,10 @@ export function AtlasEditor({ map }: { map: MindMap }) {
               </section>
             )
           })}
-          {filtered.length === 0 && <p className={styles.muted}>No icon called that.</p>}
+          {filtered.length === 0 &&
+            ![...LINE_PRESETS, ...AREA_PRESETS].some((p) =>
+              p.label.toLowerCase().includes(query.trim().toLowerCase()),
+            ) && <p className={styles.muted}>No icon called that.</p>}
         </div>
       </aside>
 
@@ -491,7 +828,7 @@ export function AtlasEditor({ map }: { map: MindMap }) {
         className={styles.stage}
         tabIndex={0}
         aria-label={`${map.title || 'Map'} — canvas`}
-        data-tool={tool === 'pan' || space ? 'pan' : 'select'}
+        data-tool={tool === 'pan' || space ? 'pan' : tool}
         data-grabbing={gesture?.kind === 'pan' || undefined}
         onKeyDown={onKeyDown}
         onKeyUp={(e) => e.key === ' ' && setSpace(false)}
@@ -519,6 +856,30 @@ export function AtlasEditor({ map }: { map: MindMap }) {
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
+          onPointerLeave={() => setHover(null)}
+          onDoubleClick={(e) => {
+            if (tool === 'draw') return finishDraft()
+            // Double-click a point of a line or area to remove it.
+            const h = (e.target as Element).closest('[data-handle="vertex"]')
+            const m = single
+            if (!h || !m?.points) return
+            const index = Number(h.getAttribute('data-index'))
+            if (m.points.length <= (m.kind === 'area' ? 3 : 2)) return
+            const pts = m.points.filter((_, i) => i !== index)
+            const ends = m.ends
+              ? ([
+                  index === 0 ? null : m.ends[0],
+                  index === m.points.length - 1 ? null : m.ends[1],
+                ] as [ID | null, ID | null])
+              : undefined
+            perform('Remove point', (ctx, d) =>
+              updateItems(
+                d!,
+                new Map([[m.id, { ...withBox(pts), ...(ends ? { ends } : {}) }]]),
+                ctx,
+              ),
+            )
+          }}
           role="application"
           aria-label="Map canvas"
         >
@@ -560,19 +921,42 @@ export function AtlasEditor({ map }: { map: MindMap }) {
           {look.grid && <rect width="100%" height="100%" fill={`url(#grid-${map.id})`} />}
 
           <g transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}>
-            {items.map((raw) => {
-              const m = shown(raw)
-              return (
-                <ItemShape
-                  key={m.id}
-                  m={m}
-                  ink={look.ink}
-                  halo={look.halo}
-                  labels={labelsOn}
-                  locked={!editable(raw)}
-                />
-              )
-            })}
+            <defs>
+              <AreaPatterns prefix={`pat-${map.id}`} />
+            </defs>
+            {/* Shapes first, then every name and label above them all: nothing covers words. */}
+            {(['shape', 'label'] as const).map((part) => (
+              <g key={part}>
+                {items.map((raw) => {
+                  const m = shown(raw)
+                  if (m.kind === 'path' || m.kind === 'area')
+                    return (
+                      <StrokeShape
+                        key={`${part}-${m.id}`}
+                        m={m === raw ? (trimmed.get(m.id) ?? m) : m.ends ? trimEnds(m, byId) : m}
+                        ink={look.ink}
+                        halo={look.halo}
+                        ground={look.ground}
+                        labels={labelsOn}
+                        locked={!editable(raw)}
+                        patternPrefix={`pat-${map.id}`}
+                        part={part}
+                      />
+                    )
+                  return (
+                    <ItemShape
+                      key={`${part}-${m.id}`}
+                      m={m}
+                      ink={look.ink}
+                      halo={look.halo}
+                      labels={labelsOn}
+                      locked={!editable(raw)}
+                      part={part}
+                    />
+                  )
+                })}
+              </g>
+            ))}
             {/* Selection outlines, and handles for a single object. */}
             {[...sel].map((id) => {
               const raw = byId.get(id)
@@ -580,6 +964,53 @@ export function AtlasEditor({ map }: { map: MindMap }) {
               const m = shown(raw)
               const pad = 6 / cam.k
               const handle = 9 / cam.k
+              if (m.points && m.points.length > 1) {
+                const closed = m.kind === 'area'
+                const n = m.points.length
+                const showHandles = single?.id === id && editable(raw)
+                return (
+                  <g key={`sel-${id}`} className={styles.selection}>
+                    <path
+                      d={pathD(m.points, !!m.smooth, closed)}
+                      strokeWidth={1.5 / cam.k}
+                      strokeDasharray={showHandles ? undefined : `${5 / cam.k} ${4 / cam.k}`}
+                    />
+                    {showHandles &&
+                      Array.from({ length: closed ? n : n - 1 }, (_, i) => {
+                        const [x, y] = midOf(m.points!, i, !!m.smooth, closed)
+                        return (
+                          <circle
+                            key={`i${i}`}
+                            data-handle="insert"
+                            data-index={i}
+                            className={styles.insertHandle}
+                            cx={x}
+                            cy={y}
+                            r={4 / cam.k}
+                            strokeWidth={1.2 / cam.k}
+                          >
+                            <title>Drag to add a point</title>
+                          </circle>
+                        )
+                      })}
+                    {showHandles &&
+                      m.points.map(([x, y], i) => (
+                        <circle
+                          key={`v${i}`}
+                          data-handle="vertex"
+                          data-index={i}
+                          className={styles.vertexHandle}
+                          cx={x}
+                          cy={y}
+                          r={5.5 / cam.k}
+                          strokeWidth={1.5 / cam.k}
+                        >
+                          <title>Drag to move this point · double-click to remove it</title>
+                        </circle>
+                      ))}
+                  </g>
+                )
+              }
               // The outline takes in the name under an icon, so it never cuts through it.
               const labelBelow =
                 m.kind !== 'text' && labelsOn && !m.hideLabel && m.label
@@ -642,6 +1073,48 @@ export function AtlasEditor({ map }: { map: MindMap }) {
                 </g>
               )
             })}
+            {tool === 'draw' && (draft || hover) && (
+              <g pointerEvents="none">
+                {draft && (
+                  <path
+                    d={pathD(
+                      hover ? [...draft.points, hover] : draft.points,
+                      preset.smooth,
+                      preset.kind === 'area' && draft.points.length >= 2,
+                    )}
+                    fill={preset.kind === 'area' ? preset.fill : 'none'}
+                    fillOpacity={0.55}
+                    stroke={preset.color}
+                    strokeWidth={preset.width}
+                    strokeDasharray={dashFor(preset.style, preset.width)}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                )}
+                {draft?.points.map(([x, y], i) => (
+                  <circle
+                    key={i}
+                    className={styles.draftPoint}
+                    cx={x}
+                    cy={y}
+                    r={
+                      (i === 0 && preset.kind === 'area' && draft.points.length >= 3 ? 7 : 4) /
+                      cam.k
+                    }
+                    strokeWidth={1.5 / cam.k}
+                  />
+                ))}
+                {hover && (
+                  <circle
+                    className={styles.draftPoint}
+                    cx={hover[0]}
+                    cy={hover[1]}
+                    r={3 / cam.k}
+                    strokeWidth={1.5 / cam.k}
+                  />
+                )}
+              </g>
+            )}
             {preview.box && (
               <rect
                 className={styles.marquee}
@@ -664,7 +1137,10 @@ export function AtlasEditor({ map }: { map: MindMap }) {
               aria-checked={tool === 'select'}
               aria-label="Select (V)"
               title="Select (V)"
-              onClick={() => setTool('select')}
+              onClick={() => {
+                setTool('select')
+                setDraft(null)
+              }}
             >
               <MousePointer2 size={15} />
             </button>
@@ -677,6 +1153,26 @@ export function AtlasEditor({ map }: { map: MindMap }) {
               onClick={() => setTool('pan')}
             >
               <Hand size={15} />
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={tool === 'draw' && drawKind === 'path'}
+              aria-label={`Draw a line — ${presets.path.label} (L)`}
+              title={`Draw a line — ${presets.path.label} (L)`}
+              onClick={() => startDrawing(presets.path)}
+            >
+              <Spline size={15} />
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={tool === 'draw' && drawKind === 'area'}
+              aria-label={`Draw an area — ${presets.area.label} (A)`}
+              title={`Draw an area — ${presets.area.label} (A)`}
+              onClick={() => startDrawing(presets.area)}
+            >
+              <Pentagon size={15} />
             </button>
           </span>
           <span className={styles.toolGroup}>
@@ -720,10 +1216,22 @@ export function AtlasEditor({ map }: { map: MindMap }) {
           </span>
         </div>
 
-        {items.length === 0 && (
+        {tool === 'draw' ? (
           <div className={styles.emptyHint}>
-            <p>Drag a house, a mountain or a castle from the library onto the map to start.</p>
+            <p>
+              {draft
+                ? `Click to add points · double-click or Enter to finish${
+                    preset.kind === 'area' ? ', or click the first point' : ''
+                  } · Backspace undoes a point · Esc stops`
+                : `Drawing ${preset.kind === 'area' ? 'an area' : 'a line'}: ${preset.label.toLowerCase()}. Click points on the map, or press and drag to draw freehand. Hold Alt to place a point exactly.`}
+            </p>
           </div>
+        ) : (
+          items.length === 0 && (
+            <div className={styles.emptyHint}>
+              <p>Drag a house, a mountain or a castle from the library onto the map to start.</p>
+            </div>
+          )
         )}
       </div>
 
@@ -738,23 +1246,26 @@ export function AtlasEditor({ map }: { map: MindMap }) {
 }
 
 /** One object on the map. Its label sits under it, with a soft halo so it reads anywhere. */
-function ItemShape({
+const ItemShape = memo(function ItemShape({
   m,
   ink,
   halo,
   labels,
   locked,
+  part,
 }: {
   m: MapItem
   ink: string
   halo: string
   labels: boolean
   locked: boolean
+  part: 'shape' | 'label'
 }) {
   const color = m.color ?? ink
   const showLabel = labels && !m.hideLabel && !!m.label
   const labelSize = Math.max(11, Math.min(22, m.h * 0.28))
   if (m.kind === 'text') {
+    if (part === 'shape') return null
     return (
       <g
         data-item={m.id}
@@ -779,18 +1290,10 @@ function ItemShape({
     )
   }
   const asset = assetOf(m.asset)
-  return (
-    <g data-item={m.id} data-locked={locked || undefined}>
-      <g transform={`translate(${m.x} ${m.y}) rotate(${m.rotation})`}>
-        {/* The whole box is grabbable, not just the thin lines. */}
-        <rect x={-m.w / 2} y={-m.h / 2} width={m.w} height={m.h} fill="transparent" />
-        {asset ? (
-          <AssetGlyph asset={asset} size={Math.min(m.w, m.h)} color={color} />
-        ) : (
-          <circle r={m.w / 2} fill="none" stroke={color} strokeWidth={2} />
-        )}
-      </g>
-      {showLabel && (
+  if (part === 'label') {
+    if (!showLabel) return null
+    return (
+      <g data-item={m.id} data-locked={locked || undefined}>
         <text
           x={m.x}
           y={m.y + m.h / 2 + labelSize * 0.95}
@@ -805,7 +1308,20 @@ function ItemShape({
         >
           {m.label}
         </text>
-      )}
+      </g>
+    )
+  }
+  return (
+    <g data-item={m.id} data-locked={locked || undefined}>
+      <g transform={`translate(${m.x} ${m.y}) rotate(${m.rotation})`}>
+        {/* The whole box is grabbable, not just the thin lines. */}
+        <rect x={-m.w / 2} y={-m.h / 2} width={m.w} height={m.h} fill="transparent" />
+        {asset ? (
+          <AssetGlyph asset={asset} size={Math.min(m.w, m.h)} color={color} knockout={halo} />
+        ) : (
+          <circle r={m.w / 2} fill="none" stroke={color} strokeWidth={2} />
+        )}
+      </g>
     </g>
   )
-}
+})

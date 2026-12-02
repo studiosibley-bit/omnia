@@ -456,33 +456,48 @@ export function AssetGlyph({
   asset,
   size,
   color,
+  knockout,
   ...rest
-}: { asset: Asset; size: number; color: string } & Omit<SVGProps<SVGSVGElement>, 'color'>) {
+}: {
+  asset: Asset
+  size: number
+  color: string
+  /** A soft edge of this colour behind the lines, so roads and rivers underneath don't run through it. */
+  knockout?: string
+} & Omit<SVGProps<SVGSVGElement>, 'color'>) {
   // Lines stay about the same weight on the map whatever the size (2 in the
   // 24-unit grid at the usual size, thinner in that grid as the icon grows).
   const strokeWidth = Math.max(0.6, Math.min(2.4, (2 * 48) / Math.max(1, size)))
-  const props = {
-    x: -size / 2,
-    y: -size / 2,
-    width: size,
-    height: size,
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: color,
-    strokeWidth,
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
-    ...rest,
+  const draw = (stroke: string, width: number, key?: string) => {
+    const props = {
+      x: -size / 2,
+      y: -size / 2,
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke,
+      strokeWidth: width,
+      strokeLinecap: 'round' as const,
+      strokeLinejoin: 'round' as const,
+      ...rest,
+    }
+    if ('d' in asset.icon)
+      return (
+        <svg key={key} {...props}>
+          <path d={asset.icon.d} />
+        </svg>
+      )
+    const Icon = asset.icon
+    return <Icon key={key} {...props} size={size} color={stroke} absoluteStrokeWidth={false} />
   }
-  if ('d' in asset.icon) {
-    return (
-      <svg {...props}>
-        <path d={asset.icon.d} />
-      </svg>
-    )
-  }
-  const Icon = asset.icon
-  return <Icon {...props} size={size} color={color} absoluteStrokeWidth={false} />
+  if (!knockout) return draw(color, strokeWidth)
+  return (
+    <>
+      {draw(knockout, strokeWidth * 3.2, 'k')}
+      {draw(color, strokeWidth, 'c')}
+    </>
+  )
 }
 
 /** The same glyph for the library (outside a map), at a plain pixel size. */

@@ -5,11 +5,16 @@ import {
   boundsOf,
   createAtlas,
   DEFAULT_LAYERS,
+  drawOrder,
   duplicateItems,
+  followEnds,
   itemsOf,
+  pathD,
   removeItems,
   restack,
+  simplify,
   updateItems,
+  withBox,
   withGroups,
 } from './atlas'
 import { exportSpace, importFile } from './exchange'
@@ -95,5 +100,150 @@ describe('drawn maps (D61)', () => {
     expect(copy!.mapItems.filter((m) => m.mapId === newMap.id)).toHaveLength(2)
     s.apply(purgeMap(s.doc(), s.map.id))
     expect(Object.values(s.doc().mapItems).filter((m) => m.mapId === s.map.id)).toHaveLength(0)
+  })
+})
+
+describe('lines and areas on drawn maps (D62)', () => {
+  const line = (layerId: string, points: Array<[number, number]>, extra = {}) => ({
+    kind: 'path' as const,
+    asset: 'line:road',
+    layerId,
+    rotation: 0,
+    ...withBox(points),
+    ...extra,
+  })
+
+  it('draws straight or smooth paths through every point, closed for areas', () => {
+    const pts: Array<[number, number]> = [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+    ]
+    expect(pathD(pts)).toBe('M 0 0 L 10 0 L 10 10')
+    expect(pathD(pts, false, true)).toBe('M 0 0 L 10 0 L 10 10 Z')
+    const smooth = pathD(pts, true)
+    expect(smooth.match(/C/g)).toHaveLength(2)
+    expect(smooth.endsWith('10 10')).toBe(true)
+  })
+
+  it('keeps the box of a line beside its points', () => {
+    expect(
+      withBox([
+        [0, 0],
+        [40, 20],
+      ]),
+    ).toMatchObject({ x: 20, y: 10, w: 40, h: 20 })
+  })
+
+  it('thins a freehand stroke but keeps its corners', () => {
+    const wobbly: Array<[number, number]> = []
+    for (let x = 0; x <= 100; x += 2) wobbly.push([x, x % 4 === 0 ? 0.3 : -0.3])
+    for (let y = 2; y <= 100; y += 2) wobbly.push([100, y])
+    const out = simplify(wobbly, 1)
+    expect(out).toEqual([
+      [0, 0.3],
+      [100, 0.3],
+      [100, 100],
+    ])
+  })
+
+  it('moves the ends of a road with the towns it joins, in one change', () => {
+    const s = setup()
+    const { items } = s.apply(addItems(s.doc(), s.map.id, [s.icon(0), s.icon(200)], s.ctx))
+    const [a, b] = items
+    const { items: roads } = s.apply(
+      addItems(
+        s.doc(),
+        s.map.id,
+        [
+          line(
+            s.map.atlas!.layers[1]!.id,
+            [
+              [0, 0],
+              [100, 50],
+              [200, 0],
+            ],
+            { ends: [a!.id, b!.id] },
+          ),
+        ],
+        s.ctx,
+      ),
+    )
+    const follow = followEnds(itemsOf(s.doc(), s.map.id), new Map([[b!.id, [0, 100]]]))
+    expect(follow.get(roads[0]!.id)!.points).toEqual([
+      [0, 0],
+      [100, 50],
+      [200, 100],
+    ])
+    // A road that is moving itself isn't pulled about.
+    expect(
+      followEnds(
+        itemsOf(s.doc(), s.map.id),
+        new Map([
+          [b!.id, [0, 100]],
+          [roads[0]!.id, [5, 5]],
+        ]),
+      ).size,
+    ).toBe(0)
+  })
+
+  it('copies keep their roads joined to the copied towns', () => {
+    const s = setup()
+    const { items } = s.apply(addItems(s.doc(), s.map.id, [s.icon(0), s.icon(200)], s.ctx))
+    const { items: roads } = s.apply(
+      addItems(
+        s.doc(),
+        s.map.id,
+        [
+          line(
+            s.map.atlas!.layers[1]!.id,
+            [
+              [0, 0],
+              [200, 0],
+            ],
+            { ends: [items[0]!.id, items[1]!.id] },
+          ),
+        ],
+        s.ctx,
+      ),
+    )
+    // Copy the road and one town: the copied road holds on to the copied town only.
+    const { items: copies } = s.apply(duplicateItems(s.doc(), [items[0]!.id, roads[0]!.id], s.ctx))
+    const road2 = copies.find((m) => m.kind === 'path')!
+    const town2 = copies.find((m) => m.kind === 'icon')!
+    expect(road2.ends).toEqual([town2.id, null])
+    expect(road2.points).toEqual([
+      [24, 24],
+      [224, 24],
+    ])
+  })
+
+  it('draws layer by layer, so a lake sits under the houses', () => {
+    const s = setup()
+    const [geo, , buildings] = s.map.atlas!.layers
+    const { items } = s.apply(
+      addItems(
+        s.doc(),
+        s.map.id,
+        [
+          s.icon(0, { layerId: buildings!.id }),
+          line(
+            geo!.id,
+            [
+              [0, 0],
+              [10, 0],
+              [5, 9],
+            ],
+            { kind: 'area' },
+          ),
+        ],
+        s.ctx,
+      ),
+    )
+    const order = drawOrder(
+      itemsOf(s.doc(), s.map.id),
+      s.map.atlas!.layers.map((l) => l.id),
+    )
+    expect(order.map((m) => m.id)).toEqual([items[1]!.id, items[0]!.id])
   })
 })

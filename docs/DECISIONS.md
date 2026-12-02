@@ -919,3 +919,30 @@ the app and works offline.
 
 Still to come: roads, rivers, borders and areas (2); full details and linked entries (3); layers
 panel and groups (4); looks, maps inside maps, and a check with hundreds of objects (5).
+
+## D62 — Drawn maps, part 2: lines and areas (2026-12-01)
+
+- **Draw lines** — Road, Path / trail, Street, River, Stream, Border, Wall, Sea route.
+- **Draw areas** — Land / island, Sea / ocean, Lake, Forest, Fields, Desert, Marsh, District /
+  zone, Room / floor.
+
+Both sit at the top of the library and on the toolbar (line `L`, area `A`). Each kind starts
+with its own colour, thickness, style and layer.
+- **Drawing**: click points (Backspace takes the last one back), then double-click or press
+  Enter; an area also closes when you click its first point. Press and drag draws freehand: the
+  stroke is thinned (`simplify`) and smoothed when you let go. Esc stops.
+- **Joined ends**: a line's ends snap to the centre of an object (or another line's end) and
+  remember it (`MapItem.ends`). When that object moves, the end follows in the same undo step
+  (`followEnds`). Moving the line by itself lets go of objects left behind, and Alt places a
+  point exactly. A joined line is drawn up to the object's edge, not through it. Copies stay
+  joined to copied objects.
+- **Editing**: a selected line or area shows its points. Drag one to move it, drag a dot
+  between two to add one, and double-click a point to remove it.
+- **Properties**: name (shown along a line, or in the middle of an area), line or edge colour,
+  fill (areas), thickness, line style (solid, dashed, dotted, double), and smooth curves.
+- **Drawing order follows layers** (`drawOrder`), bottom layer first, then stacking within a
+  layer, so lakes and rivers lie under roads, and roads under buildings.
+- **Nothing covers words**: every name and text label is drawn in a pass above all shapes, and
+  icons carry a thin knockout edge in the map's halo colour, so lines read as passing behind
+  them.
+- Areas have faint textures that scale with the map (trees, dots, hatching, reeds).

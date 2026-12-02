@@ -379,6 +379,7 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
       ...(m.entityId ? { entityId: ref(m.entityId) } : {}),
       ...(m.linkMapId ? { linkMapId: ref(m.linkMapId) } : {}),
       ...(m.groupId ? { groupId: ref(m.groupId) } : {}),
+      ...(m.ends ? { ends: m.ends.map((e) => (e ? ref(e) : null)) as [ID | null, ID | null] } : {}),
       ...(m.related ? { related: m.related.map(ref) } : {}),
       ...(m.imageIds ? { imageIds: m.imageIds.map(ref) } : {}),
       ...(m.description ? { description: text(m.description) } : {}),

@@ -150,6 +150,8 @@ export function duplicateItems(
   if (source.length === 0) return { items: [], patches: [] }
   const mapId = source[0]!.mapId
   const groups = new Map<ID, ID>()
+  // New ids up front, so a copied road stays attached to the copied towns.
+  const ids2 = new Map(source.map((m) => [m.id, ctx.newId()]))
   const copies: NewItem[] = source.map((m) => {
     const { id: _id, createdAt: _c, updatedAt: _u, spaceId: _s, mapId: _m, z: _z, ...rest } = m
     const groupId = m.groupId
@@ -157,10 +159,16 @@ export function duplicateItems(
       : null
     return {
       ...rest,
+      id: ids2.get(m.id)!,
       groupId,
       x: m.x + offset,
       y: m.y + offset,
       ...(m.points ? { points: m.points.map(([x, y]) => [x + offset, y + offset]) } : {}),
+      ...(m.ends
+        ? {
+            ends: m.ends.map((e) => (e && ids2.get(e)) || null) as [ID | null, ID | null],
+          }
+        : {}),
     }
   })
   return addItems(doc, mapId, copies, ctx)
@@ -255,4 +263,108 @@ export function freeSpot(
 /** About how wide a text label of height `h` needs to be to fit its words. */
 export function textWidth(label: string, h: number): number {
   return Math.round(Math.max(h * 1.5, (label || 'Label').length * h * 0.45 + h * 0.6))
+}
+
+/* ---------- Lines and areas ---------- */
+
+type Pt = [number, number]
+
+/** The centre and size of a line or area, kept beside its points (for fitting and selecting). */
+export function withBox(points: Pt[]): Pick<MapItem, 'points' | 'x' | 'y' | 'w' | 'h'> {
+  const b = itemBounds({ x: 0, y: 0, w: 0, h: 0, points })
+  return {
+    points,
+    x: (b.x1 + b.x2) / 2,
+    y: (b.y1 + b.y2) / 2,
+    w: Math.max(1, b.x2 - b.x1),
+    h: Math.max(1, b.y2 - b.y1),
+  }
+}
+
+const r1 = (n: number) => Math.round(n * 10) / 10
+
+/**
+ * SVG path data through the points — straight segments, or a smooth curve
+ * that passes through every point (Catmull-Rom). `closed` joins the end to the start.
+ */
+export function pathD(points: readonly Pt[], smooth = false, closed = false): string {
+  const n = points.length
+  if (n === 0) return ''
+  const P = (i: number) =>
+    closed ? points[((i % n) + n) % n]! : points[Math.max(0, Math.min(n - 1, i))]!
+  let d = `M ${r1(points[0]![0])} ${r1(points[0]![1])}`
+  if (!smooth || n < 3) {
+    for (let i = 1; i < n; i++) d += ` L ${r1(points[i]![0])} ${r1(points[i]![1])}`
+    return closed ? d + ' Z' : d
+  }
+  const segs = closed ? n : n - 1
+  for (let i = 0; i < segs; i++) {
+    const p0 = P(i - 1)
+    const p1 = P(i)
+    const p2 = P(i + 1)
+    const p3 = P(i + 2)
+    const c1: Pt = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6]
+    const c2: Pt = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]
+    d += ` C ${r1(c1[0])} ${r1(c1[1])} ${r1(c2[0])} ${r1(c2[1])} ${r1(p2[0])} ${r1(p2[1])}`
+  }
+  return closed ? d + ' Z' : d
+}
+
+/** Fewer points along a freehand stroke, keeping its shape (Ramer–Douglas–Peucker). */
+export function simplify(points: readonly Pt[], tolerance: number): Pt[] {
+  if (points.length < 3) return [...points]
+  const keep = new Array<boolean>(points.length).fill(false)
+  keep[0] = keep[points.length - 1] = true
+  const stack: Array<[number, number]> = [[0, points.length - 1]]
+  while (stack.length) {
+    const [a, b] = stack.pop()!
+    const [ax, ay] = points[a]!
+    const [bx, by] = points[b]!
+    const len = Math.hypot(bx - ax, by - ay) || 1
+    let far = -1
+    let farD = tolerance
+    for (let i = a + 1; i < b; i++) {
+      const [px, py] = points[i]!
+      const d = Math.abs((bx - ax) * (ay - py) - (ax - px) * (by - ay)) / len
+      if (d > farD) {
+        farD = d
+        far = i
+      }
+    }
+    if (far > 0) {
+      keep[far] = true
+      stack.push([a, far], [far, b])
+    }
+  }
+  return points.filter((_, i) => keep[i])
+}
+
+/**
+ * Lines whose ends are attached to objects that moved follow them: the
+ * changes that move those ends too. Lines that are moving themselves are left alone.
+ */
+export function followEnds(
+  items: readonly MapItem[],
+  moved: ReadonlyMap<ID, Pt>,
+): Map<ID, Partial<MapItem>> {
+  const out = new Map<ID, Partial<MapItem>>()
+  for (const m of items) {
+    if (!m.ends || !m.points || m.points.length < 2 || moved.has(m.id)) continue
+    const [a, b] = m.ends
+    const da = a ? moved.get(a) : undefined
+    const db = b ? moved.get(b) : undefined
+    if (!da && !db) continue
+    const pts = m.points.map((p) => [...p] as Pt)
+    const last = pts.length - 1
+    if (da) pts[0] = [pts[0]![0] + da[0], pts[0]![1] + da[1]]
+    if (db) pts[last] = [pts[last]![0] + db[0], pts[last]![1] + db[1]]
+    out.set(m.id, withBox(pts))
+  }
+  return out
+}
+
+/** The order things are drawn in: layer by layer (bottom first), then stacking order. */
+export function drawOrder(items: readonly MapItem[], layerIds: readonly ID[]): MapItem[] {
+  const at = new Map(layerIds.map((id, i) => [id, i]))
+  return [...items].sort((a, b) => (at.get(a.layerId) ?? 0) - (at.get(b.layerId) ?? 0) || a.z - b.z)
 }

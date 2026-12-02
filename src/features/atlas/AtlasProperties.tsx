@@ -19,6 +19,7 @@ import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { AutoTextarea } from '../../ui/AutoTextarea'
 import { assetOf } from './assets'
+import { dashFor, LINE_STYLES, presetOf } from './strokes'
 import styles from './Atlas.module.css'
 
 const SWATCHES = [
@@ -30,6 +31,18 @@ const SWATCHES = [
   '#c4416f',
   '#7d7163',
   '#2f3237',
+]
+
+/** Soft fills for areas: land, water, woods, sand, marsh, stone, lilac, rose. */
+const FILLS = [
+  '#eadfbf',
+  '#a3c8e6',
+  '#a3c48c',
+  '#efd8a6',
+  '#b5c9a8',
+  '#d6d1c7',
+  '#ddd0ea',
+  '#f0c9c4',
 ]
 
 export function AtlasProperties({
@@ -104,7 +117,11 @@ export function AtlasProperties({
     </div>
   )
 
-  const colorPicker = (value: string | undefined, onPick: (c: string) => void) => (
+  const colorPicker = (
+    value: string | undefined,
+    onPick: (c: string) => void,
+    swatches: readonly string[] = SWATCHES,
+  ) => (
     <div className={styles.colors}>
       <input
         type="color"
@@ -112,7 +129,7 @@ export function AtlasProperties({
         aria-label="Colour"
         onChange={(e) => onPick(e.target.value)}
       />
-      {SWATCHES.map((c) => (
+      {swatches.map((c) => (
         <button
           key={c}
           type="button"
@@ -211,8 +228,144 @@ export function AtlasProperties({
   /* ---------- One selected ---------- */
   const m = selected[0]!
   const asset = assetOf(m.asset)
-  const kindName = m.kind === 'text' ? 'Text label' : (asset?.label ?? 'Object')
+  const stroke = m.kind === 'path' || m.kind === 'area' ? presetOf(m.asset) : undefined
+  const kindName =
+    m.kind === 'text'
+      ? 'Text label'
+      : (asset?.label ??
+        stroke?.label ??
+        (m.kind === 'area' ? 'Area' : m.kind === 'path' ? 'Line' : 'Object'))
   const locked = editable.length === 0
+  if (m.kind === 'path' || m.kind === 'area') {
+    const area = m.kind === 'area'
+    const width = m.strokeWidth ?? stroke?.width ?? 3
+    return (
+      <aside className={styles.props} aria-label={kindName}>
+        <p className={styles.propKind}>{kindName}</p>
+        <label className={styles.field}>
+          <span>Name</span>
+          <AutoTextarea
+            singleLine
+            className={styles.input}
+            value={m.label ?? ''}
+            disabled={locked}
+            placeholder={area ? 'e.g. The Mirewood' : 'e.g. King’s Road'}
+            aria-label="Name"
+            onChange={(label) => set({ label }, 'Rename', `atlas-label:${m.id}`)}
+          />
+        </label>
+        <label className={styles.check}>
+          <input
+            type="checkbox"
+            checked={!m.hideLabel}
+            disabled={locked}
+            onChange={(e) => set({ hideLabel: !e.target.checked }, 'Show name')}
+          />
+          {area ? 'Show its name in the middle' : 'Show its name along the line'}
+        </label>
+        {area && (
+          <div className={styles.field}>
+            <span>Fill</span>
+            {colorPicker(m.fill ?? stroke?.fill, (fill) => set({ fill }, 'Fill colour'), FILLS)}
+          </div>
+        )}
+        <div className={styles.field}>
+          <span>{area ? 'Edge' : 'Colour'}</span>
+          {colorPicker(m.color ?? stroke?.color, (color) => set({ color }, 'Colour'))}
+        </div>
+        <label className={styles.field}>
+          <span>{area ? 'Edge thickness' : 'Thickness'}</span>
+          <span className={styles.inline}>
+            <input
+              type="range"
+              min={area ? 0 : 1}
+              max={40}
+              step={0.5}
+              value={width}
+              disabled={locked}
+              aria-label="Thickness"
+              onChange={(e) =>
+                set({ strokeWidth: Number(e.target.value) }, 'Thickness', `atlas-width:${m.id}`)
+              }
+            />
+            <span className={styles.value}>{width}</span>
+          </span>
+        </label>
+        <div className={styles.field}>
+          <span>Line style</span>
+          <div className={styles.styleRow} role="radiogroup" aria-label="Line style">
+            {LINE_STYLES.map((st) => (
+              <button
+                key={st.key}
+                type="button"
+                role="radio"
+                aria-checked={(m.lineStyle ?? 'solid') === st.key}
+                disabled={locked}
+                title={st.label}
+                aria-label={st.label}
+                onClick={() => set({ lineStyle: st.key }, 'Line style')}
+              >
+                <svg width="36" height="12" viewBox="0 0 36 12" aria-hidden="true">
+                  <line
+                    x1="3"
+                    y1="6"
+                    x2="33"
+                    y2="6"
+                    stroke="currentColor"
+                    strokeWidth={st.key === 'double' ? 5 : 2.5}
+                    strokeDasharray={dashFor(st.key, 1.5)}
+                    strokeLinecap="round"
+                  />
+                  {st.key === 'double' && (
+                    <line
+                      x1="3"
+                      y1="6"
+                      x2="33"
+                      y2="6"
+                      stroke="var(--color-surface)"
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                    />
+                  )}
+                </svg>
+              </button>
+            ))}
+          </div>
+        </div>
+        <label className={styles.check}>
+          <input
+            type="checkbox"
+            checked={!!m.smooth}
+            disabled={locked}
+            onChange={(e) =>
+              set(
+                { smooth: e.target.checked },
+                e.target.checked ? 'Smooth curves' : 'Straight lines',
+              )
+            }
+          />
+          Smooth curves
+        </label>
+        {!area && (m.ends?.[0] || m.ends?.[1]) && (
+          <p className={styles.hint}>
+            Joined to{' '}
+            {m.ends
+              .filter((e): e is ID => !!e)
+              .map((e) => doc.mapItems[e])
+              .filter((o) => o && !o.deletedAt)
+              .map((o) => o!.label || assetOf(o!.asset)?.label || 'an object')
+              .join(' and ') || 'an object'}{' '}
+            — it follows when they move.
+          </p>
+        )}
+        <p className={styles.hint}>
+          Drag a point to move it, drag a small dot between points to add one, and double-click a
+          point to remove it.
+        </p>
+        {locked ? <p className={styles.hint}>This is on a locked layer.</p> : actions}
+      </aside>
+    )
+  }
   return (
     <aside className={styles.props} aria-label={kindName}>
       <p className={styles.propKind}>{kindName}</p>

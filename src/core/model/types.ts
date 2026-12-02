@@ -364,6 +364,8 @@ export interface MapItem extends Meta {
   points?: Array<[number, number]>
   /** Lines and areas: smooth curves through the points rather than straight segments. */
   smooth?: boolean
+  /** Lines: the objects their first and last points are attached to (they follow them). */
+  ends?: [ID | null, ID | null]
   label?: string
   color?: string
   /** Lines: thickness; areas: outline thickness. */
