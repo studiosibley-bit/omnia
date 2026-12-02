@@ -2,6 +2,7 @@ import { ReactFlowProvider } from '@xyflow/react'
 import { Copy, Ellipsis, GitFork, LayoutDashboard, Map as MapIcon, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { duplicateMap, trashMap, updateMap } from '../../core/maps'
+import { mapTrail } from '../../core/atlas'
 import { useActions, useWorkspace } from '../../state/react'
 import { AutoTextarea } from '../../ui/AutoTextarea'
 import { Button } from '../../ui/Button'
@@ -32,12 +33,26 @@ export default function MapPage() {
     )
   }
 
+  // A drawn map inside another (a town on a region map): the way back up.
+  const trail = map.style === 'atlas' ? mapTrail(doc, map.id) : []
   const Icon =
     map.style === 'branches' ? GitFork : map.style === 'atlas' ? MapIcon : LayoutDashboard
   return (
     <div className={styles.page}>
       <header className={styles.header}>
         <Icon size={16} className={styles.icon} aria-hidden="true" />
+        {trail.length > 0 && (
+          <nav className={styles.trail} aria-label="Inside">
+            {trail.map((m) => (
+              <span key={m.id}>
+                <Link to={`${base}/map/${m.id}`} title={`Back to ${m.title || 'Untitled map'}`}>
+                  {m.title || 'Untitled map'}
+                </Link>
+                <span aria-hidden="true">›</span>
+              </span>
+            ))}
+          </nav>
+        )}
         <AutoTextarea
           singleLine
           className={styles.title}

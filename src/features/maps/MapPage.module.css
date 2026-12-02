@@ -153,3 +153,36 @@
   color: var(--color-text);
   font: inherit;
 }
+
+/* The way back up from a map inside another (D65). */
+.trail {
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-width: 0;
+  max-width: 40%;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.trail > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin-right: var(--space-1);
+}
+
+.trail a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.trail a:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}

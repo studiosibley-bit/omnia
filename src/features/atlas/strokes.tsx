@@ -291,6 +291,7 @@ export const StrokeShape = memo(function StrokeShape({
   locked,
   patternPrefix,
   part,
+  labelOffset,
 }: {
   m: MapItem
   ink: string
@@ -300,6 +301,8 @@ export const StrokeShape = memo(function StrokeShape({
   locked: boolean
   patternPrefix: string
   part: 'shape' | 'label'
+  /** Lines: how far along (0–100) the name is centred; 50 unless that's taken. */
+  labelOffset?: number
 }) {
   const pts = m.points ?? []
   if (pts.length < 2) return null
@@ -340,7 +343,11 @@ export const StrokeShape = memo(function StrokeShape({
               pointerEvents="none"
               style={{ fontFamily: 'var(--font-sans)' }}
             >
-              <textPath href={`#${labelId}`} startOffset="50%" textAnchor="middle">
+              <textPath
+                href={`#${labelId}`}
+                startOffset={`${reversed ? 100 - (labelOffset ?? 50) : (labelOffset ?? 50)}%`}
+                textAnchor="middle"
+              >
                 {m.label}
               </textPath>
             </text>

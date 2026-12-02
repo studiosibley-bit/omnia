@@ -408,3 +408,46 @@ describe('zones layer (D64)', () => {
     })
   })
 })
+
+describe('maps inside maps (D65)', () => {
+  it('makes a map for an object, finds the way back, and lists it as the place’s own map', async () => {
+    const { closerLook, createMapFor, linkedMapOf, mapTrail, ownMapsOf, parentsOf } =
+      await import('./atlas')
+    const s = setup()
+    const { entity } = s.apply(
+      createEntity(
+        s.doc(),
+        { typeId: typeByKey(s.doc(), 'location').id, title: 'Isendore' },
+        s.ctx,
+      ),
+    )
+    const { items } = s.apply(
+      addItems(s.doc(), s.map.id, [s.icon(0, { asset: 'castle', entityId: entity.id })], s.ctx),
+    )
+    // The region map is a town plan here, so the castle's map is a floor plan.
+    const look = closerLook(s.map.atlas!.look, items[0])
+    expect(look).toBe('floorplan')
+    const { map: inner } = s.apply(
+      createMapFor(s.doc(), items[0]!.id, { title: 'Isendore', look }, s.ctx),
+    )
+    expect(linkedMapOf(s.doc(), s.doc().mapItems[items[0]!.id]!)!.id).toBe(inner.id)
+    expect(parentsOf(s.doc(), inner.id).map((p) => p.map.id)).toEqual([s.map.id])
+    expect(mapTrail(s.doc(), inner.id).map((m) => m.id)).toEqual([s.map.id])
+    expect(ownMapsOf(s.doc(), entity.id).map((m) => m.id)).toEqual([inner.id])
+    // A loop (the inner map opening the outer one) doesn't trap the trail.
+    const { items: back } = s.apply(
+      addItems(s.doc(), inner.id, [s.icon(0, { linkMapId: s.map.id })], s.ctx),
+    )
+    expect(back).toHaveLength(1)
+    expect(mapTrail(s.doc(), inner.id).map((m) => m.id)).toEqual([s.map.id])
+    expect(mapTrail(s.doc(), s.map.id).map((m) => m.id)).toEqual([inner.id])
+  })
+
+  it('steps one level closer: world → region → town → floor plan', async () => {
+    const { closerLook } = await import('./atlas')
+    expect(closerLook('world')).toBe('region')
+    expect(closerLook('region')).toBe('town')
+    expect(closerLook('town')).toBe('floorplan')
+    expect(closerLook('illustrated', { kind: 'icon', asset: 'tree' })).toBe('illustrated')
+  })
+})

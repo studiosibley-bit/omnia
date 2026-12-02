@@ -19,6 +19,7 @@ import type { SpaceDoc } from '../../core/doc'
 import { connectionsOf, fieldRefs, type Connection } from '../../core/graph'
 import { fieldSuggestions } from '../../core/fieldSuggestions'
 import { mapsWithEntity } from '../../core/maps'
+import { ownMapsOf } from '../../core/atlas'
 import { mentionedIds, readText } from '../../core/mentions'
 import { scenesWithEntity } from '../../core/plans'
 import { isOutline } from '../../core/outline'
@@ -825,18 +826,30 @@ export function ScenesCard({ doc, entity }: Pick<EntryProps, 'doc' | 'entity'>) 
 
 /** The maps this entry has been placed on. */
 function OnMaps({ doc, entity }: Pick<EntryProps, 'doc' | 'entity'>) {
-  const maps = mapsWithEntity(doc, entity.id)
-  if (maps.length === 0) return null
+  // Its own drawn map (a town's map, opened from the town on the region map), then maps it's on.
+  const own = ownMapsOf(doc, entity.id)
+  const ownIds = new Set(own.map((m) => m.id))
+  const maps = mapsWithEntity(doc, entity.id).filter((m) => !ownIds.has(m.id))
+  if (maps.length === 0 && own.length === 0) return null
+  const link = (m: (typeof maps)[number], i: number) => (
+    <span key={m.id}>
+      {i > 0 && ', '}
+      <Link to={`/space/${doc.space.id}/map/${m.id}`}>{m.title || 'Untitled map'}</Link>
+    </span>
+  )
   return (
-    <p className={styles.about}>
-      On {maps.length === 1 ? 'a map' : 'maps'}:{' '}
-      {maps.map((m, i) => (
-        <span key={m.id}>
-          {i > 0 && ', '}
-          <Link to={`/space/${doc.space.id}/map/${m.id}`}>{m.title || 'Untitled map'}</Link>
-        </span>
-      ))}
-    </p>
+    <>
+      {own.length > 0 && (
+        <p className={styles.about}>
+          {own.length === 1 ? 'Its own map' : 'Its own maps'}: {own.map(link)}
+        </p>
+      )}
+      {maps.length > 0 && (
+        <p className={styles.about}>
+          On {maps.length === 1 ? 'a map' : 'maps'}: {maps.map(link)}
+        </p>
+      )}
+    </>
   )
 }
 

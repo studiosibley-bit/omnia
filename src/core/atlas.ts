@@ -540,3 +540,89 @@ export function ungroupItems(doc: SpaceDoc, ids: readonly ID[], ctx: OpContext):
   const grouped = ids.filter((id) => doc.mapItems[id]?.groupId)
   return updateItems(doc, new Map(grouped.map((id) => [id, { groupId: null }])), ctx)
 }
+
+/* ---------- Maps inside maps (D65) ---------- */
+
+const liveAtlas = (doc: SpaceDoc, id: ID | null | undefined) => {
+  const m = id ? doc.maps[id] : undefined
+  return m && isLive(m) && m.atlas ? m : undefined
+}
+
+/** The map an object opens into, if it still exists. */
+export function linkedMapOf(doc: SpaceDoc, m: Pick<MapItem, 'linkMapId'>): MindMap | undefined {
+  return liveAtlas(doc, m.linkMapId)
+}
+
+/** Objects on other drawn maps that open into this one (a town on the region map). */
+export function parentsOf(doc: SpaceDoc, mapId: ID): Array<{ map: MindMap; item: MapItem }> {
+  return Object.values(doc.mapItems)
+    .filter((m) => m.linkMapId === mapId && isLive(m) && m.mapId !== mapId)
+    .flatMap((item) => {
+      const map = liveAtlas(doc, item.mapId)
+      return map ? [{ map, item }] : []
+    })
+}
+
+/** The way back up: outermost map first, ending just above this one. Stops at loops. */
+export function mapTrail(doc: SpaceDoc, mapId: ID, max = 6): MindMap[] {
+  const trail: MindMap[] = []
+  const seen = new Set([mapId])
+  let at = mapId
+  for (let i = 0; i < max; i++) {
+    const up = parentsOf(doc, at)[0]?.map
+    if (!up || seen.has(up.id)) break
+    trail.unshift(up)
+    seen.add(up.id)
+    at = up.id
+  }
+  return trail
+}
+
+/** One step closer in: a world map's places are regions, a region's are towns, a town's buildings have floor plans. */
+export function closerLook(look: AtlasLook, item?: Pick<MapItem, 'kind' | 'asset'>): AtlasLook {
+  if (look === 'world') return 'region'
+  if (look === 'region') return 'town'
+  if (look === 'town') return 'floorplan'
+  if (look === 'floorplan') return 'floorplan'
+  return item?.kind === 'icon' &&
+    item.asset &&
+    /house|inn|tower|castle|temple|shop|hall/.test(item.asset)
+    ? 'floorplan'
+    : look
+}
+
+/** A new drawn map for an object (named after it), which the object then opens into. */
+export function createMapFor(
+  doc: SpaceDoc,
+  itemId: ID,
+  input: { title: string; look: AtlasLook },
+  ctx: OpContext,
+): { map: MindMap; patches: Patch[] } {
+  const item = must(doc.mapItems[itemId], 'Map object')
+  const parent = must(doc.maps[item.mapId], 'Map')
+  const made = createAtlas(
+    doc,
+    { title: input.title, look: input.look, storyId: parent.storyId ?? null },
+    ctx,
+  )
+  return {
+    map: made.map,
+    patches: [
+      ...made.patches,
+      ...updateItems(doc, new Map([[itemId, { linkMapId: made.map.id }]]), ctx),
+    ],
+  }
+}
+
+/** Drawn maps of an entry itself: opened from an object that stands for it. */
+export function ownMapsOf(doc: SpaceDoc, entityId: ID): MindMap[] {
+  const ids = new Set(
+    Object.values(doc.mapItems)
+      .filter((m) => m.entityId === entityId && isLive(m) && liveAtlas(doc, m.mapId))
+      .map((m) => m.linkMapId),
+  )
+  return [...ids].flatMap((id) => {
+    const m = liveAtlas(doc, id)
+    return m ? [m] : []
+  })
+}

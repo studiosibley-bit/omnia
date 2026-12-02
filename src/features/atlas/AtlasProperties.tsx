@@ -21,7 +21,7 @@ import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { AutoTextarea } from '../../ui/AutoTextarea'
 import { assetOf } from './assets'
-import { EntryHeader, ItemDetails, LinkedEntry } from './ItemDetails'
+import { EntryHeader, ItemDetails, LinkedEntry, OpensMap } from './ItemDetails'
 import { dashFor, LINE_STYLES, presetOf } from './strokes'
 import styles from './Atlas.module.css'
 
@@ -329,6 +329,7 @@ export function AtlasProperties({
           {area ? 'Show its name in the middle' : 'Show its name along the line'}
         </label>
         <LinkedEntry doc={doc} m={m} locked={locked} set={set} />
+        {area && <OpensMap doc={doc} m={m} locked={locked} set={set} />}
         {area && (
           <div className={styles.field}>
             <span>Fill</span>
@@ -492,6 +493,7 @@ export function AtlasProperties({
         </label>
       )}
       {m.kind === 'icon' && <LinkedEntry doc={doc} m={m} locked={locked} set={set} />}
+      {m.kind !== 'text' && <OpensMap doc={doc} m={m} locked={locked} set={set} />}
       <div className={styles.field}>
         <span>{entry ? 'Ring colour' : 'Colour'}</span>
         {colorPicker(m.color, (color) => set({ color }, 'Colour'))}

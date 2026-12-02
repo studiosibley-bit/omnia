@@ -3,9 +3,10 @@
  * details — category, description, notes, pictures, related entries and any
  * fields of your own.
  */
-import { ExternalLink, ImagePlus, Link2, Plus, X } from 'lucide-react'
+import { ExternalLink, ImagePlus, Link2, Map as MapIcon, Plus, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { closerLook, createMapFor, itemName, linkedMapOf } from '../../core/atlas'
 import type { SpaceDoc } from '../../core/doc'
 import type { ID, MapItem } from '../../core/model/types'
 import { useActions } from '../../state/react'
@@ -382,5 +383,102 @@ export function ItemDetails({
         </div>
       </div>
     </details>
+  )
+}
+
+/**
+ * A map this object opens into (D65): a town on the region map opens the
+ * town's own map. Make a new one named after it, or choose one you have.
+ */
+export function OpensMap({
+  doc,
+  m,
+  locked,
+  set,
+}: {
+  doc: SpaceDoc
+  m: MapItem
+  locked: boolean
+  set: Set_
+}) {
+  const { perform } = useActions()
+  const navigate = useNavigate()
+  const target = linkedMapOf(doc, m)
+  const here = doc.maps[m.mapId]
+  const others = Object.values(doc.maps)
+    .filter((x) => !x.deletedAt && x.atlas && x.id !== m.mapId)
+    .sort((a, b) => a.title.localeCompare(b.title))
+  const open = (id: ID) => navigate(`/space/${doc.space.id}/map/${id}`)
+  return (
+    <div className={styles.field}>
+      <span>Opens a map</span>
+      {target ? (
+        <span className={styles.chips}>
+          <span className={styles.chip}>
+            <button
+              type="button"
+              className={styles.chipMain}
+              title={`Open ${target.title || 'Untitled map'}`}
+              onClick={() => open(target.id)}
+            >
+              <span className={styles.entryAvatar}>
+                <MapIcon size={12} aria-hidden="true" />
+              </span>
+              <span className={styles.entryTitle}>{target.title || 'Untitled map'}</span>
+            </button>
+            {!locked && (
+              <button
+                type="button"
+                className={styles.chipRemove}
+                aria-label="Stop opening this map"
+                title="Stop opening this map (the map itself stays)"
+                onClick={() => set({ linkMapId: null }, 'Unlink map')}
+              >
+                <X size={12} />
+              </button>
+            )}
+          </span>
+        </span>
+      ) : (
+        <>
+          <Button
+            size="sm"
+            variant="ghost"
+            className={styles.linkButton}
+            disabled={locked}
+            onClick={() => {
+              const name = itemName(doc, m) || 'Untitled place'
+              const r = perform(`Make a map of ${name}`, (ctx, d) =>
+                createMapFor(
+                  d!,
+                  m.id,
+                  { title: name, look: closerLook(here?.atlas?.look ?? 'illustrated', m) },
+                  ctx,
+                ),
+              )
+              if (r) open(r.map.id)
+            }}
+          >
+            <Plus size={14} aria-hidden="true" /> Make a map of it
+          </Button>
+          {others.length > 0 && (
+            <select
+              className={styles.input}
+              value=""
+              disabled={locked}
+              aria-label="Open one of your maps"
+              onChange={(e) => e.target.value && set({ linkMapId: e.target.value }, 'Link map')}
+            >
+              <option value="">Or open one of your maps…</option>
+              {others.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.title || 'Untitled map'}
+                </option>
+              ))}
+            </select>
+          )}
+        </>
+      )}
+    </div>
   )
 }

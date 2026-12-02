@@ -12,6 +12,7 @@
  *   Undo and redo are the app's own. Everything saves as you go.
  */
 import {
+  Map as MapIcon,
   Hand,
   Maximize,
   Minus,
@@ -45,6 +46,7 @@ import {
   itemBounds,
   itemName,
   itemsOf,
+  linkedMapOf,
   layerNameForType,
   pathD,
   groupItems,
@@ -66,6 +68,7 @@ import { StoredImage } from '../../ui/ImageSlot'
 import { Segmented } from '../../ui/Segmented'
 import { EntryShape } from './EntryShape'
 import { Layers } from './Layers'
+import { planLabels } from './labels'
 import { useActions, useWorkspace } from '../../state/react'
 import { ASSETS, AssetGlyph, AssetIcon, assetOf, CATEGORIES, type Asset } from './assets'
 import { LOOKS } from './looks'
@@ -76,6 +79,7 @@ import {
   dashFor,
   LINE_PRESETS,
   PresetIcon,
+  presetOf,
   StrokeShape,
   type StrokePreset,
 } from './strokes'
@@ -189,6 +193,7 @@ export function AtlasEditor({ map }: { map: MindMap }) {
   const [libTab, setLibTab] = useState<'objects' | 'entries' | 'layers'>('objects')
   const navigate = useNavigate()
   const openEntry = (id: ID) => navigate(`/space/${doc.space.id}/entry/${id}`)
+  const openMap = (id: ID) => navigate(`/space/${doc.space.id}/map/${id}`)
 
   const all = useMemo(() => itemsOf(doc, map.id), [doc, map.id])
   const layers = atlas.layers
@@ -483,6 +488,12 @@ export function AtlasEditor({ map }: { map: MindMap }) {
     if (e.button !== 0 && e.button !== 1) return
     wrap.current?.focus({ preventScroll: true })
     const target = e.target as Element
+    // The little map badge: go into the map this object opens.
+    const into = target.closest('[data-open-map]')?.getAttribute('data-open-map')
+    if (into && e.button === 0 && tool !== 'draw') {
+      e.preventDefault()
+      return openMap(into)
+    }
     const handle = target.closest('[data-handle]')?.getAttribute('data-handle')
     const id = target.closest('[data-item]')?.getAttribute('data-item') ?? null
     const p = toWorld(e.clientX, e.clientY)
@@ -795,6 +806,21 @@ export function AtlasEditor({ map }: { map: MindMap }) {
     [all],
   )
   const prepared = useMemo(() => new Map(items.map((m) => [m.id, prepare(m)])), [items, prepare])
+  /** Where each name goes, so names don't pile onto each other (D65). */
+  const spots = useMemo(
+    () =>
+      labelsOn
+        ? planLabels(
+            items,
+            (m) =>
+              m.kind === 'entry'
+                ? m.label || itemName(doc, { ...m, kind: 'icon' })
+                : (prepared.get(m.id)?.label ?? ''),
+            (m) => m.strokeWidth ?? presetOf(m.asset)?.width ?? 3,
+          )
+        : new Map(),
+    [items, prepared, labelsOn, doc],
+  )
   const following = useMemo(
     () =>
       gesture?.kind === 'move' && (preview.dx || preview.dy)
@@ -811,17 +837,8 @@ export function AtlasEditor({ map }: { map: MindMap }) {
     if (gesture?.kind === 'vertex' && gesture.id === m.id && preview.points)
       return { ...m, ...withBox(preview.points) }
     if (!sel.has(m.id)) return m
+    // (A moving selection isn't shifted here: it's drawn in one group that slides — see `moving`.)
     let out = m
-    if (preview.dx !== undefined || preview.dy !== undefined) {
-      const dx = preview.dx ?? 0
-      const dy = preview.dy ?? 0
-      out = {
-        ...out,
-        x: out.x + dx,
-        y: out.y + dy,
-        ...(out.points ? { points: out.points.map(([x, y]) => [x + dx, y + dy]) } : {}),
-      }
-    }
     if (gesture?.kind === 'resize' && gesture.id === m.id && preview.scale)
       out = { ...out, w: out.w * preview.scale, h: out.h * preview.scale }
     if (gesture?.kind === 'rotate' && gesture.id === m.id && preview.rotation !== undefined)
@@ -854,7 +871,7 @@ export function AtlasEditor({ map }: { map: MindMap }) {
   }
   const single = sel.size === 1 ? byId.get([...sel][0]!) : undefined
   /** Outlines for whole groups in the selection. */
-  const groups = (() => {
+  const groupBoxes = () => {
     const ids = new Set([...sel].map((id) => byId.get(id)?.groupId).filter(Boolean) as ID[])
     return [...ids].flatMap((gid) => {
       const members = [...sel].map((id) => shown(byId.get(id)!)).filter((m) => m.groupId === gid)
@@ -862,11 +879,12 @@ export function AtlasEditor({ map }: { map: MindMap }) {
       const boxes = members.map((m) => {
         if (m.points) return itemBounds(m)
         const { labelBelow, halfW } = nameBox(m)
+        const above = !!spots.get(m.id)?.above
         return {
           x1: m.x - halfW,
-          y1: m.y - m.h / 2,
+          y1: m.y - m.h / 2 - (above ? labelBelow : 0),
           x2: m.x + halfW,
-          y2: m.y + m.h / 2 + labelBelow,
+          y2: m.y + m.h / 2 + (above ? 0 : labelBelow),
         }
       })
       const b = {
@@ -877,7 +895,221 @@ export function AtlasEditor({ map }: { map: MindMap }) {
       }
       return [{ id: gid, ...b }]
     })
-  })()
+  }
+
+  /** Objects being dragged: drawn together in one group that slides, so they needn't redraw. */
+  const moving = useMemo(
+    () => (gesture?.kind === 'move' && gesture.moved ? new Set(gesture.ids) : null),
+    [gesture],
+  )
+
+  const renderItem = (raw: MapItem, part: 'shape' | 'label') => {
+    const m = shown(raw)
+    if (m.kind === 'path' || m.kind === 'area')
+      return (
+        <StrokeShape
+          key={`${part}-${m.id}`}
+          m={m === raw ? prepared.get(m.id)! : prepare(m)}
+          ink={look.ink}
+          halo={look.halo}
+          ground={look.ground}
+          labels={labelsOn}
+          locked={!editable(raw)}
+          patternPrefix={`pat-${map.id}`}
+          part={part}
+          labelOffset={spots.get(m.id)?.offset}
+        />
+      )
+    if (m.kind === 'entry') {
+      const e = m.entityId ? doc.entities[m.entityId] : undefined
+      return (
+        <EntryShape
+          key={`${part}-${m.id}`}
+          m={m}
+          entity={e}
+          type={e ? doc.entityTypes[e.typeId] : undefined}
+          ink={look.ink}
+          halo={look.halo}
+          labels={labelsOn}
+          locked={!editable(raw)}
+          part={part}
+          labelAbove={!!spots.get(m.id)?.above}
+        />
+      )
+    }
+    return (
+      <ItemShape
+        key={`${part}-${m.id}`}
+        m={m === raw ? prepared.get(m.id)! : prepare(m)}
+        ink={look.ink}
+        halo={look.halo}
+        labels={labelsOn}
+        locked={!editable(raw)}
+        part={part}
+        labelAbove={!!spots.get(m.id)?.above}
+      />
+    )
+  }
+
+  /** The selection's outlines and handles — kept while a selection is dragged (it slides as one). */
+  const outlines = useMemo(
+    () => (
+      <>
+        {/* Selection outlines, and handles for a single object. */}
+        {[...sel].map((id) => {
+          const raw = byId.get(id)
+          if (!raw || hiddenLayers.has(raw.layerId)) return null
+          const m = shown(raw)
+          const pad = 6 / cam.k
+          const handle = 9 / cam.k
+          if (m.points && m.points.length > 1) {
+            const closed = m.kind === 'area'
+            const n = m.points.length
+            const showHandles = single?.id === id && editable(raw)
+            return (
+              <g key={`sel-${id}`} className={styles.selection}>
+                <path
+                  d={pathD(m.points, !!m.smooth, closed)}
+                  strokeWidth={1.5 / cam.k}
+                  strokeDasharray={showHandles ? undefined : `${5 / cam.k} ${4 / cam.k}`}
+                />
+                {showHandles &&
+                  Array.from({ length: closed ? n : n - 1 }, (_, i) => {
+                    const [x, y] = midOf(m.points!, i, !!m.smooth, closed)
+                    return (
+                      <circle
+                        key={`i${i}`}
+                        data-handle="insert"
+                        data-index={i}
+                        className={styles.insertHandle}
+                        cx={x}
+                        cy={y}
+                        r={4 / cam.k}
+                        strokeWidth={1.2 / cam.k}
+                      >
+                        <title>Drag to add a point</title>
+                      </circle>
+                    )
+                  })}
+                {showHandles &&
+                  m.points.map(([x, y], i) => (
+                    <circle
+                      key={`v${i}`}
+                      data-handle="vertex"
+                      data-index={i}
+                      className={styles.vertexHandle}
+                      cx={x}
+                      cy={y}
+                      r={5.5 / cam.k}
+                      strokeWidth={1.5 / cam.k}
+                    >
+                      <title>Drag to move this point · double-click to remove it</title>
+                    </circle>
+                  ))}
+              </g>
+            )
+          }
+          // The outline takes in the name under an icon, so it never cuts through it.
+          const { labelBelow: nameH, halfW } = nameBox(m)
+          const above = !!spots.get(m.id)?.above
+          const labelBelow = above ? 0 : nameH
+          const labelAboveH = above ? nameH : 0
+          return (
+            <g
+              key={`sel-${id}`}
+              transform={`translate(${m.x} ${m.y}) rotate(${m.rotation})`}
+              className={styles.selection}
+            >
+              <rect
+                x={-halfW - pad}
+                y={-m.h / 2 - pad - labelAboveH}
+                width={halfW * 2 + pad * 2}
+                height={m.h + pad * 2 + nameH}
+                strokeWidth={1.5 / cam.k}
+                strokeDasharray={`${5 / cam.k} ${4 / cam.k}`}
+              />
+              {single?.id === id && editable(raw) && (
+                <>
+                  {m.kind !== 'entry' && (
+                    <>
+                      <line
+                        x1={0}
+                        y1={-m.h / 2 - pad - labelAboveH}
+                        x2={0}
+                        y2={-m.h / 2 - pad - labelAboveH - 22 / cam.k}
+                        strokeWidth={1.5 / cam.k}
+                      />
+                      <circle
+                        data-handle="rotate"
+                        className={styles.rotateHandle}
+                        cx={0}
+                        cy={-m.h / 2 - pad - labelAboveH - 22 / cam.k}
+                        r={handle / 1.6}
+                        strokeWidth={1.5 / cam.k}
+                      >
+                        <title>Drag to turn (Shift: steps of 15°)</title>
+                      </circle>
+                    </>
+                  )}
+                  {[
+                    [-1, -1],
+                    [1, -1],
+                    [1, 1],
+                    [-1, 1],
+                  ].map(([sx, sy]) => (
+                    <rect
+                      key={`${sx}${sy}`}
+                      data-handle="resize"
+                      className={styles.resizeHandle}
+                      x={sx! * (halfW + pad) - handle / 2}
+                      y={
+                        (sy! > 0 ? m.h / 2 + pad + labelBelow : -(m.h / 2 + pad + labelAboveH)) -
+                        handle / 2
+                      }
+                      width={handle}
+                      height={handle}
+                      strokeWidth={1.5 / cam.k}
+                    >
+                      <title>Drag to resize</title>
+                    </rect>
+                  ))}
+                </>
+              )}
+            </g>
+          )
+        })}
+        {/* A selected group gets one outline around all of it. */}
+        {groupBoxes().map((g) => (
+          <rect
+            key={`grp-${g.id}`}
+            className={styles.groupOutline}
+            x={g.x1 - 12 / cam.k}
+            y={g.y1 - 12 / cam.k}
+            width={g.x2 - g.x1 + 24 / cam.k}
+            height={g.y2 - g.y1 + 24 / cam.k}
+            rx={6 / cam.k}
+            strokeWidth={1 / cam.k}
+            strokeDasharray={`${2 / cam.k} ${3 / cam.k}`}
+          />
+        ))}
+      </>
+    ),
+    // `moving` freezes these while dragging; everything they draw from is listed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      sel,
+      byId,
+      hiddenLayers,
+      lockedLayers,
+      cam.k,
+      spots,
+      labelsOn,
+      doc,
+      moving ? null : preview,
+      moving ? null : gesture,
+      moving ? null : following,
+    ],
+  )
 
   return (
     <div className={styles.editor}>
@@ -1039,9 +1271,11 @@ export function AtlasEditor({ map }: { map: MindMap }) {
             const h = under?.closest('[data-handle="vertex"]')
             const m = single
             if (!h) {
-              // Double-click an object that stands for an entry to open it.
+              // Double-click goes into the map an object opens, or else opens its entry.
               const hitId = under?.closest('[data-item]')?.getAttribute('data-item')
               const hit = hitId ? byId.get(hitId) : undefined
+              const inner = hit ? linkedMapOf(doc, hit) : undefined
+              if (inner) return openMap(inner.id)
               const e2 = hit?.entityId ? doc.entities[hit.entityId] : undefined
               if (e2 && !e2.deletedAt) openEntry(e2.id)
               return
@@ -1112,169 +1346,52 @@ export function AtlasEditor({ map }: { map: MindMap }) {
             {/* Shapes first, then every name and label above them all: nothing covers words. */}
             {(['shape', 'label'] as const).map((part) => (
               <g key={part}>
-                {items.map((raw) => {
-                  const m = shown(raw)
-                  if (m.kind === 'path' || m.kind === 'area')
+                {/* Between shapes and names: badges on things that open a map of their own. */}
+                {part === 'label' &&
+                  items.map((raw) => {
+                    const inner = raw.linkMapId ? linkedMapOf(doc, raw) : undefined
+                    if (!inner || raw.kind === 'path' || raw.kind === 'text') return null
+                    const m0 = shown(raw)
+                    const m = moving?.has(raw.id)
+                      ? { ...m0, x: m0.x + (preview.dx ?? 0), y: m0.y + (preview.dy ?? 0) }
+                      : m0
+                    const r = 9 / cam.k
+                    const [bx, by] =
+                      m.kind === 'area'
+                        ? [m.x, m.y - Math.max(16, Math.min(m.w, m.h) * 0.12) - r * 1.6]
+                        : [m.x + (m.w / 2) * 0.8, m.y - (m.h / 2) * 0.8]
                     return (
-                      <StrokeShape
-                        key={`${part}-${m.id}`}
-                        m={m === raw ? prepared.get(m.id)! : prepare(m)}
-                        ink={look.ink}
-                        halo={look.halo}
-                        ground={look.ground}
-                        labels={labelsOn}
-                        locked={!editable(raw)}
-                        patternPrefix={`pat-${map.id}`}
-                        part={part}
-                      />
+                      <g
+                        key={`badge-${m.id}`}
+                        data-open-map={inner.id}
+                        className={styles.mapBadge}
+                        transform={`translate(${bx} ${by})`}
+                      >
+                        <title>{`Open ${inner.title || 'Untitled map'}`}</title>
+                        <circle r={r} strokeWidth={1.5 / cam.k} />
+                        <MapIcon
+                          x={-r * 0.6}
+                          y={-r * 0.6}
+                          width={r * 1.2}
+                          height={r * 1.2}
+                          color="#ffffff"
+                          strokeWidth={2.2}
+                        />
+                      </g>
                     )
-                  if (m.kind === 'entry') {
-                    const e = m.entityId ? doc.entities[m.entityId] : undefined
-                    return (
-                      <EntryShape
-                        key={`${part}-${m.id}`}
-                        m={m}
-                        entity={e}
-                        type={e ? doc.entityTypes[e.typeId] : undefined}
-                        ink={look.ink}
-                        halo={look.halo}
-                        labels={labelsOn}
-                        locked={!editable(raw)}
-                        part={part}
-                      />
-                    )
-                  }
-                  return (
-                    <ItemShape
-                      key={`${part}-${m.id}`}
-                      m={m === raw ? prepared.get(m.id)! : prepare(m)}
-                      ink={look.ink}
-                      halo={look.halo}
-                      labels={labelsOn}
-                      locked={!editable(raw)}
-                      part={part}
-                    />
-                  )
-                })}
+                  })}
+                {items.filter((m) => !moving?.has(m.id)).map((raw) => renderItem(raw, part))}
+                {moving && (
+                  <g transform={`translate(${preview.dx ?? 0} ${preview.dy ?? 0})`}>
+                    {items.filter((m) => moving.has(m.id)).map((raw) => renderItem(raw, part))}
+                  </g>
+                )}
               </g>
             ))}
-            {/* Selection outlines, and handles for a single object. */}
-            {[...sel].map((id) => {
-              const raw = byId.get(id)
-              if (!raw || hiddenLayers.has(raw.layerId)) return null
-              const m = shown(raw)
-              const pad = 6 / cam.k
-              const handle = 9 / cam.k
-              if (m.points && m.points.length > 1) {
-                const closed = m.kind === 'area'
-                const n = m.points.length
-                const showHandles = single?.id === id && editable(raw)
-                return (
-                  <g key={`sel-${id}`} className={styles.selection}>
-                    <path
-                      d={pathD(m.points, !!m.smooth, closed)}
-                      strokeWidth={1.5 / cam.k}
-                      strokeDasharray={showHandles ? undefined : `${5 / cam.k} ${4 / cam.k}`}
-                    />
-                    {showHandles &&
-                      Array.from({ length: closed ? n : n - 1 }, (_, i) => {
-                        const [x, y] = midOf(m.points!, i, !!m.smooth, closed)
-                        return (
-                          <circle
-                            key={`i${i}`}
-                            data-handle="insert"
-                            data-index={i}
-                            className={styles.insertHandle}
-                            cx={x}
-                            cy={y}
-                            r={4 / cam.k}
-                            strokeWidth={1.2 / cam.k}
-                          >
-                            <title>Drag to add a point</title>
-                          </circle>
-                        )
-                      })}
-                    {showHandles &&
-                      m.points.map(([x, y], i) => (
-                        <circle
-                          key={`v${i}`}
-                          data-handle="vertex"
-                          data-index={i}
-                          className={styles.vertexHandle}
-                          cx={x}
-                          cy={y}
-                          r={5.5 / cam.k}
-                          strokeWidth={1.5 / cam.k}
-                        >
-                          <title>Drag to move this point · double-click to remove it</title>
-                        </circle>
-                      ))}
-                  </g>
-                )
-              }
-              // The outline takes in the name under an icon, so it never cuts through it.
-              const { labelBelow, halfW } = nameBox(m)
-              return (
-                <g
-                  key={`sel-${id}`}
-                  transform={`translate(${m.x} ${m.y}) rotate(${m.rotation})`}
-                  className={styles.selection}
-                >
-                  <rect
-                    x={-halfW - pad}
-                    y={-m.h / 2 - pad}
-                    width={halfW * 2 + pad * 2}
-                    height={m.h + pad * 2 + labelBelow}
-                    strokeWidth={1.5 / cam.k}
-                    strokeDasharray={`${5 / cam.k} ${4 / cam.k}`}
-                  />
-                  {single?.id === id && editable(raw) && (
-                    <>
-                      {m.kind !== 'entry' && (
-                        <>
-                          <line
-                            x1={0}
-                            y1={-m.h / 2 - pad}
-                            x2={0}
-                            y2={-m.h / 2 - pad - 22 / cam.k}
-                            strokeWidth={1.5 / cam.k}
-                          />
-                          <circle
-                            data-handle="rotate"
-                            className={styles.rotateHandle}
-                            cx={0}
-                            cy={-m.h / 2 - pad - 22 / cam.k}
-                            r={handle / 1.6}
-                            strokeWidth={1.5 / cam.k}
-                          >
-                            <title>Drag to turn (Shift: steps of 15°)</title>
-                          </circle>
-                        </>
-                      )}
-                      {[
-                        [-1, -1],
-                        [1, -1],
-                        [1, 1],
-                        [-1, 1],
-                      ].map(([sx, sy]) => (
-                        <rect
-                          key={`${sx}${sy}`}
-                          data-handle="resize"
-                          className={styles.resizeHandle}
-                          x={sx! * (halfW + pad) - handle / 2}
-                          y={(sy! > 0 ? m.h / 2 + pad + labelBelow : -(m.h / 2 + pad)) - handle / 2}
-                          width={handle}
-                          height={handle}
-                          strokeWidth={1.5 / cam.k}
-                        >
-                          <title>Drag to resize</title>
-                        </rect>
-                      ))}
-                    </>
-                  )}
-                </g>
-              )
-            })}
+            {/* Selection outlines slide with a moving selection, like the objects. */}
+            <g transform={moving ? `translate(${preview.dx ?? 0} ${preview.dy ?? 0})` : undefined}>
+              {outlines}
+            </g>
             {tool === 'draw' && (draft || hover) && (
               <g pointerEvents="none">
                 {draft && (
@@ -1317,20 +1434,6 @@ export function AtlasEditor({ map }: { map: MindMap }) {
                 )}
               </g>
             )}
-            {/* A selected group gets one outline around all of it. */}
-            {groups.map((g) => (
-              <rect
-                key={`grp-${g.id}`}
-                className={styles.groupOutline}
-                x={g.x1 - 12 / cam.k}
-                y={g.y1 - 12 / cam.k}
-                width={g.x2 - g.x1 + 24 / cam.k}
-                height={g.y2 - g.y1 + 24 / cam.k}
-                rx={6 / cam.k}
-                strokeWidth={1 / cam.k}
-                strokeDasharray={`${2 / cam.k} ${3 / cam.k}`}
-              />
-            ))}
             {preview.box && (
               <rect
                 className={styles.marquee}
@@ -1469,6 +1572,7 @@ const ItemShape = memo(function ItemShape({
   labels,
   locked,
   part,
+  labelAbove,
 }: {
   m: MapItem
   ink: string
@@ -1476,6 +1580,8 @@ const ItemShape = memo(function ItemShape({
   labels: boolean
   locked: boolean
   part: 'shape' | 'label'
+  /** The name sits above (when below is taken by another name). */
+  labelAbove?: boolean
 }) {
   const color = m.color ?? ink
   const showLabel = labels && !m.hideLabel && !!m.label
@@ -1512,7 +1618,7 @@ const ItemShape = memo(function ItemShape({
       <g data-item={m.id} data-locked={locked || undefined}>
         <text
           x={m.x}
-          y={m.y + m.h / 2 + labelSize * 0.95}
+          y={labelAbove ? m.y - m.h / 2 - labelSize * 0.35 : m.y + m.h / 2 + labelSize * 0.95}
           textAnchor="middle"
           fontSize={labelSize}
           fontWeight={600}

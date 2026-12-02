@@ -1005,3 +1005,30 @@ with its own colour, thickness, style and layer.
   clicks inside go to whatever is beneath. Older maps get the layer, with their districts moved
   onto it, by database upgrade v11 (`upgradeAtlasZones`). A map without one, such as an older
   import, gets it the first time a zone is drawn (`ensureZonesLayer`).
+
+## D65 — Drawn maps, part 5: maps inside maps, names that make room, speed (2026-12-02)
+
+- **Maps inside maps.** Any icon, entry marker or area can open a map of its own
+  (`MapItem.linkMapId`): in its panel, **Opens a map → Make a map of it** (a new drawn map named
+  after it), or **open one of your maps**.
+  - A new map is one step closer in: world → region → town → floor plan, and a building drawn
+    on an illustrated map gets a floor plan (`closerLook`, `createMapFor`). It also keeps the
+    parent map's story.
+  - On the map, a small blue badge marks things that open a map; click it to go in.
+    Double-clicking goes into the map first, or else opens the entry.
+  - Inside, the header shows the trail back (Region › Town › …) (`mapTrail`, `parentsOf`; a
+    loop doesn't trap it).
+  - A place's page lists **Its own map** (opened from an object that stands for that place,
+    `ownMapsOf`) above the maps it's on.
+- **Names make room for each other** (`planLabels`), in order of importance: text labels, area
+  names, entries, icons, then lines. An icon's or entry's name moves above it when the spot below
+  is taken. A road's or river's name slides along its line (35%, 65%, 25%…) to a clear stretch.
+  Selection and group outlines follow wherever the name went.
+- **Speed, checked with 520 objects on one map** (in a background tab):
+  - panning took about 6 ms per step and zooming about 16 ms (within one 60 fps frame);
+  - adding an object took about 24 ms.
+
+  Dragging all 520 at once was about 50 ms per move. Now the dragged objects (and their
+  outlines and badges) are drawn in one group that slides, so nothing inside it redraws until
+  you let go. That brought a move down to about 9 ms, with a single save of about 70 ms on
+  release. Unchanged objects never redraw (memoised shapes, stable props).

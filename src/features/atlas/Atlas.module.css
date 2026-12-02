@@ -864,3 +864,17 @@
 .layer:focus-within .layerTools {
   display: inline-flex;
 }
+
+/* A badge on things that open a map of their own (D65): click it to go in. */
+.mapBadge {
+  cursor: pointer;
+}
+
+.mapBadge circle {
+  fill: #2f6fe4;
+  stroke: #ffffff;
+}
+
+.mapBadge:hover circle {
+  fill: #1f55c0;
+}

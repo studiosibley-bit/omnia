@@ -28,6 +28,7 @@ export const EntryShape = memo(function EntryShape({
   labels,
   locked,
   part,
+  labelAbove,
 }: {
   m: MapItem
   entity: Entity | undefined
@@ -37,6 +38,8 @@ export const EntryShape = memo(function EntryShape({
   labels: boolean
   locked: boolean
   part: 'shape' | 'label'
+  /** The name sits above (when below is taken by another name). */
+  labelAbove?: boolean
 }) {
   const gone = !entity || !!entity.deletedAt
   const url = useImageUrl(gone ? null : entity.imageIds[0])
@@ -51,7 +54,7 @@ export const EntryShape = memo(function EntryShape({
       <g data-item={m.id} data-locked={locked || undefined}>
         <text
           x={m.x}
-          y={m.y + r + labelSize * 1.05}
+          y={labelAbove ? m.y - r - labelSize * 0.45 : m.y + r + labelSize * 1.05}
           textAnchor="middle"
           fontSize={labelSize}
           fontWeight={600}
