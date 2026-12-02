@@ -42,7 +42,9 @@ import {
   followEnds,
   freeSpot,
   itemBounds,
+  itemName,
   itemsOf,
+  layerNameForType,
   pathD,
   removeItems,
   simplify,
@@ -52,7 +54,13 @@ import {
   withBox,
   withGroups,
 } from '../../core/atlas'
+import { entityTypesInOrder, liveEntities } from '../../core/doc'
 import type { ID, MapItem, MindMap } from '../../core/model/types'
+import { useNavigate } from 'react-router'
+import { EntityIcon } from '../../ui/icons'
+import { StoredImage } from '../../ui/ImageSlot'
+import { Segmented } from '../../ui/Segmented'
+import { EntryShape } from './EntryShape'
 import { useActions, useWorkspace } from '../../state/react'
 import { ASSETS, AssetGlyph, AssetIcon, assetOf, CATEGORIES, type Asset } from './assets'
 import { LOOKS } from './looks'
@@ -173,6 +181,9 @@ export function AtlasEditor({ map }: { map: MindMap }) {
   /** A press-and-drag stroke in progress (a ref, so fast moves never drop points). */
   const sketch = useRef<{ sx: number; sy: number; added: number; draft: Draft } | null>(null)
   const [query, setQuery] = useState('')
+  const [libTab, setLibTab] = useState<'objects' | 'entries'>('objects')
+  const navigate = useNavigate()
+  const openEntry = (id: ID) => navigate(`/space/${doc.space.id}/entry/${id}`)
 
   const all = useMemo(() => itemsOf(doc, map.id), [doc, map.id])
   const layers = atlas.layers
@@ -270,6 +281,17 @@ export function AtlasEditor({ map }: { map: MindMap }) {
   const layerFor = (category: string) =>
     layers.find((l) => l.name === LAYER_FOR[category])?.id ?? layers[0]!.id
 
+  /** The part of the map in view (less a margin), where new things are put. */
+  const inView = () => {
+    const m = 24
+    return {
+      x1: (m - cam.x) / cam.k,
+      y1: (m + 56 - cam.y) / cam.k,
+      x2: (size.w - m - cam.x) / cam.k,
+      y2: (size.h - m - 40 - cam.y) / cam.k,
+    }
+  }
+
   const layerNamed = (name: string) => layers.find((l) => l.name === name)?.id ?? layers[0]!.id
 
   function startDrawing(p: StrokePreset) {
@@ -347,6 +369,7 @@ export function AtlasEditor({ map }: { map: MindMap }) {
         (size.h / 2 - cam.y) / cam.k,
         asset.size,
         asset.size,
+        inView(),
       )
     const r = perform(`Add ${asset.label.toLowerCase()}`, (ctx, d) =>
       addItems(
@@ -375,7 +398,8 @@ export function AtlasEditor({ map }: { map: MindMap }) {
 
   function addText(at?: [number, number]) {
     const [x, y] =
-      at ?? freeSpot(items, (size.w / 2 - cam.x) / cam.k, (size.h / 2 - cam.y) / cam.k, 160, 28)
+      at ??
+      freeSpot(items, (size.w / 2 - cam.x) / cam.k, (size.h / 2 - cam.y) / cam.k, 160, 28, inView())
     const r = perform('Add label', (ctx, d) =>
       addItems(
         d!,
@@ -397,6 +421,46 @@ export function AtlasEditor({ map }: { map: MindMap }) {
       ),
     )
     if (r) setSelected(new Set([r.items[0]!.id]))
+  }
+
+  /** Put an entry on the map by reference: it shows its own name and portrait. */
+  function addEntry(entityId: ID, at?: [number, number]) {
+    const e = doc.entities[entityId]
+    if (!e) return
+    const box = size
+    const size2 = 44
+    const [x, y] =
+      at ??
+      freeSpot(
+        items,
+        (box.w / 2 - cam.x) / cam.k,
+        (box.h / 2 - cam.y) / cam.k,
+        size2,
+        size2,
+        inView(),
+      )
+    const r = perform(`Place ${e.title || 'entry'}`, (ctx, d) =>
+      addItems(
+        d!,
+        map.id,
+        [
+          {
+            kind: 'entry',
+            entityId,
+            layerId: layerNamed(layerNameForType(doc.entityTypes[e.typeId])),
+            x,
+            y,
+            w: size2,
+            h: size2,
+            rotation: 0,
+            label: '',
+          },
+        ],
+        ctx,
+      ),
+    )
+    if (r) setSelected(new Set([r.items[0]!.id]))
+    wrap.current?.focus({ preventScroll: true })
   }
 
   /* ---------- Pointer gestures ---------- */
@@ -694,10 +758,21 @@ export function AtlasEditor({ map }: { map: MindMap }) {
 
   const labelsOn = atlas.labels !== false
   // Joined lines, drawn to the edge of what they join (kept steady so they don't redraw needlessly).
-  const trimmed = useMemo(
-    () => new Map(items.filter((m) => m.ends).map((m) => [m.id, trimEnds(m, byId)])),
-    [items, byId],
+  // Also: objects linked to an entry and not named themselves show the entry's name.
+  const prepare = useCallback(
+    (m: MapItem): MapItem => {
+      let out = m.ends ? trimEnds(m, byId) : m
+      if (m.entityId && !m.label && m.kind !== 'entry') out = { ...out, label: itemName(doc, m) }
+      return out
+    },
+    [byId, doc],
   )
+  /** Entries already on this map (the library marks them). */
+  const placed = useMemo(
+    () => new Set(all.filter((m) => m.kind === 'entry' && m.entityId).map((m) => m.entityId!)),
+    [all],
+  )
+  const prepared = useMemo(() => new Map(items.map((m) => [m.id, prepare(m)])), [items, prepare])
   const following = useMemo(
     () =>
       gesture?.kind === 'move' && (preview.dx || preview.dy)
@@ -740,87 +815,102 @@ export function AtlasEditor({ map }: { map: MindMap }) {
   return (
     <div className={styles.editor}>
       <aside className={styles.library} aria-label="Library">
+        <Segmented
+          label="Library"
+          options={[
+            { value: 'objects', label: 'Objects' },
+            { value: 'entries', label: 'Entries' },
+          ]}
+          value={libTab}
+          onChange={setLibTab}
+        />
         <label className={styles.search}>
           <Search size={14} aria-hidden="true" />
           <input
             type="search"
             value={query}
-            placeholder="Find an icon…"
-            aria-label="Find an icon"
+            placeholder={libTab === 'entries' ? 'Find an entry…' : 'Find an icon…'}
+            aria-label={libTab === 'entries' ? 'Find an entry' : 'Find an icon'}
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        <button type="button" className={styles.textTool} onClick={() => addText()}>
-          <Type size={16} aria-hidden="true" /> Text label
-        </button>
-        <div className={styles.assetScroll}>
-          {[
-            { key: 'lines', label: 'Draw lines', list: LINE_PRESETS },
-            { key: 'areas', label: 'Draw areas', list: AREA_PRESETS },
-          ].map((group) => {
-            const q = query.trim().toLowerCase()
-            const list = q
-              ? group.list.filter((p) => p.label.toLowerCase().includes(q))
-              : group.list
-            if (!list.length) return null
-            return (
-              <section key={group.key} aria-label={group.label}>
-                <h3 className={styles.catHead}>{group.label}</h3>
-                <ul className={styles.assets}>
-                  {list.map((p) => (
-                    <li key={p.key}>
-                      <button
-                        type="button"
-                        className={styles.asset}
-                        data-draw
-                        aria-pressed={tool === 'draw' && preset.key === p.key}
-                        title={`Draw a ${p.label.toLowerCase()} — click points on the map, or press and drag`}
-                        onClick={() => startDrawing(p)}
-                      >
-                        <PresetIcon preset={p} />
-                        <span>{p.label}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )
-          })}
-          {CATEGORIES.map((c) => {
-            const list = filtered.filter((a) => a.category === c.key)
-            if (!list.length) return null
-            return (
-              <section key={c.key} aria-label={c.label}>
-                <h3 className={styles.catHead}>{c.label}</h3>
-                <ul className={styles.assets}>
-                  {list.map((a) => (
-                    <li key={a.key}>
-                      <button
-                        type="button"
-                        className={styles.asset}
-                        draggable
-                        title={`${a.label} — drag onto the map, or click to add`}
-                        aria-label={`Add ${a.label}`}
-                        onDragStart={(e) => {
-                          e.dataTransfer.setData('text/x-atlas-asset', a.key)
-                          e.dataTransfer.effectAllowed = 'copy'
-                        }}
-                        onClick={() => addAsset(a)}
-                      >
-                        <AssetIcon asset={a} />
-                        <span>{a.label}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )
-          })}
-          {filtered.length === 0 &&
-            ![...LINE_PRESETS, ...AREA_PRESETS].some((p) =>
-              p.label.toLowerCase().includes(query.trim().toLowerCase()),
-            ) && <p className={styles.muted}>No icon called that.</p>}
-        </div>
+        {libTab === 'entries' ? (
+          <EntryLibrary doc={doc} query={query} placed={placed} onAdd={(id) => addEntry(id)} />
+        ) : (
+          <>
+            <button type="button" className={styles.textTool} onClick={() => addText()}>
+              <Type size={16} aria-hidden="true" /> Text label
+            </button>
+            <div className={styles.assetScroll}>
+              {[
+                { key: 'lines', label: 'Draw lines', list: LINE_PRESETS },
+                { key: 'areas', label: 'Draw areas', list: AREA_PRESETS },
+              ].map((group) => {
+                const q = query.trim().toLowerCase()
+                const list = q
+                  ? group.list.filter((p) => p.label.toLowerCase().includes(q))
+                  : group.list
+                if (!list.length) return null
+                return (
+                  <section key={group.key} aria-label={group.label}>
+                    <h3 className={styles.catHead}>{group.label}</h3>
+                    <ul className={styles.assets}>
+                      {list.map((p) => (
+                        <li key={p.key}>
+                          <button
+                            type="button"
+                            className={styles.asset}
+                            data-draw
+                            aria-pressed={tool === 'draw' && preset.key === p.key}
+                            title={`Draw a ${p.label.toLowerCase()} — click points on the map, or press and drag`}
+                            onClick={() => startDrawing(p)}
+                          >
+                            <PresetIcon preset={p} />
+                            <span>{p.label}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )
+              })}
+              {CATEGORIES.map((c) => {
+                const list = filtered.filter((a) => a.category === c.key)
+                if (!list.length) return null
+                return (
+                  <section key={c.key} aria-label={c.label}>
+                    <h3 className={styles.catHead}>{c.label}</h3>
+                    <ul className={styles.assets}>
+                      {list.map((a) => (
+                        <li key={a.key}>
+                          <button
+                            type="button"
+                            className={styles.asset}
+                            draggable
+                            title={`${a.label} — drag onto the map, or click to add`}
+                            aria-label={`Add ${a.label}`}
+                            onDragStart={(e) => {
+                              e.dataTransfer.setData('text/x-atlas-asset', a.key)
+                              e.dataTransfer.effectAllowed = 'copy'
+                            }}
+                            onClick={() => addAsset(a)}
+                          >
+                            <AssetIcon asset={a} />
+                            <span>{a.label}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )
+              })}
+              {filtered.length === 0 &&
+                ![...LINE_PRESETS, ...AREA_PRESETS].some((p) =>
+                  p.label.toLowerCase().includes(query.trim().toLowerCase()),
+                ) && <p className={styles.muted}>No icon called that.</p>}
+            </div>
+          </>
+        )}
       </aside>
 
       <div
@@ -834,12 +924,20 @@ export function AtlasEditor({ map }: { map: MindMap }) {
         onKeyUp={(e) => e.key === ' ' && setSpace(false)}
         onBlur={() => setSpace(false)}
         onDragOver={(e) => {
-          if (e.dataTransfer.types.includes('text/x-atlas-asset')) {
+          if (
+            e.dataTransfer.types.includes('text/x-atlas-asset') ||
+            e.dataTransfer.types.includes('text/x-atlas-entity')
+          ) {
             e.preventDefault()
             e.dataTransfer.dropEffect = 'copy'
           }
         }}
         onDrop={(e) => {
+          const entityId = e.dataTransfer.getData('text/x-atlas-entity')
+          if (entityId) {
+            e.preventDefault()
+            return addEntry(entityId, toWorld(e.clientX, e.clientY))
+          }
           const key = e.dataTransfer.getData('text/x-atlas-asset')
           const asset = assetOf(key)
           if (!asset) return
@@ -859,10 +957,20 @@ export function AtlasEditor({ map }: { map: MindMap }) {
           onPointerLeave={() => setHover(null)}
           onDoubleClick={(e) => {
             if (tool === 'draw') return finishDraft()
-            // Double-click a point of a line or area to remove it.
-            const h = (e.target as Element).closest('[data-handle="vertex"]')
+            // The canvas holds the pointer while clicking, so look at what's really under it.
+            const under = document.elementFromPoint(e.clientX, e.clientY)
+            const h = under?.closest('[data-handle="vertex"]')
             const m = single
-            if (!h || !m?.points) return
+            if (!h) {
+              // Double-click an object that stands for an entry to open it.
+              const hitId = under?.closest('[data-item]')?.getAttribute('data-item')
+              const hit = hitId ? byId.get(hitId) : undefined
+              const e2 = hit?.entityId ? doc.entities[hit.entityId] : undefined
+              if (e2 && !e2.deletedAt) openEntry(e2.id)
+              return
+            }
+            // Double-click a point of a line or area to remove it.
+            if (!m?.points) return
             const index = Number(h.getAttribute('data-index'))
             if (m.points.length <= (m.kind === 'area' ? 3 : 2)) return
             const pts = m.points.filter((_, i) => i !== index)
@@ -933,7 +1041,7 @@ export function AtlasEditor({ map }: { map: MindMap }) {
                     return (
                       <StrokeShape
                         key={`${part}-${m.id}`}
-                        m={m === raw ? (trimmed.get(m.id) ?? m) : m.ends ? trimEnds(m, byId) : m}
+                        m={m === raw ? prepared.get(m.id)! : prepare(m)}
                         ink={look.ink}
                         halo={look.halo}
                         ground={look.ground}
@@ -943,10 +1051,26 @@ export function AtlasEditor({ map }: { map: MindMap }) {
                         part={part}
                       />
                     )
+                  if (m.kind === 'entry') {
+                    const e = m.entityId ? doc.entities[m.entityId] : undefined
+                    return (
+                      <EntryShape
+                        key={`${part}-${m.id}`}
+                        m={m}
+                        entity={e}
+                        type={e ? doc.entityTypes[e.typeId] : undefined}
+                        ink={look.ink}
+                        halo={look.halo}
+                        labels={labelsOn}
+                        locked={!editable(raw)}
+                        part={part}
+                      />
+                    )
+                  }
                   return (
                     <ItemShape
                       key={`${part}-${m.id}`}
-                      m={m}
+                      m={m === raw ? prepared.get(m.id)! : prepare(m)}
                       ink={look.ink}
                       halo={look.halo}
                       labels={labelsOn}
@@ -1013,9 +1137,13 @@ export function AtlasEditor({ map }: { map: MindMap }) {
               }
               // The outline takes in the name under an icon, so it never cuts through it.
               const labelBelow =
-                m.kind !== 'text' && labelsOn && !m.hideLabel && m.label
-                  ? Math.max(11, Math.min(22, m.h * 0.28)) * 1.3
-                  : 0
+                m.kind === 'entry'
+                  ? labelsOn && !m.hideLabel
+                    ? Math.max(11, Math.min(20, (Math.min(m.w, m.h) / 2) * 0.55)) * 1.45
+                    : 0
+                  : m.kind !== 'text' && labelsOn && !m.hideLabel && (m.label || m.entityId)
+                    ? Math.max(11, Math.min(22, m.h * 0.28)) * 1.3
+                    : 0
               return (
                 <g
                   key={`sel-${id}`}
@@ -1032,23 +1160,27 @@ export function AtlasEditor({ map }: { map: MindMap }) {
                   />
                   {single?.id === id && editable(raw) && (
                     <>
-                      <line
-                        x1={0}
-                        y1={-m.h / 2 - pad}
-                        x2={0}
-                        y2={-m.h / 2 - pad - 22 / cam.k}
-                        strokeWidth={1.5 / cam.k}
-                      />
-                      <circle
-                        data-handle="rotate"
-                        className={styles.rotateHandle}
-                        cx={0}
-                        cy={-m.h / 2 - pad - 22 / cam.k}
-                        r={handle / 1.6}
-                        strokeWidth={1.5 / cam.k}
-                      >
-                        <title>Drag to turn (Shift: steps of 15°)</title>
-                      </circle>
+                      {m.kind !== 'entry' && (
+                        <>
+                          <line
+                            x1={0}
+                            y1={-m.h / 2 - pad}
+                            x2={0}
+                            y2={-m.h / 2 - pad - 22 / cam.k}
+                            strokeWidth={1.5 / cam.k}
+                          />
+                          <circle
+                            data-handle="rotate"
+                            className={styles.rotateHandle}
+                            cx={0}
+                            cy={-m.h / 2 - pad - 22 / cam.k}
+                            r={handle / 1.6}
+                            strokeWidth={1.5 / cam.k}
+                          >
+                            <title>Drag to turn (Shift: steps of 15°)</title>
+                          </circle>
+                        </>
+                      )}
                       {[
                         [-1, -1],
                         [1, -1],
@@ -1325,3 +1457,80 @@ const ItemShape = memo(function ItemShape({
     </g>
   )
 })
+
+/**
+ * The library's Entries tab: everything in the space, by kind. Drag one onto
+ * the map, or click to place it; it stays linked to the entry.
+ */
+function EntryLibrary({
+  doc,
+  query,
+  placed,
+  onAdd,
+}: {
+  doc: import('../../core/doc').SpaceDoc
+  query: string
+  placed: ReadonlySet<ID>
+  onAdd: (id: ID) => void
+}) {
+  const q = query.trim().toLowerCase()
+  const entries = liveEntities(doc)
+  const groups = entityTypesInOrder(doc)
+    .map((type) => ({
+      type,
+      list: entries
+        .filter((e) => e.typeId === type.id && (!q || e.title.toLowerCase().includes(q)))
+        .sort((a, b) => a.title.localeCompare(b.title)),
+    }))
+    .filter((g) => g.list.length > 0)
+  return (
+    <div className={styles.assetScroll}>
+      <p className={styles.hint}>
+        Drag an entry onto the map, or click to place it. It keeps its own name and picture, and
+        double-clicking it opens its page.
+      </p>
+      {groups.map(({ type, list }) => (
+        <section key={type.id} aria-label={type.pluralName}>
+          <h3 className={styles.catHead}>{type.pluralName}</h3>
+          <ul className={styles.entryList}>
+            {list.map((e) => (
+              <li key={e.id}>
+                <button
+                  type="button"
+                  className={styles.entryRow}
+                  draggable
+                  title={`${e.title || 'Untitled'} — drag onto the map, or click to place`}
+                  aria-label={`Place ${e.title || 'Untitled'}`}
+                  onDragStart={(ev) => {
+                    ev.dataTransfer.setData('text/x-atlas-entity', e.id)
+                    ev.dataTransfer.effectAllowed = 'copy'
+                  }}
+                  onClick={() => onAdd(e.id)}
+                >
+                  <span className={styles.entryAvatar} data-color={type.color}>
+                    <StoredImage
+                      id={e.imageIds[0]}
+                      alt=""
+                      fallback={<EntityIcon name={type.icon} size={13} aria-hidden="true" />}
+                    />
+                  </span>
+                  <span className={styles.entryTitle}>{e.title || 'Untitled'}</span>
+                  {placed.has(e.id) && (
+                    <span className={styles.onMap} title="Already on this map">
+                      On map
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {groups.length === 0 && (
+        <p className={styles.muted}>
+          {q ? 'No entry called that.' : 'No entries in this space yet.'}
+        </p>
+      )}
+    </div>
+  )
+}

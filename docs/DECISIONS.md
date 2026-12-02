@@ -946,3 +946,31 @@ with its own colour, thickness, style and layer.
   icons carry a thin knockout edge in the map's halo colour, so lines read as passing behind
   them.
 - Areas have faint textures that scale with the map (trees, dots, hatching, reeds).
+
+## D63 — Drawn maps, part 3: entries and details (2026-12-02)
+
+- **Entries on the map, by reference**: the library has an **Objects / Entries** switch. Entries
+  are listed by kind, with their picture or icon, and marked "On map" once placed. Drag one onto
+  the map or click it. It becomes a round marker (`kind: 'entry'`, `entityId`) with the entry's
+  portrait (or its kind's icon), ringed in its kind's colour, and its name below. Name and
+  picture are read live, so a renamed character is renamed on every map. A deleted entry shows
+  faded and dashed, labelled "Deleted entry". It goes on the fitting layer: characters and groups
+  on Characters, places on Places, events on Events, anything else on Notes
+  (`layerNameForType`).
+- **Any icon can stand for an entry** ("this castle is Isendore"): Stands for → Link to an
+  entry. With no name of its own, it shows the entry's name (`itemName`).
+- **Open it**: double-click a marker or linked object on the map, or use Open … in the panel.
+  Double-clicks look at what's under the pointer, since the canvas holds the pointer while
+  clicking.
+- **Details** on every object (folded away until something is filled in):
+  - category, suggested from others on the map;
+  - description and notes;
+  - pictures;
+  - related entries, shown as chips that open them;
+  - your own fields, as name and value pairs.
+
+  All of it is carried through copies, exports and imports.
+- **Entry pages** list drawn maps under "On maps" when the entry is placed there, linked, related,
+  or @-mentioned in an object's details (`mapsWithEntity`).
+- New objects are placed in a clear spot **inside the part of the map in view** (`freeSpot` with
+  `within`).

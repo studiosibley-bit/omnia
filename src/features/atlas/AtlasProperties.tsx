@@ -19,6 +19,7 @@ import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { AutoTextarea } from '../../ui/AutoTextarea'
 import { assetOf } from './assets'
+import { EntryHeader, ItemDetails, LinkedEntry } from './ItemDetails'
 import { dashFor, LINE_STYLES, presetOf } from './strokes'
 import styles from './Atlas.module.css'
 
@@ -263,6 +264,7 @@ export function AtlasProperties({
           />
           {area ? 'Show its name in the middle' : 'Show its name along the line'}
         </label>
+        <LinkedEntry doc={doc} m={m} locked={locked} set={set} />
         {area && (
           <div className={styles.field}>
             <span>Fill</span>
@@ -362,31 +364,47 @@ export function AtlasProperties({
           Drag a point to move it, drag a small dot between points to add one, and double-click a
           point to remove it.
         </p>
+        <ItemDetails doc={doc} m={m} locked={locked} set={set} />
         {locked ? <p className={styles.hint}>This is on a locked layer.</p> : actions}
       </aside>
     )
   }
+  const entry = m.kind === 'entry'
+  const linkedTitle =
+    m.entityId && doc.entities[m.entityId] && !doc.entities[m.entityId]!.deletedAt
+      ? doc.entities[m.entityId]!.title
+      : ''
   return (
-    <aside className={styles.props} aria-label={kindName}>
-      <p className={styles.propKind}>{kindName}</p>
-      <label className={styles.field}>
-        <span>{m.kind === 'text' ? 'Text' : 'Name'}</span>
-        <AutoTextarea
-          singleLine
-          className={styles.input}
-          value={m.label ?? ''}
-          disabled={locked}
-          placeholder={m.kind === 'text' ? 'Label text' : `e.g. Maren’s ${kindName.toLowerCase()}`}
-          aria-label={m.kind === 'text' ? 'Label text' : 'Name'}
-          onChange={(label) =>
-            set(
-              m.kind === 'text' ? { label, w: textWidth(label, m.h) } : { label },
-              'Rename',
-              `atlas-label:${m.id}`,
-            )
-          }
-        />
-      </label>
+    <aside className={styles.props} aria-label={entry ? 'Entry' : kindName}>
+      {entry ? (
+        <EntryHeader doc={doc} m={m} />
+      ) : (
+        <>
+          <p className={styles.propKind}>{kindName}</p>
+          <label className={styles.field}>
+            <span>{m.kind === 'text' ? 'Text' : 'Name'}</span>
+            <AutoTextarea
+              singleLine
+              className={styles.input}
+              value={m.label ?? ''}
+              disabled={locked}
+              placeholder={
+                m.kind === 'text'
+                  ? 'Label text'
+                  : linkedTitle || `e.g. Maren’s ${kindName.toLowerCase()}`
+              }
+              aria-label={m.kind === 'text' ? 'Label text' : 'Name'}
+              onChange={(label) =>
+                set(
+                  m.kind === 'text' ? { label, w: textWidth(label, m.h) } : { label },
+                  'Rename',
+                  `atlas-label:${m.id}`,
+                )
+              }
+            />
+          </label>
+        </>
+      )}
       {m.kind !== 'text' && (
         <label className={styles.check}>
           <input
@@ -398,8 +416,9 @@ export function AtlasProperties({
           Show its name on the map
         </label>
       )}
+      {m.kind === 'icon' && <LinkedEntry doc={doc} m={m} locked={locked} set={set} />}
       <div className={styles.field}>
-        <span>Colour</span>
+        <span>{entry ? 'Ring colour' : 'Colour'}</span>
         {colorPicker(m.color, (color) => set({ color }, 'Colour'))}
       </div>
       <label className={styles.field}>
@@ -421,23 +440,26 @@ export function AtlasProperties({
           }}
         />
       </label>
-      <label className={styles.field}>
-        <span>Turn</span>
-        <span className={styles.inline}>
-          <input
-            type="range"
-            min={0}
-            max={359}
-            value={Math.round(m.rotation)}
-            disabled={locked}
-            aria-label="Turn"
-            onChange={(e) =>
-              set({ rotation: Number(e.target.value) }, 'Turn', `atlas-turn:${m.id}`)
-            }
-          />
-          <span className={styles.value}>{Math.round(m.rotation)}°</span>
-        </span>
-      </label>
+      {!entry && (
+        <label className={styles.field}>
+          <span>Turn</span>
+          <span className={styles.inline}>
+            <input
+              type="range"
+              min={0}
+              max={359}
+              value={Math.round(m.rotation)}
+              disabled={locked}
+              aria-label="Turn"
+              onChange={(e) =>
+                set({ rotation: Number(e.target.value) }, 'Turn', `atlas-turn:${m.id}`)
+              }
+            />
+            <span className={styles.value}>{Math.round(m.rotation)}°</span>
+          </span>
+        </label>
+      )}
+      {m.kind !== 'text' && <ItemDetails doc={doc} m={m} locked={locked} set={set} />}
       {locked ? <p className={styles.hint}>This is on a locked layer.</p> : actions}
     </aside>
   )

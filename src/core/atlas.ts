@@ -236,8 +236,16 @@ export function freeSpot(
   y: number,
   w: number,
   h: number,
+  /** Only places inside this box count (the part of the map in view). */
+  within?: { x1: number; y1: number; x2: number; y2: number },
 ): [number, number] {
   const boxes = items.map(itemBounds)
+  const inside = (cx: number, cy: number) =>
+    !within ||
+    (cx - w / 2 >= within.x1 &&
+      cx + w / 2 <= within.x2 &&
+      cy - h / 2 >= within.y1 &&
+      cy + h / 2 <= within.y2)
   const clear = (cx: number, cy: number) =>
     !boxes.some(
       (b) =>
@@ -254,7 +262,7 @@ export function freeSpot(
       const a = (i / n) * Math.PI * 2
       const cx = x + Math.cos(a) * step * ring
       const cy = y + Math.sin(a) * step * ring
-      if (clear(cx, cy)) return [Math.round(cx), Math.round(cy)]
+      if (clear(cx, cy) && inside(cx, cy)) return [Math.round(cx), Math.round(cy)]
     }
   }
   return [x, y]
@@ -367,4 +375,22 @@ export function followEnds(
 export function drawOrder(items: readonly MapItem[], layerIds: readonly ID[]): MapItem[] {
   const at = new Map(layerIds.map((id, i) => [id, i]))
   return [...items].sort((a, b) => (at.get(a.layerId) ?? 0) - (at.get(b.layerId) ?? 0) || a.z - b.z)
+}
+
+/* ---------- Entries on the map ---------- */
+
+/** The default layer an entry of this kind goes on (layers are renamable; the first is the fallback). */
+export function layerNameForType(type: { presetKey?: string; name: string } | undefined): string {
+  const k = `${type?.presetKey ?? ''} ${type?.name ?? ''}`.toLowerCase()
+  if (/character|person|people|group|faction|family|organi[sz]ation/.test(k)) return 'Characters'
+  if (/event|scene|battle/.test(k)) return 'Events'
+  if (/location|place|region|city|town|building|realm/.test(k)) return 'Places'
+  return 'Notes'
+}
+
+/** What an object is called on the map: its own name, or else the entry it's linked to. */
+export function itemName(doc: SpaceDoc, m: MapItem): string {
+  if (m.label) return m.label
+  const e = m.entityId ? doc.entities[m.entityId] : undefined
+  return e && isLive(e) ? e.title : ''
 }

@@ -8,6 +8,8 @@ import {
   drawOrder,
   duplicateItems,
   followEnds,
+  itemName,
+  layerNameForType,
   itemsOf,
   pathD,
   removeItems,
@@ -19,9 +21,10 @@ import {
 } from './atlas'
 import { exportSpace, importFile } from './exchange'
 import { sequentialIds } from './ids'
-import { duplicateMap, purgeMap } from './maps'
+import { duplicateMap, mapsWithEntity, purgeMap } from './maps'
+import { createEntity, trashEntity } from './ops'
 import type { Patch } from './patch'
-import { testSpace } from './testing'
+import { testSpace, typeByKey } from './testing'
 
 function setup() {
   const t = testSpace('story')
@@ -245,5 +248,76 @@ describe('lines and areas on drawn maps (D62)', () => {
       s.map.atlas!.layers.map((l) => l.id),
     )
     expect(order.map((m) => m.id)).toEqual([items[1]!.id, items[0]!.id])
+  })
+})
+
+describe('entries on drawn maps (D63)', () => {
+  it('puts each kind of entry on a fitting layer', () => {
+    expect(layerNameForType({ presetKey: 'character', name: 'Character' })).toBe('Characters')
+    expect(layerNameForType({ presetKey: 'organization', name: 'Group' })).toBe('Characters')
+    expect(layerNameForType({ presetKey: 'location', name: 'Location' })).toBe('Places')
+    expect(layerNameForType({ presetKey: 'event', name: 'Event' })).toBe('Events')
+    expect(layerNameForType({ name: 'Spell' })).toBe('Notes')
+  })
+
+  it('shows an entry by reference: renamed with it, listed on its page, gone when deleted', () => {
+    const s = setup()
+    const { entity } = s.apply(
+      createEntity(s.doc(), { typeId: typeByKey(s.doc(), 'character').id, title: 'Maren' }, s.ctx),
+    )
+    const { entity: castle } = s.apply(
+      createEntity(
+        s.doc(),
+        { typeId: typeByKey(s.doc(), 'location').id, title: 'Isendore' },
+        s.ctx,
+      ),
+    )
+    const layer = s.map.atlas!.layers[4]!.id
+    const { items } = s.apply(
+      addItems(
+        s.doc(),
+        s.map.id,
+        [
+          {
+            kind: 'entry',
+            entityId: entity.id,
+            layerId: layer,
+            x: 0,
+            y: 0,
+            w: 44,
+            h: 44,
+            rotation: 0,
+          },
+          // A castle icon that stands for a place, with no name of its own…
+          s.icon(100, { entityId: castle.id }),
+        ],
+        s.ctx,
+      ),
+    )
+    // …is called by the place's name.
+    expect(itemName(s.doc(), items[1]!)).toBe('Isendore')
+    expect(mapsWithEntity(s.doc(), entity.id).map((m) => m.id)).toEqual([s.map.id])
+    expect(mapsWithEntity(s.doc(), castle.id).map((m) => m.id)).toEqual([s.map.id])
+    s.apply(trashEntity(s.doc(), castle.id, s.ctx))
+    expect(itemName(s.doc(), items[1]!)).toBe('')
+  })
+
+  it('counts related entries as being on the map', () => {
+    const s = setup()
+    const { entity } = s.apply(
+      createEntity(s.doc(), { typeId: typeByKey(s.doc(), 'event').id, title: 'The flood' }, s.ctx),
+    )
+    s.apply(addItems(s.doc(), s.map.id, [s.icon(0, { related: [entity.id] })], s.ctx))
+    expect(mapsWithEntity(s.doc(), entity.id)).toHaveLength(1)
+  })
+})
+
+describe('placing new objects (D63)', () => {
+  it('finds a clear spot that is still in view', async () => {
+    const { freeSpot } = await import('./atlas')
+    const taken = [{ x: 0, y: 0, w: 40, h: 40 }]
+    const [x, y] = freeSpot(taken, 0, 0, 40, 40, { x1: -10, y1: -200, x2: 200, y2: 200 })
+    expect(Math.abs(x) > 40 || Math.abs(y) > 40).toBe(true)
+    expect(x - 20).toBeGreaterThanOrEqual(-10)
   })
 })

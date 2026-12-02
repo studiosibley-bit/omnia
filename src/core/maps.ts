@@ -85,7 +85,7 @@ export function cardLabel(doc: SpaceDoc, node: MapNode): string {
   return readText(node.text)
 }
 
-/** Maps an entry appears on — as a card of its own, or @-mentioned in a card. */
+/** Maps an entry appears on — as a card of its own, @-mentioned in a card, or on a drawn map. */
 export function mapsWithEntity(doc: SpaceDoc, entityId: ID): MindMap[] {
   const ids = new Set(
     Object.values(doc.mapNodes)
@@ -95,6 +95,15 @@ export function mapsWithEntity(doc: SpaceDoc, entityId: ID): MindMap[] {
       )
       .map((n) => n.mapId),
   )
+  // Drawn maps (D63): placed there, linked from an object, related, or mentioned in its details.
+  for (const m of Object.values(doc.mapItems ?? {}))
+    if (
+      isLive(m) &&
+      (m.entityId === entityId ||
+        m.related?.includes(entityId) ||
+        mentionedIds(`${m.description ?? ''} ${m.notes ?? ''}`).includes(entityId))
+    )
+      ids.add(m.mapId)
   return liveMaps(doc).filter((m) => ids.has(m.id))
 }
 
