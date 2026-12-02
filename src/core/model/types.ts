@@ -307,7 +307,7 @@ export interface Link extends Meta {
  *  - branches: ideas grow from a centre and lay themselves out (Tab / Enter)
  *  - whiteboard: cards go wherever you put them
  */
-export type MapStyle = 'branches' | 'whiteboard'
+export type MapStyle = 'branches' | 'whiteboard' | 'atlas'
 
 export interface MindMap extends Meta {
   spaceId: ID
@@ -315,6 +315,74 @@ export interface MindMap extends Meta {
   style: MapStyle
   /** Set on a story's own plot board (D54): the story it maps. */
   storyId?: ID | null
+  /** A drawn map (style 'atlas', D61): its look, description and layers. */
+  atlas?: AtlasSettings
+}
+
+/** How a drawn map looks (D61). */
+export type AtlasLook = 'illustrated' | 'minimal' | 'town' | 'region' | 'floorplan' | 'world'
+
+export interface AtlasSettings {
+  look: AtlasLook
+  description?: string
+  /** Layers, bottom first. Every item sits on one. */
+  layers: AtlasLayer[]
+  /** Labels on objects shown (true, the default) or hidden for a clean view. */
+  labels?: boolean
+}
+
+export interface AtlasLayer {
+  id: ID
+  name: string
+  hidden?: boolean
+  locked?: boolean
+}
+
+/**
+ * One thing on a drawn map (D61): an icon (a house, a mountain…), a drawn
+ * line (road, river, border) or area (lake, forest, island), a text label, or
+ * an entry from the space shown by reference. Positions are map units.
+ */
+export interface MapItem extends Meta {
+  spaceId: ID
+  mapId: ID
+  kind: 'icon' | 'path' | 'area' | 'text' | 'entry'
+  layerId: ID
+  /** Stacking order within the map (higher is on top). */
+  z: number
+  /** Centre, size and turn of icons, text and entries. */
+  x: number
+  y: number
+  w: number
+  h: number
+  rotation: number
+  /** Which asset (icons): 'house', 'mountain'… */
+  asset?: string
+  /** For 'entry': the entry shown (its own name and picture are used). */
+  entityId?: ID | null
+  /** Lines and areas: their points, in map units. */
+  points?: Array<[number, number]>
+  /** Lines and areas: smooth curves through the points rather than straight segments. */
+  smooth?: boolean
+  label?: string
+  color?: string
+  /** Lines: thickness; areas: outline thickness. */
+  strokeWidth?: number
+  lineStyle?: 'solid' | 'dashed' | 'dotted' | 'double'
+  /** Areas: fill colour. */
+  fill?: string
+  description?: string
+  notes?: string
+  category?: string
+  imageIds?: ID[]
+  /** Other entries this object relates to. */
+  related?: ID[]
+  fields?: Array<{ id: ID; label: string; value: string }>
+  /** Objects grouped together select and move as one. */
+  groupId?: ID | null
+  /** A more detailed map this one opens into (a town on a region map). */
+  linkMapId?: ID | null
+  hideLabel?: boolean
 }
 
 export interface MapNode extends Meta {
@@ -535,6 +603,7 @@ export interface RecordMap {
   mapNodes: MapNode
   mapEdges: MapEdge
   plans: StoryPlan
+  mapItems: MapItem
 }
 
 export type TableName = keyof RecordMap
@@ -549,4 +618,5 @@ export const TABLES: readonly TableName[] = [
   'mapNodes',
   'mapEdges',
   'plans',
+  'mapItems',
 ] as const

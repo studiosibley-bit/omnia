@@ -21,13 +21,14 @@ import type {
   ImageRecord,
   Link,
   MapEdge,
+  MapItem,
   MapNode,
   MindMap,
   OutlineNode,
   PlanNode,
-  StoryPlan,
   Project,
   Space,
+  StoryPlan,
 } from './model/types'
 
 export const FORMAT = 'story-studio/space'
@@ -48,6 +49,7 @@ interface SpaceFile {
   maps?: MindMap[]
   mapNodes?: MapNode[]
   mapEdges?: MapEdge[]
+  mapItems?: MapItem[]
   /** Added with the story planner. */
   plans?: StoryPlan[]
   images: Array<Omit<ImageRecord, 'data'>>
@@ -61,6 +63,7 @@ interface SpaceFile {
 export function referencedImageIds(doc: SpaceDoc): ID[] {
   const ids = new Set<ID>()
   if (doc.space.coverImageId) ids.add(doc.space.coverImageId)
+  for (const m of Object.values(doc.mapItems)) for (const id of m.imageIds ?? []) ids.add(id)
   for (const p of Object.values(doc.projects)) {
     if (p.coverImageId) ids.add(p.coverImageId)
     for (const m of p.moodboard ?? []) if (m.imageId) ids.add(m.imageId)
@@ -89,6 +92,7 @@ export function exportSpace(doc: SpaceDoc, images: ImageRecord[], now = Date.now
     maps: Object.values(doc.maps),
     mapNodes: Object.values(doc.mapNodes),
     mapEdges: Object.values(doc.mapEdges),
+    mapItems: Object.values(doc.mapItems),
     plans: Object.values(doc.plans),
     images: images.map(({ data: _data, ...meta }) => meta),
   }
@@ -162,6 +166,7 @@ const spaceFile = z.object({
       z.looseObject({ id: z.string(), mapId: z.string(), fromId: z.string(), toId: z.string() }),
     )
     .optional(),
+  mapItems: z.array(z.looseObject({ id: z.string(), mapId: z.string() })).optional(),
   plans: z
     .array(
       z.looseObject({
@@ -185,6 +190,7 @@ export interface ImportedSpace {
   mapNodes: MapNode[]
   mapEdges: MapEdge[]
   plans: StoryPlan[]
+  mapItems: MapItem[]
   images: ImageRecord[]
 }
 
@@ -253,6 +259,7 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
     ...(data.mapNodes ?? []),
     ...(data.mapEdges ?? []),
     ...(data.plans ?? []),
+    ...(data.mapItems ?? []),
     ...data.images,
   ]) {
     fresh(r.id)
@@ -363,6 +370,19 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
       mapId: ref(e.mapId),
       fromId: ref(e.fromId),
       toId: ref(e.toId),
+    })),
+    mapItems: (data.mapItems ?? []).map((m) => ({
+      ...m,
+      id: ref(m.id),
+      spaceId,
+      mapId: ref(m.mapId),
+      ...(m.entityId ? { entityId: ref(m.entityId) } : {}),
+      ...(m.linkMapId ? { linkMapId: ref(m.linkMapId) } : {}),
+      ...(m.groupId ? { groupId: ref(m.groupId) } : {}),
+      ...(m.related ? { related: m.related.map(ref) } : {}),
+      ...(m.imageIds ? { imageIds: m.imageIds.map(ref) } : {}),
+      ...(m.description ? { description: text(m.description) } : {}),
+      ...(m.notes ? { notes: text(m.notes) } : {}),
     })),
     plans: (data.plans ?? []).map((p) => ({
       ...p,

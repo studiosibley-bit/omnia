@@ -7,12 +7,13 @@ import type {
   ImageRecord,
   Link,
   MapEdge,
+  MapItem,
   MapNode,
   MindMap,
-  SnapshotRecord,
-  StoryPlan,
   Project,
+  SnapshotRecord,
   Space,
+  StoryPlan,
   TableName,
 } from '../core/model/types'
 import type { Change } from '../core/patch'
@@ -139,6 +140,11 @@ export const MIGRATIONS: readonly DbMigration[] = [
     version: 9,
     stores: { plans: 'id, spaceId, projectId' },
   },
+  {
+    // Drawn maps (D61): each icon, line, area and label on a map is its own record.
+    version: 10,
+    stores: { mapItems: 'id, spaceId, mapId' },
+  },
 ]
 
 async function runConsolidation(tx: Transaction) {
@@ -173,6 +179,7 @@ const DATA_TABLES: TableName[] = [
   'mapNodes',
   'mapEdges',
   'plans',
+  'mapItems',
 ]
 
 export function openDatabase(
@@ -200,7 +207,7 @@ export function createIndexedDbAdapter(db: Dexie = openDatabase()): StorageAdapt
       return db.transaction('r', DATA_TABLES, async () => {
         const space = await db.table<Space, string>('spaces').get(spaceId)
         if (!space) return null
-        const [projects, entityTypes, entities, links, maps, mapNodes, mapEdges, plans] =
+        const [projects, entityTypes, entities, links, maps, mapNodes, mapEdges, plans, mapItems] =
           await Promise.all([
             bySpace<Project>('projects', spaceId),
             bySpace<EntityType>('entityTypes', spaceId),
@@ -210,6 +217,7 @@ export function createIndexedDbAdapter(db: Dexie = openDatabase()): StorageAdapt
             bySpace<MapNode>('mapNodes', spaceId),
             bySpace<MapEdge>('mapEdges', spaceId),
             bySpace<StoryPlan>('plans', spaceId),
+            bySpace<MapItem>('mapItems', spaceId),
           ])
         return docFromRecords(space, {
           projects,
@@ -220,6 +228,7 @@ export function createIndexedDbAdapter(db: Dexie = openDatabase()): StorageAdapt
           mapNodes,
           mapEdges,
           plans,
+          mapItems,
         })
       })
     },

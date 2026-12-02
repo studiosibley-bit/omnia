@@ -1,5 +1,5 @@
 import { ReactFlowProvider } from '@xyflow/react'
-import { Copy, Ellipsis, GitFork, LayoutDashboard, Trash2 } from 'lucide-react'
+import { Copy, Ellipsis, GitFork, LayoutDashboard, Map as MapIcon, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { duplicateMap, trashMap, updateMap } from '../../core/maps'
 import { useActions, useWorkspace } from '../../state/react'
@@ -9,6 +9,7 @@ import { Menu } from '../../ui/Menu'
 import { toast } from '../../ui/toast'
 import { NotFound } from '../space/SpaceLayout'
 import { MapCanvas } from './MapCanvas'
+import { AtlasEditor } from '../atlas/AtlasEditor'
 import styles from './MapPage.module.css'
 
 /** One mind map, full screen. Loaded on demand (the canvas library is large). */
@@ -31,7 +32,8 @@ export default function MapPage() {
     )
   }
 
-  const Icon = map.style === 'branches' ? GitFork : LayoutDashboard
+  const Icon =
+    map.style === 'branches' ? GitFork : map.style === 'atlas' ? MapIcon : LayoutDashboard
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -54,7 +56,7 @@ export default function MapPage() {
           </Link>
         ) : (
           <span className={styles.kind}>
-            {map.style === 'branches' ? 'Branches' : 'Whiteboard'}
+            {map.style === 'branches' ? 'Branches' : map.style === 'atlas' ? 'Drawn map' : 'Whiteboard'}
           </span>
         )}
         <Menu
@@ -88,9 +90,13 @@ export default function MapPage() {
           ]}
         />
       </header>
-      <ReactFlowProvider key={map.id}>
-        <MapCanvas map={map} />
-      </ReactFlowProvider>
+      {map.style === 'atlas' && map.atlas ? (
+        <AtlasEditor key={map.id} map={map} />
+      ) : (
+        <ReactFlowProvider key={map.id}>
+          <MapCanvas map={map} />
+        </ReactFlowProvider>
+      )}
     </div>
   )
 }

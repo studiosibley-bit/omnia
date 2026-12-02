@@ -178,6 +178,9 @@ export function purgeMap(doc: SpaceDoc, id: ID): Patch[] {
   for (const e of Object.values(doc.mapEdges)) {
     if (e.mapId === id) patches.push({ table: 'mapEdges', id: e.id, before: e, after: null })
   }
+  for (const m of Object.values(doc.mapItems)) {
+    if (m.mapId === id) patches.push({ table: 'mapItems', id: m.id, before: m, after: null })
+  }
   patches.push({ table: 'maps', id, before, after: null })
   return patches
 }
@@ -224,6 +227,16 @@ export function duplicateMap(
       updatedAt: at,
     }
     patches.push({ table: 'mapEdges', id: copy.id, before: null, after: copy })
+  }
+  // A drawn map's objects (D61); objects grouped together stay grouped in the copy.
+  const groups = new Map<ID, ID>()
+  for (const m of Object.values(doc.mapItems)) {
+    if (m.mapId !== id || m.deletedAt !== undefined) continue
+    const groupId = m.groupId
+      ? (groups.get(m.groupId) ?? groups.set(m.groupId, ctx.newId()).get(m.groupId)!)
+      : null
+    const copy = { ...m, id: ctx.newId(), mapId: map.id, groupId, createdAt: at, updatedAt: at }
+    patches.push({ table: 'mapItems', id: copy.id, before: null, after: copy })
   }
   return { map, patches }
 }

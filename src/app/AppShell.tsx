@@ -23,6 +23,7 @@ import {
   Undo2,
   ShieldCheck,
   Settings,
+  Map as MapIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { NavLink, Outlet, useMatch, useNavigate } from 'react-router'
@@ -210,6 +211,8 @@ function MapsNav({ doc }: { doc: SpaceDoc }) {
           <NavLink to={`${base}/map/${m.id}`} className={styles.navItem}>
             {m.style === 'branches' ? (
               <GitFork size={17} strokeWidth={1.75} aria-hidden="true" />
+            ) : m.style === 'atlas' ? (
+              <MapIcon size={17} strokeWidth={1.75} aria-hidden="true" />
             ) : (
               <LayoutDashboard size={17} strokeWidth={1.75} aria-hidden="true" />
             )}

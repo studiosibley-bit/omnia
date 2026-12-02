@@ -4,6 +4,7 @@ import type {
   ID,
   Link,
   MapEdge,
+  MapItem,
   MapNode,
   MindMap,
   Project,
@@ -26,6 +27,7 @@ export interface SpaceDoc {
   maps: Readonly<Record<ID, MindMap>>
   mapNodes: Readonly<Record<ID, MapNode>>
   mapEdges: Readonly<Record<ID, MapEdge>>
+  mapItems: Readonly<Record<ID, MapItem>>
   plans: Readonly<Record<ID, StoryPlan>>
 }
 
@@ -39,6 +41,7 @@ export function emptyDoc(space: Space): SpaceDoc {
     maps: {},
     mapNodes: {},
     mapEdges: {},
+    mapItems: {},
     plans: {},
   }
 }
@@ -53,6 +56,7 @@ export function docFromRecords(
     maps?: MindMap[]
     mapNodes?: MapNode[]
     mapEdges?: MapEdge[]
+    mapItems?: MapItem[]
     plans?: StoryPlan[]
   },
 ): SpaceDoc {
@@ -67,6 +71,7 @@ export function docFromRecords(
     maps: byId(records.maps ?? []),
     mapNodes: byId(records.mapNodes ?? []),
     mapEdges: byId(records.mapEdges ?? []),
+    mapItems: byId(records.mapItems ?? []),
     plans: byId(records.plans ?? []),
   }
 }

@@ -2,7 +2,8 @@ import { Check } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createMap } from '../../core/maps'
-import type { MapStyle } from '../../core/model/types'
+import { ATLAS_LOOKS, createAtlas } from '../../core/atlas'
+import type { AtlasLook, MapStyle } from '../../core/model/types'
 import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
@@ -21,6 +22,12 @@ const STYLES: Array<{ style: MapStyle; label: string; description: string }> = [
     label: 'Whiteboard',
     description: 'An open board. Put cards anywhere and draw lines between them.',
   },
+  {
+    style: 'atlas',
+    label: 'Drawn map',
+    description:
+      'A real map of your world: towns, roads, rivers, mountains — and your characters and places on it.',
+  },
 ]
 
 /** Choose how the map works once, up front — like choosing a space's kind. */
@@ -35,6 +42,7 @@ export function NewMapDialog({
 }) {
   const [title, setTitle] = useState('')
   const [style, setStyle] = useState<MapStyle>('branches')
+  const [look, setLook] = useState<AtlasLook>('illustrated')
   const { perform } = useActions()
   const navigate = useNavigate()
 
@@ -42,11 +50,16 @@ export function NewMapDialog({
     if (open) {
       setTitle('')
       setStyle('branches')
+      setLook('illustrated')
     }
   }, [open])
 
   function submit() {
-    const r = perform('New map', (ctx, d) => createMap(d!, { title, style }, ctx))
+    const r = perform('New map', (ctx, d) =>
+      style === 'atlas'
+        ? createAtlas(d!, { title, look }, ctx)
+        : createMap(d!, { title, style }, ctx),
+    )
     if (!r) return
     onOpenChange(false)
     navigate(`/space/${spaceId}/map/${r.map.id}`)
@@ -93,7 +106,13 @@ export function NewMapDialog({
               className="visually-hidden"
             />
             <span className={styles.picture} aria-hidden="true">
-              {s.style === 'branches' ? <BranchesPicture /> : <WhiteboardPicture />}
+              {s.style === 'branches' ? (
+                <BranchesPicture />
+              ) : s.style === 'atlas' ? (
+                <AtlasPicture />
+              ) : (
+                <WhiteboardPicture />
+              )}
             </span>
             <span className={styles.styleLabel}>{s.label}</span>
             <span className={styles.styleDesc}>{s.description}</span>
@@ -101,6 +120,18 @@ export function NewMapDialog({
           </label>
         ))}
       </fieldset>
+      {style === 'atlas' && (
+        <label className={styles.lookField}>
+          <span>Look</span>
+          <select value={look} onChange={(e) => setLook(e.target.value as AtlasLook)}>
+            {ATLAS_LOOKS.map((l) => (
+              <option key={l.key} value={l.key}>
+                {l.label} — {l.description}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
     </Dialog>
   )
 }
@@ -140,6 +171,30 @@ function BranchesPicture() {
           stroke="var(--color-border-strong)"
         />
       ))}
+    </svg>
+  )
+}
+
+function AtlasPicture() {
+  return (
+    <svg viewBox="0 0 160 72" width="100%" height="72">
+      <rect x="6" y="4" width="148" height="64" rx="6" fill="#ece0c3" />
+      <path
+        d="M10 52 C40 40 60 60 90 46 S140 30 150 36"
+        fill="none"
+        stroke="#2f7fc1"
+        strokeWidth="3"
+      />
+      <path
+        d="M22 22 L60 34 L104 24 L132 52"
+        fill="none"
+        stroke="#6d7480"
+        strokeWidth="2"
+        strokeDasharray="4 3"
+      />
+      <path d="M40 30 l8 -12 l8 12 z M52 30 l7 -10 l7 10 z" fill="#b5a68f" stroke="#7d7163" />
+      <rect x="98" y="16" width="12" height="10" fill="#d89a6a" stroke="#b8693a" />
+      <circle cx="132" cy="52" r="4" fill="#c4416f" />
     </svg>
   )
 }

@@ -300,6 +300,7 @@ export function createWorkspaceStore({
             ...data.mapNodes.map((record): Change => ({ table: 'mapNodes', op: 'put', record })),
             ...data.mapEdges.map((record): Change => ({ table: 'mapEdges', op: 'put', record })),
             ...data.plans.map((record): Change => ({ table: 'plans', op: 'put', record })),
+            ...data.mapItems.map((record): Change => ({ table: 'mapItems', op: 'put', record })),
           ]
           for (const img of data.images) await adapter.putImage(img)
           await adapter.write(changes)

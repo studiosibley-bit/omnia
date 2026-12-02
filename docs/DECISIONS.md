@@ -887,3 +887,35 @@ Fixed:
 - **Pictures** blocks had lost their divider (a drop-area wrapper broke the separator rule);
   fixed, and leftover "paste" wording removed.
 - **The pinned tab row** stays one line on laptop screens.
+
+## D61 — Drawn maps: the map builder, part 1 (2026-12-01)
+
+A third kind of map beside Branches and Whiteboard: **Drawn map**, an original map you build on
+a canvas. It's built on the app's own SVG canvas, with no new library, so it matches the rest of
+the app and works offline.
+- **Model**: `MindMap.style = 'atlas'` with `MindMap.atlas` (look, description, layers, names
+  on/off). Each object is its own record in the new **`mapItems`** table (Dexie v10), so a map
+  with hundreds of objects saves and undoes one change at a time. An object holds a kind (icon,
+  path, area, text, entry), position, size, turn, layer and stacking order, plus room for the later
+  parts: points, line style, description, notes, pictures, related entries, custom fields, group,
+  and a linked map to open. Deleting is soft, so Trash and undo work. Copies, exports, imports and
+  deleted maps carry objects, with ids remapped.
+- **Library**: about 60 objects in groups (buildings, geography, infrastructure, markers,
+  inside) plus a text label. Drag one onto the canvas, or click it to drop it in a free spot
+  near the centre (`freeSpot`), so things never pile up. Lines keep a steady weight at any size.
+- **Canvas**: scroll to pan, ⌘/Ctrl + scroll (or pinch) to zoom, hold Space or use the hand to
+  move around, Fit. You can select, Shift-select, box-select, move (Shift locks the axis), resize
+  from the corners, and turn with the top handle (Shift snaps to 15°). Delete, ⌘D duplicate,
+  ⌘A, arrow nudges, and undo/redo all work. A drag of many objects is one change. The selection
+  box includes the name under an object, and names stay upright when an object turns.
+- **Properties**: with nothing selected, the map's name, description and look; with one object,
+  its name or text, show its name, colour, size and turn; with several, colour for all; plus
+  duplicate, front, back and delete. Text labels size their box to their words.
+- **Looks**: Illustrated, Minimal, Town plan, Region, Floor plan, World (ground, ink, grid,
+  texture).
+- Layers start as Geography, Roads & paths, Buildings, Places, Characters, Events, Notes.
+  Objects go on a fitting layer; hidden layers don't draw and locked ones can't change.
+  Managing layers is part 4.
+
+Still to come: roads, rivers, borders and areas (2); full details and linked entries (3); layers
+panel and groups (4); looks, maps inside maps, and a check with hundreds of objects (5).
