@@ -18,6 +18,7 @@ import type {
 } from '../core/model/types'
 import type { Change } from '../core/patch'
 import { newId } from '../core/ids'
+import { upgradeAtlasZones } from '../core/atlas'
 import {
   consolidateV5,
   upgradeEntityV2,
@@ -144,6 +145,26 @@ export const MIGRATIONS: readonly DbMigration[] = [
     // Drawn maps (D61): each icon, line, area and label on a map is its own record.
     version: 10,
     stores: { mapItems: 'id, spaceId, mapId' },
+  },
+  {
+    // Districts and zones get their own see-through layer on top of each drawn map (D64).
+    version: 11,
+    stores: {},
+    upgrade: async (tx) => {
+      const maps = await tx.table<MindMap, string>('maps').toArray()
+      for (const map of maps) {
+        if (!map.atlas) continue
+        const items = await tx
+          .table<MapItem, string>('mapItems')
+          .where('mapId')
+          .equals(map.id)
+          .toArray()
+        const up = upgradeAtlasZones(map, items, newId)
+        if (!up) continue
+        if (up.map !== map) await tx.table('maps').put(up.map)
+        if (up.items.length) await tx.table('mapItems').bulkPut(up.items)
+      }
+    },
   },
 ]
 

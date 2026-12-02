@@ -39,6 +39,7 @@ import {
   boundsOf,
   drawOrder,
   duplicateItems,
+  ensureZonesLayer,
   followEnds,
   freeSpot,
   itemBounds,
@@ -46,13 +47,16 @@ import {
   itemsOf,
   layerNameForType,
   pathD,
+  groupItems,
   removeItems,
   simplify,
+  ungroupItems,
   textWidth,
   updateAtlas,
   updateItems,
   withBox,
   withGroups,
+  ZONE_PRESETS,
 } from '../../core/atlas'
 import { entityTypesInOrder, liveEntities } from '../../core/doc'
 import type { ID, MapItem, MindMap } from '../../core/model/types'
@@ -61,6 +65,7 @@ import { EntityIcon } from '../../ui/icons'
 import { StoredImage } from '../../ui/ImageSlot'
 import { Segmented } from '../../ui/Segmented'
 import { EntryShape } from './EntryShape'
+import { Layers } from './Layers'
 import { useActions, useWorkspace } from '../../state/react'
 import { ASSETS, AssetGlyph, AssetIcon, assetOf, CATEGORIES, type Asset } from './assets'
 import { LOOKS } from './looks'
@@ -181,7 +186,7 @@ export function AtlasEditor({ map }: { map: MindMap }) {
   /** A press-and-drag stroke in progress (a ref, so fast moves never drop points). */
   const sketch = useRef<{ sx: number; sy: number; added: number; draft: Draft } | null>(null)
   const [query, setQuery] = useState('')
-  const [libTab, setLibTab] = useState<'objects' | 'entries'>('objects')
+  const [libTab, setLibTab] = useState<'objects' | 'entries' | 'layers'>('objects')
   const navigate = useNavigate()
   const openEntry = (id: ID) => navigate(`/space/${doc.space.id}/entry/${id}`)
 
@@ -205,8 +210,14 @@ export function AtlasEditor({ map }: { map: MindMap }) {
   )
   const editable = useCallback((m: MapItem) => !lockedLayers.has(m.layerId), [lockedLayers])
   const byId = useMemo(() => new Map(all.map((m) => [m.id, m])), [all])
-  // Forget selected objects that were deleted (or undone away).
-  const sel = useMemo(() => new Set([...selected].filter((id) => byId.has(id))), [selected, byId])
+  // Forget selected objects that were deleted, undone away, or hidden with their layer.
+  const sel = useMemo(
+    () =>
+      new Set(
+        [...selected].filter((id) => byId.has(id) && !hiddenLayers.has(byId.get(id)!.layerId)),
+      ),
+    [selected, byId, hiddenLayers],
+  )
 
   /* ---------- Camera ---------- */
 
@@ -333,15 +344,17 @@ export function AtlasEditor({ map }: { map: MindMap }) {
     const area = preset.kind === 'area'
     const pts = freehand ? simplify(d.points, 1.5 / cam.k) : d.points
     if (pts.length < (area ? 3 : 2)) return
-    const r = perform(`Draw ${preset.label.toLowerCase()}`, (ctx, doc2) =>
-      addItems(
+    const r = perform(`Draw ${preset.label.toLowerCase()}`, (ctx, doc2) => {
+      // Districts and zones go on the zones layer, on top (made if this map has none yet).
+      const zones = ZONE_PRESETS.has(preset.key) ? ensureZonesLayer(doc2!, map.id, ctx) : null
+      const made = addItems(
         doc2!,
         map.id,
         [
           {
             kind: preset.kind,
             asset: preset.key,
-            layerId: layerNamed(preset.layer),
+            layerId: zones?.layerId ?? layerNamed(preset.layer),
             ...withBox(pts),
             rotation: 0,
             color: preset.color,
@@ -354,8 +367,9 @@ export function AtlasEditor({ map }: { map: MindMap }) {
           },
         ],
         ctx,
-      ),
-    )
+      )
+      return { items: made.items, patches: [...(zones?.patches ?? []), ...made.patches] }
+    })
     setTool('select')
     if (r) setSelected(new Set([r.items[0]!.id]))
   }
@@ -525,7 +539,8 @@ export function AtlasEditor({ map }: { map: MindMap }) {
         if (next.has(id)) next.delete(id)
         else next.add(id)
       } else next = sel.has(id) ? new Set(sel) : new Set([id])
-      next = withGroups(all, next)
+      // Alt/Option-click picks one object out of its group.
+      if (!e.altKey) next = withGroups(all, next)
       setSelected(next)
       if (!editable(item)) return
       setGesture({
@@ -652,6 +667,7 @@ export function AtlasEditor({ map }: { map: MindMap }) {
       const y1 = Math.min(ay, by)
       const y2 = Math.max(ay, by)
       const hit = items
+        .filter((m) => editable(m))
         .filter((m) => {
           const b = itemBounds(m)
           return b.x1 < x2 && b.x2 > x1 && b.y1 < y2 && b.y2 > y1
@@ -735,7 +751,13 @@ export function AtlasEditor({ map }: { map: MindMap }) {
       if (r) setSelected(new Set(r.items.map((m) => m.id)))
     } else if (mod && e.key.toLowerCase() === 'a') {
       e.preventDefault()
-      setSelected(new Set(items.map((m) => m.id)))
+      setSelected(new Set(items.filter(editable).map((m) => m.id)))
+    } else if (mod && e.key.toLowerCase() === 'g') {
+      e.preventDefault()
+      if (e.shiftKey) {
+        if (ids.some((id) => byId.get(id)!.groupId))
+          perform('Ungroup', (ctx, d) => ungroupItems(d!, ids, ctx))
+      } else if (ids.length > 1) perform('Group', (ctx, d) => groupItems(d!, ids, ctx))
     } else if (e.key === 'Escape') {
       setSelected(new Set())
     } else if (e.key.startsWith('Arrow') && ids.length) {
@@ -810,7 +832,52 @@ export function AtlasEditor({ map }: { map: MindMap }) {
   const filtered = query.trim()
     ? ASSETS.filter((a) => a.label.toLowerCase().includes(query.trim().toLowerCase()))
     : ASSETS
+  /**
+   * How far an object's selection box reaches: below for its name, and wide
+   * enough for the whole name, so outlines never run through words.
+   */
+  const nameBox = (m: MapItem) => {
+    const labelBelow =
+      m.kind === 'entry'
+        ? labelsOn && !m.hideLabel
+          ? Math.max(11, Math.min(20, (Math.min(m.w, m.h) / 2) * 0.55)) * 1.45
+          : 0
+        : m.kind !== 'text' && labelsOn && !m.hideLabel && (m.label || m.entityId)
+          ? Math.max(11, Math.min(22, m.h * 0.28)) * 1.3
+          : 0
+    const name =
+      m.kind === 'entry'
+        ? m.label || itemName(doc, { ...m, kind: 'icon' }) || 'Deleted entry'
+        : itemName(doc, m)
+    const halfW = Math.max(m.w / 2, labelBelow ? (name.length * (labelBelow / 1.35) * 0.58) / 2 : 0)
+    return { labelBelow, halfW }
+  }
   const single = sel.size === 1 ? byId.get([...sel][0]!) : undefined
+  /** Outlines for whole groups in the selection. */
+  const groups = (() => {
+    const ids = new Set([...sel].map((id) => byId.get(id)?.groupId).filter(Boolean) as ID[])
+    return [...ids].flatMap((gid) => {
+      const members = [...sel].map((id) => shown(byId.get(id)!)).filter((m) => m.groupId === gid)
+      if (members.length < 2) return []
+      const boxes = members.map((m) => {
+        if (m.points) return itemBounds(m)
+        const { labelBelow, halfW } = nameBox(m)
+        return {
+          x1: m.x - halfW,
+          y1: m.y - m.h / 2,
+          x2: m.x + halfW,
+          y2: m.y + m.h / 2 + labelBelow,
+        }
+      })
+      const b = {
+        x1: Math.min(...boxes.map((r) => r.x1)),
+        y1: Math.min(...boxes.map((r) => r.y1)),
+        x2: Math.max(...boxes.map((r) => r.x2)),
+        y2: Math.max(...boxes.map((r) => r.y2)),
+      }
+      return [{ id: gid, ...b }]
+    })
+  })()
 
   return (
     <div className={styles.editor}>
@@ -820,21 +887,31 @@ export function AtlasEditor({ map }: { map: MindMap }) {
           options={[
             { value: 'objects', label: 'Objects' },
             { value: 'entries', label: 'Entries' },
+            { value: 'layers', label: 'Layers' },
           ]}
           value={libTab}
           onChange={setLibTab}
         />
-        <label className={styles.search}>
-          <Search size={14} aria-hidden="true" />
-          <input
-            type="search"
-            value={query}
-            placeholder={libTab === 'entries' ? 'Find an entry…' : 'Find an icon…'}
-            aria-label={libTab === 'entries' ? 'Find an entry' : 'Find an icon'}
-            onChange={(e) => setQuery(e.target.value)}
+        {libTab !== 'layers' && (
+          <label className={styles.search}>
+            <Search size={14} aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              placeholder={libTab === 'entries' ? 'Find an entry…' : 'Find an icon…'}
+              aria-label={libTab === 'entries' ? 'Find an entry' : 'Find an icon'}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+        )}
+        {libTab === 'layers' ? (
+          <Layers
+            map={map}
+            items={all}
+            selected={sel}
+            onSelect={(ids) => setSelected(new Set(ids))}
           />
-        </label>
-        {libTab === 'entries' ? (
+        ) : libTab === 'entries' ? (
           <EntryLibrary doc={doc} query={query} placed={placed} onAdd={(id) => addEntry(id)} />
         ) : (
           <>
@@ -1136,14 +1213,7 @@ export function AtlasEditor({ map }: { map: MindMap }) {
                 )
               }
               // The outline takes in the name under an icon, so it never cuts through it.
-              const labelBelow =
-                m.kind === 'entry'
-                  ? labelsOn && !m.hideLabel
-                    ? Math.max(11, Math.min(20, (Math.min(m.w, m.h) / 2) * 0.55)) * 1.45
-                    : 0
-                  : m.kind !== 'text' && labelsOn && !m.hideLabel && (m.label || m.entityId)
-                    ? Math.max(11, Math.min(22, m.h * 0.28)) * 1.3
-                    : 0
+              const { labelBelow, halfW } = nameBox(m)
               return (
                 <g
                   key={`sel-${id}`}
@@ -1151,9 +1221,9 @@ export function AtlasEditor({ map }: { map: MindMap }) {
                   className={styles.selection}
                 >
                   <rect
-                    x={-m.w / 2 - pad}
+                    x={-halfW - pad}
                     y={-m.h / 2 - pad}
-                    width={m.w + pad * 2}
+                    width={halfW * 2 + pad * 2}
                     height={m.h + pad * 2 + labelBelow}
                     strokeWidth={1.5 / cam.k}
                     strokeDasharray={`${5 / cam.k} ${4 / cam.k}`}
@@ -1191,7 +1261,7 @@ export function AtlasEditor({ map }: { map: MindMap }) {
                           key={`${sx}${sy}`}
                           data-handle="resize"
                           className={styles.resizeHandle}
-                          x={sx! * (m.w / 2 + pad) - handle / 2}
+                          x={sx! * (halfW + pad) - handle / 2}
                           y={(sy! > 0 ? m.h / 2 + pad + labelBelow : -(m.h / 2 + pad)) - handle / 2}
                           width={handle}
                           height={handle}
@@ -1247,6 +1317,20 @@ export function AtlasEditor({ map }: { map: MindMap }) {
                 )}
               </g>
             )}
+            {/* A selected group gets one outline around all of it. */}
+            {groups.map((g) => (
+              <rect
+                key={`grp-${g.id}`}
+                className={styles.groupOutline}
+                x={g.x1 - 12 / cam.k}
+                y={g.y1 - 12 / cam.k}
+                width={g.x2 - g.x1 + 24 / cam.k}
+                height={g.y2 - g.y1 + 24 / cam.k}
+                rx={6 / cam.k}
+                strokeWidth={1 / cam.k}
+                strokeDasharray={`${2 / cam.k} ${3 / cam.k}`}
+              />
+            ))}
             {preview.box && (
               <rect
                 className={styles.marquee}

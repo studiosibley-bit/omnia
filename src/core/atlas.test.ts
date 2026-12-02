@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { applyPatches, type SpaceDoc } from './doc'
 import {
+  addLayer,
+  groupItems,
+  moveLayer,
+  removeLayer,
+  ungroupItems,
+  updateLayer,
   addItems,
   boundsOf,
   createAtlas,
@@ -15,6 +21,7 @@ import {
   removeItems,
   restack,
   simplify,
+  updateAtlas,
   updateItems,
   withBox,
   withGroups,
@@ -54,7 +61,9 @@ describe('drawn maps (D61)', () => {
     const s = setup()
     expect(s.map.style).toBe('atlas')
     expect(s.map.atlas!.look).toBe('town')
-    expect(s.map.atlas!.layers.map((l) => l.name)).toEqual(DEFAULT_LAYERS)
+    // …with districts and zones on their own layer on top (D64).
+    expect(s.map.atlas!.layers.map((l) => l.name)).toEqual([...DEFAULT_LAYERS, 'Zones'])
+    expect(s.map.atlas!.layers.at(-1)!.role).toBe('zones')
   })
 
   it('adds objects on top, moves several as one change, and removes them', () => {
@@ -319,5 +328,83 @@ describe('placing new objects (D63)', () => {
     const [x, y] = freeSpot(taken, 0, 0, 40, 40, { x1: -10, y1: -200, x2: 200, y2: 200 })
     expect(Math.abs(x) > 40 || Math.abs(y) > 40).toBe(true)
     expect(x - 20).toBeGreaterThanOrEqual(-10)
+  })
+})
+
+describe('layers and groups (D64)', () => {
+  it('adds, renames, hides, locks and reorders layers, each one undo step', () => {
+    const s = setup()
+    const { layerId } = s.apply(addLayer(s.doc(), s.map.id, 'Secrets', s.ctx))
+    const names = () => s.doc().maps[s.map.id]!.atlas!.layers.map((l) => l.name)
+    expect(names().at(-1)).toBe('Secrets')
+    s.apply(
+      updateLayer(
+        s.doc(),
+        s.map.id,
+        layerId,
+        { name: 'Hidden paths', hidden: true, locked: true },
+        s.ctx,
+      ),
+    )
+    expect(s.doc().maps[s.map.id]!.atlas!.layers.at(-1)).toMatchObject({
+      name: 'Hidden paths',
+      hidden: true,
+      locked: true,
+    })
+    s.apply(moveLayer(s.doc(), s.map.id, layerId, 'down', s.ctx))
+    expect(names().at(-2)).toBe('Hidden paths')
+    // Already at the top: nothing to do.
+    const top = s.doc().maps[s.map.id]!.atlas!.layers.at(-1)!.id
+    expect(moveLayer(s.doc(), s.map.id, top, 'up', s.ctx)).toEqual([])
+  })
+
+  it('removing a layer keeps its objects, on the layer beneath', () => {
+    const s = setup()
+    const layers = s.map.atlas!.layers
+    const { items } = s.apply(
+      addItems(s.doc(), s.map.id, [s.icon(0, { layerId: layers[2]!.id })], s.ctx),
+    )
+    s.apply(removeLayer(s.doc(), s.map.id, layers[2]!.id, s.ctx))
+    expect(s.doc().maps[s.map.id]!.atlas!.layers).toHaveLength(layers.length - 1)
+    expect(s.doc().mapItems[items[0]!.id]!.layerId).toBe(layers[1]!.id)
+    // The bottom layer's objects go up instead.
+    const { items: low } = s.apply(
+      addItems(s.doc(), s.map.id, [s.icon(0, { layerId: layers[0]!.id })], s.ctx),
+    )
+    s.apply(removeLayer(s.doc(), s.map.id, layers[0]!.id, s.ctx))
+    expect(s.doc().mapItems[low[0]!.id]!.layerId).toBe(layers[1]!.id)
+  })
+
+  it('groups and ungroups objects', () => {
+    const s = setup()
+    const { items } = s.apply(
+      addItems(s.doc(), s.map.id, [s.icon(0), s.icon(100), s.icon(200)], s.ctx),
+    )
+    const { groupId } = s.apply(groupItems(s.doc(), [items[0]!.id, items[1]!.id], s.ctx))
+    expect(withGroups(itemsOf(s.doc(), s.map.id), new Set([items[0]!.id]))).toEqual(
+      new Set([items[0]!.id, items[1]!.id]),
+    )
+    expect(s.doc().mapItems[items[1]!.id]!.groupId).toBe(groupId)
+    s.apply(ungroupItems(s.doc(), [items[0]!.id, items[1]!.id, items[2]!.id], s.ctx))
+    expect(itemsOf(s.doc(), s.map.id).every((m) => !m.groupId)).toBe(true)
+    expect(() => groupItems(s.doc(), [items[0]!.id], s.ctx)).toThrow()
+  })
+})
+
+describe('zones layer (D64)', () => {
+  it('is found by its role even when renamed, and made on top when missing', async () => {
+    const { ensureZonesLayer, updateLayer: rename, zonesLayerOf } = await import('./atlas')
+    const s = setup()
+    const zones = zonesLayerOf(s.map.atlas!.layers)!
+    s.apply(rename(s.doc(), s.map.id, zones.id, { name: 'Districts' }, s.ctx))
+    expect(ensureZonesLayer(s.doc(), s.map.id, s.ctx)).toEqual({ layerId: zones.id, patches: [] })
+    // A map without one (made before zones had a layer) gets it on top.
+    const layers = s.doc().maps[s.map.id]!.atlas!.layers.filter((l) => l.id !== zones.id)
+    s.apply(updateAtlas(s.doc(), s.map.id, { layers }, s.ctx))
+    const made = s.apply(ensureZonesLayer(s.doc(), s.map.id, s.ctx))
+    expect(s.doc().maps[s.map.id]!.atlas!.layers.at(-1)).toMatchObject({
+      id: made.layerId,
+      role: 'zones',
+    })
   })
 })

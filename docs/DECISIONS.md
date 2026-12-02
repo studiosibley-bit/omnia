@@ -974,3 +974,34 @@ with its own colour, thickness, style and layer.
   or @-mentioned in an object's details (`mapsWithEntity`).
 - New objects are placed in a clear spot **inside the part of the map in view** (`freeSpot` with
   `within`).
+
+## D64 — Drawn maps, part 4: layers and groups (2026-12-02)
+
+- **Drawn maps are for story spaces only.** The New map dialog offers "Drawn map" only in a story
+  space. Planning and research spaces see Branches and Whiteboard, in two columns. Drawn maps
+  already made elsewhere still open and work.
+- **Layers tab** in the library (Objects · Entries · Layers), top layer first, as drawn:
+  - show or hide, lock or unlock, and rename layers in place;
+  - move a layer up or down, add a layer, or remove one. A removed layer's objects move to the
+    layer beneath (or above, for the bottom one), and the last layer can't be removed;
+  - the count on a layer selects its objects, and layers holding the current selection are
+    outlined.
+
+  Every layer change is one undo step (`addLayer`, `updateLayer`, `moveLayer`, `removeLayer`).
+- **Locked layers are click-through**: their objects can't be clicked, box-selected or selected
+  with ⌘A. Clicks go to what's beneath, so you can work over a locked background (geography, say)
+  without nudging it. Hidden layers drop out of the selection.
+- **Layer picker** in the properties panel moves the selection to another layer (shows "Several
+  layers" when mixed).
+- **Groups**: ⌘/Ctrl+G groups the selection and ⇧⌘/Ctrl+G ungroups, or use the Group / Ungroup
+  buttons (`groupItems`, `ungroupItems`). Clicking any member selects the whole group, drawn
+  with one outline around all of it. Alt/Option-click picks one member on its own.
+- Selection outlines (and group outlines) take in an object's whole name, both below and across,
+  so they never run through words.
+- **Districts and zones get their own layer, on top and see-through.** Every drawn map has a
+  **Zones** layer above all others (`role: 'zones'`, so renaming it is fine), and District / zone
+  areas go there. They're tinted at about a fifth of full strength, so towns, roads and water show
+  through. Because they lie over everything, only a zone's edge picks it up (or a box-select);
+  clicks inside go to whatever is beneath. Older maps get the layer, with their districts moved
+  onto it, by database upgrade v11 (`upgradeAtlasZones`). A map without one, such as an older
+  import, gets it the first time a zone is drawn (`ensureZonesLayer`).

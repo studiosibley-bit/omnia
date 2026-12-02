@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import { createMap } from '../../core/maps'
 import { ATLAS_LOOKS, createAtlas } from '../../core/atlas'
 import type { AtlasLook, MapStyle } from '../../core/model/types'
-import { useActions } from '../../state/react'
+import { useActions, useWorkspace } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
 import { TextField } from '../../ui/TextField'
@@ -45,6 +45,9 @@ export function NewMapDialog({
   const [look, setLook] = useState<AtlasLook>('illustrated')
   const { perform } = useActions()
   const navigate = useNavigate()
+  // Drawn maps are for worldbuilding: only story spaces offer them (D64).
+  const isStory = useWorkspace((s) => s.doc?.space.kind === 'story')
+  const choices = STYLES.filter((s) => s.style !== 'atlas' || isStory)
 
   useEffect(() => {
     if (open) {
@@ -56,7 +59,7 @@ export function NewMapDialog({
 
   function submit() {
     const r = perform('New map', (ctx, d) =>
-      style === 'atlas'
+      style === 'atlas' && isStory
         ? createAtlas(d!, { title, look }, ctx)
         : createMap(d!, { title, style }, ctx),
     )
@@ -92,9 +95,9 @@ export function NewMapDialog({
         autoFocus
         maxLength={120}
       />
-      <fieldset className={styles.styles}>
+      <fieldset className={styles.styles} data-count={choices.length}>
         <legend className={styles.legend}>How should it work?</legend>
-        {STYLES.map((s) => (
+        {choices.map((s) => (
           <label key={s.style} className={styles.style} data-selected={s.style === style}>
             <input
               type="radio"
@@ -120,7 +123,7 @@ export function NewMapDialog({
           </label>
         ))}
       </fieldset>
-      {style === 'atlas' && (
+      {style === 'atlas' && isStory && (
         <label className={styles.lookField}>
           <span>Look</span>
           <select value={look} onChange={(e) => setLook(e.target.value as AtlasLook)}>

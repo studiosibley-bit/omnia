@@ -143,3 +143,38 @@ describe('v4 → v5 upgrade on a real (fake) IndexedDB', () => {
     db.close()
   })
 })
+
+describe('v10 → v11 upgrade on a real (fake) IndexedDB', () => {
+  it('gives drawn maps a Zones layer on top and moves districts onto it', async () => {
+    const name = 'v11-upgrade-test'
+    const v10 = openDatabase(name, MIGRATIONS.slice(0, 10))
+    await v10.table('maps').put({
+      id: 'm1',
+      spaceId: 's1',
+      title: 'Saltmere',
+      style: 'atlas',
+      atlas: {
+        look: 'town',
+        layers: [
+          { id: 'l1', name: 'Geography' },
+          { id: 'l2', name: 'Places' },
+        ],
+      },
+    })
+    await v10.table('maps').put({ id: 'm2', spaceId: 's1', title: 'Plot', style: 'branches' })
+    await v10.table('mapItems').bulkPut([
+      { id: 'a', spaceId: 's1', mapId: 'm1', kind: 'area', asset: 'area:district', layerId: 'l2' },
+      { id: 'b', spaceId: 's1', mapId: 'm1', kind: 'area', asset: 'area:lake', layerId: 'l1' },
+    ])
+    v10.close()
+
+    const db = openDatabase(name)
+    const map = await db.table('maps').get('m1')
+    const zones = map.atlas.layers.at(-1)
+    expect(zones).toMatchObject({ name: 'Zones', role: 'zones' })
+    expect((await db.table('mapItems').get('a')).layerId).toBe(zones.id)
+    expect((await db.table('mapItems').get('b')).layerId).toBe('l1')
+    expect((await db.table('maps').get('m2')).atlas).toBeUndefined()
+    db.close()
+  })
+})

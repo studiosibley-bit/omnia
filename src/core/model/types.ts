@@ -336,6 +336,8 @@ export interface AtlasLayer {
   name: string
   hidden?: boolean
   locked?: boolean
+  /** 'zones': where districts and zones go — on top, see-through (D64). Survives renaming. */
+  role?: 'zones'
 }
 
 /**

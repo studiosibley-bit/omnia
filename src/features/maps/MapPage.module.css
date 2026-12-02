@@ -63,6 +63,10 @@
   gap: var(--space-3);
 }
 
+.styles[data-count='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .legend {
   padding: 0;
   margin-bottom: var(--space-2);
@@ -125,7 +129,8 @@
 }
 
 @media (max-width: 36rem) {
-  .styles {
+  .styles,
+  .styles[data-count='2'] {
     grid-template-columns: 1fr;
   }
 }

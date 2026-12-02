@@ -23,6 +23,11 @@ export interface StrokePreset {
   layer: string
   /** Areas: a faint texture over the fill. */
   pattern?: 'trees' | 'dots' | 'hatch' | 'reeds'
+  /**
+   * Areas drawn over everything (districts, zones): a faint tint you can see
+   * through, grabbed by its edge so what's inside stays clickable.
+   */
+  seeThrough?: boolean
 }
 
 export const LINE_PRESETS: StrokePreset[] = [
@@ -199,7 +204,8 @@ export const AREA_PRESETS: StrokePreset[] = [
     width: 2,
     style: 'dashed',
     smooth: false,
-    layer: 'Places',
+    layer: 'Zones',
+    seeThrough: true,
   },
   {
     key: 'area:room',
@@ -367,7 +373,13 @@ export const StrokeShape = memo(function StrokeShape({
     <g data-item={m.id} data-locked={locked || undefined}>
       {area && (
         <>
-          <path d={d} fill={m.fill ?? preset?.fill ?? '#ddd'} fillOpacity={0.85} stroke="none" />
+          <path
+            d={d}
+            fill={m.fill ?? preset?.fill ?? '#ddd'}
+            fillOpacity={preset?.seeThrough ? 0.22 : 0.85}
+            stroke="none"
+            pointerEvents={preset?.seeThrough ? 'none' : undefined}
+          />
           {preset?.pattern && (
             <path
               d={d}
@@ -381,7 +393,7 @@ export const StrokeShape = memo(function StrokeShape({
       {/* Easy to grab: a wide transparent edge along the line. */}
       <path
         d={d}
-        fill={area ? 'transparent' : 'none'}
+        fill={area && !preset?.seeThrough ? 'transparent' : 'none'}
         stroke="transparent"
         strokeWidth={Math.max(w + 10, 14)}
         strokeLinecap="round"

@@ -2,13 +2,15 @@
  * The drawn map's properties panel (D61): what you can change about the
  * selection — or, with nothing selected, about the map itself.
  */
-import { ArrowDownToLine, ArrowUpToLine, Copy, Trash2 } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpToLine, Copy, Group, Trash2, Ungroup } from 'lucide-react'
 import type { SpaceDoc } from '../../core/doc'
 import {
   ATLAS_LOOKS,
   duplicateItems,
+  groupItems,
   removeItems,
   restack,
+  ungroupItems,
   textWidth,
   updateAtlas,
   updateItems,
@@ -118,6 +120,58 @@ export function AtlasProperties({
     </div>
   )
 
+  /* Which layer the selection is on (moving it is one change). */
+  const layerIds = new Set(selected.map((o) => o.layerId))
+  const layerPicker = (
+    <label className={styles.field}>
+      <span>Layer</span>
+      <select
+        className={styles.input}
+        value={layerIds.size === 1 ? [...layerIds][0] : ''}
+        disabled={ids.length === 0}
+        onChange={(e) => set({ layerId: e.target.value }, 'Move to layer')}
+      >
+        {layerIds.size > 1 && <option value="">Several layers</option>}
+        {[...atlas.layers].reverse().map((l) => (
+          <option key={l.id} value={l.id}>
+            {l.name}
+            {l.locked ? ' (locked)' : ''}
+            {l.hidden ? ' (hidden)' : ''}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+
+  /* Grouping: several objects that select and move as one. */
+  const groupIds = new Set(editable.map((o) => o.groupId ?? null))
+  const oneGroup = groupIds.size === 1 && [...groupIds][0] !== null
+  const anyGrouped = editable.some((o) => o.groupId)
+  const grouping = ids.length > 0 && (anyGrouped || ids.length > 1) && (
+    <div className={styles.inline}>
+      {ids.length > 1 && !oneGroup && (
+        <Button
+          size="sm"
+          variant="secondary"
+          title="Group (⌘G)"
+          onClick={() => perform('Group', (ctx, d) => groupItems(d!, ids, ctx))}
+        >
+          <Group size={14} aria-hidden="true" /> Group
+        </Button>
+      )}
+      {anyGrouped && (
+        <Button
+          size="sm"
+          variant="secondary"
+          title="Ungroup (⇧⌘G)"
+          onClick={() => perform('Ungroup', (ctx, d) => ungroupItems(d!, ids, ctx))}
+        >
+          <Ungroup size={14} aria-hidden="true" /> Ungroup
+        </Button>
+      )}
+    </div>
+  )
+
   const colorPicker = (
     value: string | undefined,
     onPick: (c: string) => void,
@@ -196,8 +250,9 @@ export function AtlasProperties({
           </select>
         </label>
         <p className={styles.hint}>
-          Click an object to change it. Drag on empty ground to select several; hold Space and drag
-          to move around; pinch or ⌘/Ctrl + scroll to zoom.
+          Click an object to change it. Drag on empty ground to select several, and ⌘/Ctrl + G
+          groups them. Hold Space and drag to move around; pinch or ⌘/Ctrl + scroll to zoom. Layers
+          (in the library) show, hide and lock parts of the map.
         </p>
         <p className={styles.hint}>
           {doc &&
@@ -213,7 +268,14 @@ export function AtlasProperties({
   if (selected.length > 1) {
     return (
       <aside className={styles.props} aria-label="Selection">
-        <h2 className={styles.propTitle}>{selected.length} objects</h2>
+        <h2 className={styles.propTitle}>
+          {oneGroup ? `A group of ${selected.length}` : `${selected.length} objects`}
+        </h2>
+        {oneGroup && (
+          <p className={styles.hint}>
+            They select and move together. Alt/Option-click picks one of them on its own.
+          </p>
+        )}
         {editable.length < selected.length && (
           <p className={styles.hint}>Some are on a locked layer and won’t change.</p>
         )}
@@ -221,6 +283,8 @@ export function AtlasProperties({
           <span>Colour</span>
           {colorPicker(undefined, (color) => set({ color }, 'Colour'))}
         </div>
+        {layerPicker}
+        {grouping}
         {actions}
       </aside>
     )
@@ -364,7 +428,18 @@ export function AtlasProperties({
           Drag a point to move it, drag a small dot between points to add one, and double-click a
           point to remove it.
         </p>
+        {stroke?.seeThrough && (
+          <p className={styles.hint}>
+            Zones sit see-through on top of the map, on the Zones layer. Click its edge to pick it
+            up; clicks inside reach what’s underneath.
+          </p>
+        )}
         <ItemDetails doc={doc} m={m} locked={locked} set={set} />
+        {layerPicker}
+        {m.groupId && !locked && (
+          <p className={styles.hint}>Part of a group. Click it to select the whole group.</p>
+        )}
+        {grouping}
         {locked ? <p className={styles.hint}>This is on a locked layer.</p> : actions}
       </aside>
     )
@@ -460,6 +535,11 @@ export function AtlasProperties({
         </label>
       )}
       {m.kind !== 'text' && <ItemDetails doc={doc} m={m} locked={locked} set={set} />}
+      {layerPicker}
+      {m.groupId && !locked && (
+        <p className={styles.hint}>Part of a group. Click it to select the whole group.</p>
+      )}
+      {grouping}
       {locked ? <p className={styles.hint}>This is on a locked layer.</p> : actions}
     </aside>
   )

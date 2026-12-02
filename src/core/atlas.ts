@@ -34,8 +34,69 @@ export const DEFAULT_LAYERS = [
   'Notes',
 ]
 
+/** Districts and zones: drawn see-through, on their own layer on top of everything (D64). */
+export const ZONES_LAYER = 'Zones'
+export const ZONE_PRESETS: ReadonlySet<string> = new Set(['area:district'])
+
 export function newAtlasSettings(look: AtlasLook, newId: () => ID): AtlasSettings {
-  return { look, labels: true, layers: DEFAULT_LAYERS.map((name) => ({ id: newId(), name })) }
+  return {
+    look,
+    labels: true,
+    layers: [
+      ...DEFAULT_LAYERS.map((name) => ({ id: newId(), name })),
+      { id: newId(), name: ZONES_LAYER, role: 'zones' as const },
+    ],
+  }
+}
+
+/** The map's zones layer: the one marked for zones, or (older maps) one called "Zones". */
+export function zonesLayerOf(layers: AtlasSettings['layers']) {
+  return layers.find((l) => l.role === 'zones') ?? layers.find((l) => l.name === ZONES_LAYER)
+}
+
+/**
+ * Upgrade (v11) for maps made before zones had their own layer: add a Zones
+ * layer on top, and move districts and zones onto it. Null when nothing changes.
+ */
+export function upgradeAtlasZones(
+  map: MindMap,
+  items: readonly MapItem[],
+  newId: () => ID,
+): { map: MindMap; items: MapItem[] } | null {
+  if (!map.atlas) return null
+  let layers = map.atlas.layers
+  let zones = zonesLayerOf(layers)
+  let mapChanged = false
+  if (!zones) {
+    zones = { id: newId(), name: ZONES_LAYER, role: 'zones' }
+    layers = [...layers, zones]
+    mapChanged = true
+  } else if (!zones.role) {
+    layers = layers.map((l) => (l.id === zones!.id ? { ...l, role: 'zones' as const } : l))
+    mapChanged = true
+  }
+  const moved = items
+    .filter((m) => m.asset && ZONE_PRESETS.has(m.asset) && m.layerId !== zones!.id)
+    .map((m) => ({ ...m, layerId: zones!.id }))
+  if (!mapChanged && moved.length === 0) return null
+  return { map: mapChanged ? { ...map, atlas: { ...map.atlas, layers } } : map, items: moved }
+}
+
+/** The zones layer for a new district or zone, made (on top) if the map doesn't have one. */
+export function ensureZonesLayer(
+  doc: SpaceDoc,
+  mapId: ID,
+  ctx: OpContext,
+): { layerId: ID; patches: Patch[] } {
+  const map = must(doc.maps[mapId], 'Map')
+  const found = map.atlas && zonesLayerOf(map.atlas.layers)
+  if (found) return { layerId: found.id, patches: [] }
+  const layerId = ctx.newId()
+  const layers = [
+    ...(map.atlas?.layers ?? []),
+    { id: layerId, name: ZONES_LAYER, role: 'zones' as const },
+  ]
+  return { layerId, patches: updateAtlas(doc, mapId, { layers }, ctx) }
 }
 
 export function createAtlas(
@@ -393,4 +454,89 @@ export function itemName(doc: SpaceDoc, m: MapItem): string {
   if (m.label) return m.label
   const e = m.entityId ? doc.entities[m.entityId] : undefined
   return e && isLive(e) ? e.title : ''
+}
+
+/* ---------- Layers (D64) ---------- */
+
+function layersOf(doc: SpaceDoc, mapId: ID) {
+  const map = must(doc.maps[mapId], 'Map')
+  if (!map.atlas) throw new OpError('Not a drawn map')
+  return map.atlas.layers
+}
+
+/** A new layer on top of the others. */
+export function addLayer(
+  doc: SpaceDoc,
+  mapId: ID,
+  name: string,
+  ctx: OpContext,
+): { layerId: ID; patches: Patch[] } {
+  const layerId = ctx.newId()
+  const layers = [...layersOf(doc, mapId), { id: layerId, name }]
+  return { layerId, patches: updateAtlas(doc, mapId, { layers }, ctx) }
+}
+
+/** Rename, show/hide or lock/unlock a layer. */
+export function updateLayer(
+  doc: SpaceDoc,
+  mapId: ID,
+  layerId: ID,
+  changes: Partial<Pick<AtlasSettings['layers'][number], 'name' | 'hidden' | 'locked'>>,
+  ctx: OpContext,
+): Patch[] {
+  const layers = layersOf(doc, mapId).map((l) => (l.id === layerId ? { ...l, ...changes } : l))
+  return updateAtlas(doc, mapId, { layers }, ctx)
+}
+
+/** Move a layer up (drawn later, on top) or down (drawn earlier, underneath). */
+export function moveLayer(
+  doc: SpaceDoc,
+  mapId: ID,
+  layerId: ID,
+  dir: 'up' | 'down',
+  ctx: OpContext,
+): Patch[] {
+  const layers = [...layersOf(doc, mapId)]
+  const i = layers.findIndex((l) => l.id === layerId)
+  const j = dir === 'up' ? i + 1 : i - 1
+  if (i < 0 || j < 0 || j >= layers.length) return []
+  ;[layers[i], layers[j]] = [layers[j]!, layers[i]!]
+  return updateAtlas(doc, mapId, { layers }, ctx)
+}
+
+/**
+ * Remove a layer. Its objects aren't lost: they move to the layer beneath it
+ * (or above, for the bottom one). The last layer can't be removed.
+ */
+export function removeLayer(doc: SpaceDoc, mapId: ID, layerId: ID, ctx: OpContext): Patch[] {
+  const layers = layersOf(doc, mapId)
+  const i = layers.findIndex((l) => l.id === layerId)
+  if (i < 0) return []
+  if (layers.length === 1) throw new OpError('A map needs at least one layer')
+  const into = layers[i > 0 ? i - 1 : 1]!.id
+  const moves = itemsOf(doc, mapId)
+    .filter((m) => m.layerId === layerId)
+    .map((m) => [m.id, { layerId: into }] as const)
+  return [
+    ...updateItems(doc, new Map(moves), ctx),
+    ...updateAtlas(doc, mapId, { layers: layers.filter((l) => l.id !== layerId) }, ctx),
+  ]
+}
+
+/* ---------- Groups (D64) ---------- */
+
+/** Group objects so they select and move as one (a group inside them is absorbed). */
+export function groupItems(
+  doc: SpaceDoc,
+  ids: readonly ID[],
+  ctx: OpContext,
+): { groupId: ID; patches: Patch[] } {
+  if (ids.length < 2) throw new OpError('Choose at least two objects to group')
+  const groupId = ctx.newId()
+  return { groupId, patches: updateItems(doc, new Map(ids.map((id) => [id, { groupId }])), ctx) }
+}
+
+export function ungroupItems(doc: SpaceDoc, ids: readonly ID[], ctx: OpContext): Patch[] {
+  const grouped = ids.filter((id) => doc.mapItems[id]?.groupId)
+  return updateItems(doc, new Map(grouped.map((id) => [id, { groupId: null }])), ctx)
 }

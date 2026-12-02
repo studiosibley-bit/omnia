@@ -168,8 +168,9 @@
   cursor: inherit;
 }
 
+/* Locked layers can't be clicked: clicks fall through to what's beneath, or to the ground. */
 [data-item][data-locked] {
-  cursor: default;
+  pointer-events: none;
 }
 
 .selection rect,
@@ -742,4 +743,124 @@
   width: 24px;
   height: 24px;
   border-radius: var(--radius-sm);
+}
+
+.groupOutline {
+  fill: none;
+  stroke: #2f6fe4;
+  pointer-events: none;
+}
+
+/* ---------- Layers tab ---------- */
+.layers {
+  list-style: none;
+  margin: var(--space-3) 0 var(--space-2);
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+.layer {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 34px;
+  padding: 2px 4px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+}
+
+.layer:hover,
+.layer:focus-within {
+  background: var(--color-surface-hover);
+}
+
+.layer[data-selected] {
+  border-color: var(--color-accent);
+}
+
+.layer[data-hidden] .layerName {
+  color: var(--color-text-faint);
+}
+
+.layerToggle,
+.layerTools button,
+.layerCount {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.layerToggle:hover,
+.layerTools button:hover:not(:disabled),
+.layerCount:hover:not(:disabled) {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.layerToggle[aria-pressed='false'] {
+  color: var(--color-text-faint);
+}
+
+.layerToggle[data-on] {
+  color: var(--color-accent);
+}
+
+.layerName {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 26px;
+  padding: 0 var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.layerName:hover {
+  border-color: var(--color-border);
+}
+
+.layerName:focus {
+  outline: none;
+  border-color: var(--color-focus);
+  background: var(--color-surface-raised);
+}
+
+.layerCount {
+  width: auto;
+  min-width: 24px;
+  padding: 0 4px;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.layerCount:disabled,
+.layerTools button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Reorder and remove: shown on hover or keyboard focus, so rows stay calm. */
+.layerTools {
+  display: none;
+  flex: none;
+}
+
+.layer:hover .layerTools,
+.layer:focus-within .layerTools {
+  display: inline-flex;
 }
