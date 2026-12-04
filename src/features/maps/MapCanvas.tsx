@@ -119,6 +119,9 @@ interface Ghost {
 
 type Dir = 'left' | 'right' | 'up' | 'down'
 
+/** The smallest zoom a map opens at, so its cards can be read (R5). */
+const READABLE = 0.75
+
 export function MapCanvas({ map }: { map: MindMap }) {
   const doc = useWorkspace((s) => s.doc)!
   const store = useWorkspaceStore()
@@ -221,16 +224,25 @@ export function MapCanvas({ map }: { map: MindMap }) {
   // Fit once more when the cards have their real sizes: the first fit uses
   // guessed sizes, so wide cards could open cut off at the edge.
   const fittedFor = useRef<ID | null>(null)
+  // Open readable (audit R5): fit the whole map, but never smaller than
+  // READABLE — a bigger map opens at its top-left corner instead, and "Fit to
+  // screen" still shows all of it.
+  const openView = useCallback(async () => {
+    await flow.fitView({ padding: 0.3, maxZoom: 1 })
+    if (flow.getZoom() >= READABLE) return
+    const b = flow.getNodesBounds(flow.getNodes())
+    await flow.setViewport({ x: 32 - b.x * READABLE, y: 72 - b.y * READABLE, zoom: READABLE })
+  }, [flow])
   useEffect(() => {
     if (fittedFor.current === map.id || placed.size === 0) return
     for (const id of placed.keys()) if (!sizes.has(id)) return
     // Wait for the layout to settle (sizes move cards); a newer change resets the wait.
     const t = setTimeout(() => {
       fittedFor.current = map.id
-      void flow.fitView({ padding: 0.3, maxZoom: 1 })
+      void openView()
     }, 120)
     return () => clearTimeout(t)
-  }, [placed, sizes, flow, map.id])
+  }, [placed, sizes, map.id, openView])
 
   /* ---------- Cards and lines for the canvas ---------- */
 
@@ -1054,7 +1066,7 @@ export function MapCanvas({ map }: { map: MindMap }) {
             onPaneClick={() => select(null)}
             connectionRadius={36}
             fitView
-            fitViewOptions={{ padding: 0.3, maxZoom: 1 }}
+            fitViewOptions={{ padding: 0.3, maxZoom: 1, minZoom: READABLE }}
             minZoom={0.2}
             maxZoom={2}
             panOnScroll

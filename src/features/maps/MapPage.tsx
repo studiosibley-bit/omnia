@@ -2,7 +2,7 @@ import { ReactFlowProvider } from '@xyflow/react'
 import { Copy, Ellipsis, GitFork, LayoutDashboard, Map as MapIcon, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { duplicateMap, trashMap, updateMap } from '../../core/maps'
-import { mapTrail } from '../../core/atlas'
+import { mapTrail, placeOf } from '../../core/atlas'
 import { useActions, useWorkspace } from '../../state/react'
 import { AutoTextarea } from '../../ui/AutoTextarea'
 import { Button } from '../../ui/Button'
@@ -32,6 +32,7 @@ export default function MapPage() {
       />
     )
   }
+  const place = map.atlas ? placeOf(doc, map) : undefined
 
   // A drawn map inside another (a town on a region map): the way back up.
   const trail = map.style === 'atlas' ? mapTrail(doc, map.id) : []
@@ -68,6 +69,10 @@ export default function MapPage() {
         {map.storyId && doc.projects[map.storyId] ? (
           <Link className={styles.kind} to={`${base}/story/${map.storyId}?view=map`}>
             Plot board · {doc.projects[map.storyId]!.title || 'Untitled story'}
+          </Link>
+        ) : place ? (
+          <Link className={styles.kind} to={`${base}/entry/${place.id}`}>
+            Drawn map of {place.title || 'Untitled'}
           </Link>
         ) : (
           <span className={styles.kind}>

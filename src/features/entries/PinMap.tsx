@@ -1,5 +1,5 @@
 /**
- * A place's map (D59): a map picture — historical, or one you drew — with
+ * A place's map (D59): its drawn maps (L9, D80), and a map picture — historical, or a scan — with
  * pins on it for places, events, people, or just a label. Choose what to pin,
  * then click where it goes; drag a pin to move it; click it to open it or take
  * it off. Places inside this one that aren't pinned yet are offered first.
@@ -19,6 +19,7 @@ import { ImageError, prepareImage } from '../../ui/images'
 import { Menu } from '../../ui/Menu'
 import { toast } from '../../ui/toast'
 import { EntityPicker } from './EntityPicker'
+import { PlaceDrawnMaps } from './PlaceDrawnMaps'
 import { Block } from './parts'
 import styles from './PinMap.module.css'
 
@@ -99,6 +100,7 @@ export function PinMap({ doc, entity }: { doc: SpaceDoc; entity: Entity }) {
   if (!entity.mapImageId) {
     return (
       <Block title="Map">
+        <PlaceDrawnMaps doc={doc} entity={entity} />
         <div
           className={styles.empty}
           onDragOver={(e) => e.dataTransfer.types.includes('Files') && e.preventDefault()}
@@ -109,8 +111,8 @@ export function PinMap({ doc, entity }: { doc: SpaceDoc; entity: Entity }) {
         >
           <MapPin size={22} aria-hidden="true" />
           <p>
-            Add a map of {name} — a historical map, or one you drew — and pin places, events and
-            people on it.
+            Or add a map picture of {name} — a historical map, a scan, a sketch — and pin places,
+            events and people on it.
           </p>
           <Button
             variant="secondary"
@@ -177,6 +179,7 @@ export function PinMap({ doc, entity }: { doc: SpaceDoc; entity: Entity }) {
         </span>
       }
     >
+      <PlaceDrawnMaps doc={doc} entity={entity} />
       {file}
       {labeling && (
         <form

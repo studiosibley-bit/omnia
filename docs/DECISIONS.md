@@ -1524,3 +1524,25 @@ From the whole-app audit (docs/AUDIT.md).
   saving a footnote's text dropped its source link. The research example made before D78
   already had title-only footnotes, which stay that way. A newly added example shows "Author,
   Title (Date)."
+
+## D80 — Audit batch 6: pictures and maps (2026-12-04)
+
+- **L9. A place and its drawn maps are linked.** A drawn map can say which place it shows
+  (`MindMap.placeId`, set from **Map of** in the map's own panel). The map's header then reads
+  "Drawn map of …" and links to the place. A Location's **Map** section lists its drawn maps to
+  open (with their look), and offers **Draw a map of …**, which opens a new drawn map already
+  linked, and **Use a drawn map…**. The map picture with pins is still there underneath. Taking a
+  map off a place leaves the map itself. A place in the trash stops being shown as the map's
+  place. The link is kept through export and import (`setMapPlace`, `placeOf`, `ownMapsOf` in
+  `core/atlas.ts`).
+- **L11. Pictures you already have are offered.** The storyboard offers each scene the pictures
+  of who and what is in it (place and point of view first). The mood board offers the pictures of
+  the story's cast and places, starting with those in the most scenes; a picture added there is
+  captioned with the entry's name. Clicking one adds the same picture, shared rather than copied
+  (`core/pictures.ts`, `PictureIdeas`).
+- **R4. A compact storyboard.** Scenes with pictures keep their full picture strip. Runs of scenes
+  without any sit together under their act as small tiles, each with Add, a drop target for
+  pictures, and up to three suggestions.
+- **R5. Maps open readable.** A map or plot board fits itself on opening but never below 75% zoom.
+  A bigger board opens at its top-left corner, below the toolbar, and **Fit to screen** still
+  shows all of it.

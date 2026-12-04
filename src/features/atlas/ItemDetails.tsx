@@ -6,9 +6,9 @@
 import { ExternalLink, ImagePlus, Link2, Map as MapIcon, Plus, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { closerLook, createMapFor, itemName, linkedMapOf } from '../../core/atlas'
+import { closerLook, createMapFor, itemName, linkedMapOf, setMapPlace } from '../../core/atlas'
 import type { SpaceDoc } from '../../core/doc'
-import type { ID, MapItem } from '../../core/model/types'
+import type { ID, MapItem, MindMap } from '../../core/model/types'
 import { useActions } from '../../state/react'
 import { AutoTextarea } from '../../ui/AutoTextarea'
 import { Button } from '../../ui/Button'
@@ -22,7 +22,7 @@ import styles from './Atlas.module.css'
 type Set_ = (changes: Partial<MapItem>, label?: string, key?: string) => void
 
 /** A small chip for an entry: its picture or icon and name; click to open it. */
-function EntryChip({ doc, id, onRemove }: { doc: SpaceDoc; id: ID; onRemove?: () => void }) {
+export function EntryChip({ doc, id, onRemove }: { doc: SpaceDoc; id: ID; onRemove?: () => void }) {
   const navigate = useNavigate()
   const e = doc.entities[id]
   const type = e ? doc.entityTypes[e.typeId] : undefined
@@ -478,6 +478,43 @@ export function OpensMap({
             </select>
           )}
         </>
+      )}
+    </div>
+  )
+}
+
+/** Which place a drawn map is of (L9, D80): shown on the place's own page. */
+export function MapOfPlace({ doc, map }: { doc: SpaceDoc; map: MindMap }) {
+  const { perform } = useActions()
+  const placeTypes = new Set(
+    Object.values(doc.entityTypes)
+      .filter((t) => !t.deletedAt && (t.layout === 'place' || t.presetKey === 'location'))
+      .map((t) => t.id),
+  )
+  const setPlace = (placeId: ID | null) =>
+    perform(placeId ? 'Map of a place' : 'Unlink place', (ctx, d) =>
+      setMapPlace(d!, map.id, placeId, ctx),
+    )
+  return (
+    <div className={styles.field}>
+      <span>Map of</span>
+      {map.placeId ? (
+        <span className={styles.chips}>
+          <EntryChip doc={doc} id={map.placeId} onRemove={() => setPlace(null)} />
+        </span>
+      ) : (
+        <EntityPicker
+          doc={doc}
+          exclude={new Set()}
+          typeIds={placeTypes.size > 0 ? placeTypes : undefined}
+          label="Which place is this a map of?"
+          onPick={(id) => setPlace(id)}
+          trigger={
+            <Button size="sm" variant="ghost" className={styles.linkButton}>
+              <Link2 size={14} aria-hidden="true" /> Choose a place…
+            </Button>
+          }
+        />
       )}
     </div>
   )

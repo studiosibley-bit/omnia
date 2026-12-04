@@ -414,6 +414,7 @@ function rekeyRecords(
       id: ref(m.id),
       spaceId,
       ...(m.storyId ? { storyId: ref(m.storyId) } : {}),
+      ...(m.placeId ? { placeId: ref(m.placeId) } : {}),
     })),
     mapNodes: (data.mapNodes ?? []).map((n) => ({
       ...n,

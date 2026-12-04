@@ -338,6 +338,8 @@ export interface MindMap extends Meta {
   style: MapStyle
   /** Set on a story's own plot board (D54): the story it maps. */
   storyId?: ID | null
+  /** A drawn map of a place (audit L9, D80): the Location entry it depicts. */
+  placeId?: ID | null
   /** A drawn map (style 'atlas', D61): its look, description and layers. */
   atlas?: AtlasSettings
 }

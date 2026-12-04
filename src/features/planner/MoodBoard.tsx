@@ -2,7 +2,9 @@
  * The story's mood board (D59): pictures, colours and words that feel like the
  * story, pinned together in one place. Add pictures (or drop them on the
  * board), a colour, or a line of words; caption anything; move things along;
- * click a picture to see it large. Kept with the story (not a version of it).
+ * click a picture to see it large. Pictures already given to the story's
+ * characters and places are offered to add (L11). Kept with the story (not a
+ * version of it).
  */
 import { ChevronLeft, ChevronRight, ImagePlus, Palette, Quote, Trash2, X } from 'lucide-react'
 import { useRef, useState, type CSSProperties } from 'react'
@@ -10,6 +12,8 @@ import type { SpaceDoc } from '../../core/doc'
 import { newId } from '../../core/ids'
 import type { MoodItem, Project } from '../../core/model/types'
 import { updateProject } from '../../core/ops'
+import { storyPictureIdeas } from '../../core/pictures'
+import { currentPlan } from '../../core/plans'
 import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
@@ -17,6 +21,7 @@ import { StoredImage } from '../../ui/ImageSlot'
 import { ImageError, prepareImage } from '../../ui/images'
 import { LineInput } from '../../ui/LineInput'
 import { toast } from '../../ui/toast'
+import { PictureIdeas } from './PictureIdeas'
 import styles from './MoodBoard.module.css'
 
 export function MoodBoard({ doc, story }: { doc: SpaceDoc; story: Project }) {
@@ -27,6 +32,15 @@ export function MoodBoard({ doc, story }: { doc: SpaceDoc; story: Project }) {
   const [over, setOver] = useState(false)
   const [viewing, setViewing] = useState<MoodItem | null>(null)
   const [color, setColor] = useState('#a8732a')
+  // Pictures of the story's characters and places, not on the board yet (L11).
+  const plan = currentPlan(doc, story.id)
+  const ideas = plan
+    ? storyPictureIdeas(
+        doc,
+        plan,
+        items.flatMap((m) => (m.imageId ? [m.imageId] : [])),
+      )
+    : []
 
   const save = (label: string, next: MoodItem[], key?: string) =>
     perform(
@@ -137,6 +151,17 @@ export function MoodBoard({ doc, story }: { doc: SpaceDoc; story: Project }) {
           onChange={(e) => void addFiles(e.target.files)}
         />
       </div>
+
+      <PictureIdeas
+        ideas={ideas}
+        label="From the story’s characters and places"
+        onAdd={(idea) =>
+          save('Add picture', [
+            ...items,
+            { id: newId(), kind: 'image', imageId: idea.imageId, text: idea.entity.title },
+          ])
+        }
+      />
 
       {items.length === 0 ? (
         <div className={styles.empty}>

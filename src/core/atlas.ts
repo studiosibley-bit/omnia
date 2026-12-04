@@ -10,7 +10,7 @@
 import type { SpaceDoc } from './doc'
 import { isLive } from './doc'
 import { createMap } from './maps'
-import type { AtlasLook, AtlasSettings, ID, MapItem, MindMap } from './model/types'
+import type { AtlasLook, AtlasSettings, Entity, ID, MapItem, MindMap } from './model/types'
 import { OpError, type OpContext } from './ops'
 import type { Patch } from './patch'
 
@@ -101,7 +101,7 @@ export function ensureZonesLayer(
 
 export function createAtlas(
   doc: SpaceDoc,
-  input: { title: string; look: AtlasLook; storyId?: ID | null },
+  input: { title: string; look: AtlasLook; storyId?: ID | null; placeId?: ID | null },
   ctx: OpContext,
 ): { map: MindMap; patches: Patch[] } {
   const made = createMap(doc, { title: input.title, style: 'atlas' }, ctx)
@@ -109,6 +109,7 @@ export function createAtlas(
     ...made.map,
     atlas: newAtlasSettings(input.look, ctx.newId),
     ...(input.storyId ? { storyId: input.storyId } : {}),
+    ...(input.placeId ? { placeId: input.placeId } : {}),
   }
   return { map, patches: [{ table: 'maps', id: map.id, before: null, after: map }] }
 }
@@ -614,15 +615,34 @@ export function createMapFor(
   }
 }
 
-/** Drawn maps of an entry itself: opened from an object that stands for it. */
+/**
+ * Drawn maps of an entry itself: the maps that say they're of this place
+ * (L9), and maps opened from an object that stands for it.
+ */
 export function ownMapsOf(doc: SpaceDoc, entityId: ID): MindMap[] {
-  const ids = new Set(
-    Object.values(doc.mapItems)
-      .filter((m) => m.entityId === entityId && isLive(m) && liveAtlas(doc, m.mapId))
-      .map((m) => m.linkMapId),
+  const ids = new Set<ID | null | undefined>(
+    Object.values(doc.maps)
+      .filter((m) => m.placeId === entityId)
+      .map((m) => m.id),
   )
+  for (const m of Object.values(doc.mapItems))
+    if (m.entityId === entityId && isLive(m) && liveAtlas(doc, m.mapId)) ids.add(m.linkMapId)
   return [...ids].flatMap((id) => {
     const m = liveAtlas(doc, id)
     return m ? [m] : []
   })
+}
+
+/** The place a drawn map is of (L9), if it's still there. */
+export function placeOf(doc: SpaceDoc, map: MindMap): Entity | undefined {
+  const e = map.placeId ? doc.entities[map.placeId] : undefined
+  return e && isLive(e) ? e : undefined
+}
+
+/** Say which place a drawn map is of (or none). One map can be of one place. */
+export function setMapPlace(doc: SpaceDoc, mapId: ID, placeId: ID | null, ctx: OpContext): Patch[] {
+  const before = must(doc.maps[mapId], 'Map')
+  if (!before.atlas) throw new OpError('Not a drawn map')
+  if ((before.placeId ?? null) === placeId) return []
+  return [{ table: 'maps', id: mapId, before, after: { ...before, placeId, updatedAt: ctx.now() } }]
 }

@@ -133,6 +133,7 @@ keyboard-only use · a very long document (speed) · screenplay editor at narrow
 - 2026-12-04 — batch 3 (D76, D77): R1, R2, R3.
 - 2026-12-04 — batch 4 (D78): L4, L5, L6, R7.
 - 2026-12-04 — batch 5 (D79): L7, L8, L10; mentions and citations open on click.
+- 2026-12-04 — batch 6 (D80): L9, L11, R4, R5.
 
 ## Suggested batches
 

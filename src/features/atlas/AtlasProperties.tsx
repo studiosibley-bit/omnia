@@ -21,7 +21,7 @@ import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { AutoTextarea } from '../../ui/AutoTextarea'
 import { assetOf } from './assets'
-import { EntryHeader, ItemDetails, LinkedEntry, OpensMap } from './ItemDetails'
+import { EntryHeader, ItemDetails, LinkedEntry, MapOfPlace, OpensMap } from './ItemDetails'
 import { dashFor, LINE_STYLES, presetOf } from './strokes'
 import styles from './Atlas.module.css'
 
@@ -231,6 +231,7 @@ export function AtlasProperties({
             }
           />
         </label>
+        <MapOfPlace doc={doc} map={map} />
         <label className={styles.field}>
           <span>Look</span>
           <select
