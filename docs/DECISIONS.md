@@ -1546,3 +1546,32 @@ From the whole-app audit (docs/AUDIT.md).
 - **R5. Maps open readable.** A map or plot board fits itself on opening but never below 75% zoom.
   A bigger board opens at its top-left corner, below the toolbar, and **Fit to screen** still
   shows all of it.
+
+## D81 — Audit batch 7: polish (2026-12-04)
+
+- **R6. One name for each thing.** A document's "Kind" is now **Format**, as it is for a story.
+  The story tab "Characters" is now **Arcs**, since it shows their arcs, and "Scenes" is now
+  **Scene board**. The scene hub uses the scene panel's labels: Where, When in the story and
+  Who's in it.
+- **R8. Writing's Recent list.** It now says "What you've opened or written in lately". When two
+  or more empty "Untitled" documents are lying around, Recent and All offer to **Move them to the
+  trash**, with Undo.
+- **R9. ⌘K starts fresh.** This turned out to be fixed already: the palette clears its search
+  each time it opens. Checked again here.
+- **R10. Lists alike.** Every entry list with at least one entry has the same filter box. It used
+  to appear only from six entries up, so Locations had one and Events didn't.
+- **P1. Settings.** Under Appearance, **Text size** (Standard, Larger, Largest) scales the whole
+  app. **New documents** sets a default font, text size, paper and view, which the New document
+  page setup starts from. Scripts keep their standard font and size, and writing in a story
+  follows the story's setup. **Keyboard shortcuts** opens the list. All of these are kept on
+  this computer (`app/preferences.ts`).
+- **P2.** The New map dialog describes a Drawn map as drawing the world.
+- **P3.** No text is smaller than 12px. Badges, chips, scene numbers and initials are 12px, and
+  small avatar circles are slightly larger so the initials fit.
+- **P4.** The Subplots tab badge reads "1 open", and its tooltip explains it: clues planted but
+  not paid off yet.
+- **P5.** The overview banner without a cover is a plain tint. The thin line icon on it looked
+  like a glitch.
+- **P6.** Connections wrap long names and wordings instead of cutting them off or scrolling
+  sideways.
+- **P7.** Note previews show mentioned names without the "@".

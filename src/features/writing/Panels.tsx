@@ -224,7 +224,7 @@ function DetailsPanel({ doc, document: d }: { doc: SpaceDoc; document: WritingDo
   return (
     <div className={styles.details}>
       <label className={styles.field}>
-        <span>Kind</span>
+        <span>Format</span>
         <select
           className={styles.input}
           value={d.kind}

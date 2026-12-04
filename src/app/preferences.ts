@@ -1,0 +1,95 @@
+/**
+ * Preferences kept on this computer (audit P1, D81), like the colour theme:
+ *  - the app's text size, for easier reading;
+ *  - defaults for new documents (font, size, paper, view).
+ * Nothing in your spaces changes when these do.
+ */
+import type { PaperSize, WritingKind, WritingSettings } from '../core/model/types'
+import { isScript } from '../core/writing'
+
+/* ---------- App text size ---------- */
+
+export type TextSize = 'standard' | 'larger' | 'largest'
+
+export const TEXT_SIZES: Array<{ value: TextSize; label: string; scale: number }> = [
+  { value: 'standard', label: 'Standard', scale: 1 },
+  { value: 'larger', label: 'Larger', scale: 1.125 },
+  { value: 'largest', label: 'Largest', scale: 1.25 },
+]
+
+const TEXT_KEY = 'studio.textSize'
+
+export function loadTextSize(storage: Storage | undefined): TextSize {
+  try {
+    const v = storage?.getItem(TEXT_KEY)
+    return TEXT_SIZES.some((t) => t.value === v) ? (v as TextSize) : 'standard'
+  } catch {
+    return 'standard'
+  }
+}
+
+export function saveTextSize(storage: Storage | undefined, size: TextSize) {
+  try {
+    storage?.setItem(TEXT_KEY, size)
+  } catch {
+    /* Not saved; it still applies until the app is closed. */
+  }
+}
+
+/** Everything sized in rem (text, spacing) grows with the root size. */
+export function applyTextSize(root: HTMLElement, size: TextSize) {
+  const scale = TEXT_SIZES.find((t) => t.value === size)?.scale ?? 1
+  root.style.fontSize = scale === 1 ? '' : `${scale * 100}%`
+}
+
+/* ---------- Defaults for new documents ---------- */
+
+export interface DocumentDefaults {
+  font?: string
+  /** Points. */
+  size?: number
+  page?: Exclude<PaperSize, 'custom'>
+  view?: 'continuous' | 'page'
+}
+
+const DOC_KEY = 'studio.documentDefaults'
+
+export function loadDocumentDefaults(storage: Storage | undefined): DocumentDefaults {
+  try {
+    const v = JSON.parse(storage?.getItem(DOC_KEY) ?? '{}') as unknown
+    return v && typeof v === 'object' ? (v as DocumentDefaults) : {}
+  } catch {
+    return {}
+  }
+}
+
+export function saveDocumentDefaults(storage: Storage | undefined, d: DocumentDefaults) {
+  try {
+    storage?.setItem(DOC_KEY, JSON.stringify(d))
+  } catch {
+    /* Not saved. */
+  }
+}
+
+/**
+ * The page setup a new document of this kind starts with: your defaults on
+ * top of the kind's own. Scripts keep their standard font and size.
+ */
+export function startingSetup(kind: WritingKind, d: DocumentDefaults): WritingSettings {
+  const s: WritingSettings = {}
+  if (d.page) s.page = d.page
+  if (d.view) s.view = d.view
+  if (!isScript(kind)) {
+    if (d.font) s.font = d.font
+    if (d.size) s.size = d.size
+  }
+  return s
+}
+
+export function browserStorage(): Storage | undefined {
+  try {
+    return window.localStorage
+  } catch {
+    return undefined
+  }
+}

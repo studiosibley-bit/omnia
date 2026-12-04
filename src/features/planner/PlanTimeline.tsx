@@ -204,7 +204,7 @@ export function PlanTimeline({
 
       {timeline.told.length === 0 ? (
         <p className={styles.muted}>
-          Add scenes in the Outline or Board to see them on the timeline.
+          Add scenes in the Outline or Scene board to see them on the timeline.
         </p>
       ) : order === 'told' ? (
         <div className={styles.tlTrack} role="list" aria-label="Scenes in the order they’re told">

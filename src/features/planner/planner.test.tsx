@@ -95,7 +95,7 @@ describe('Story planner', () => {
     s().perform('Arc', (ctx, d) =>
       updatePlan(d!, plan()!.id, { arcs: [newArc(entity.id, () => 'arc1')] }, ctx),
     )
-    await user.click(screen.getByRole('tab', { name: 'Characters' }))
+    await user.click(screen.getByRole('tab', { name: 'Arcs' }))
     const card = await screen.findByRole('region', { name: 'Maren’s arc' })
     await user.type(within(card).getByRole('textbox', { name: 'Maren: Wants' }), 'To be left alone')
     await user.selectOptions(
@@ -210,7 +210,7 @@ describe('Story planner', () => {
       await screen.findByRole('complementary', { name: /Scene 1 details/ }),
     ).toBeInTheDocument()
 
-    await user.click(screen.getByRole('tab', { name: 'Scenes' }))
+    await user.click(screen.getByRole('tab', { name: 'Scene board' }))
     const act1 = screen.getByRole('region', { name: 'Act 1 — Setup' })
     expect(within(act1).getByRole('button', { name: /The bell goes quiet/ })).toBeInTheDocument()
   })
@@ -218,7 +218,7 @@ describe('Story planner', () => {
   it('adds scenes from the board and moves them by dragging', async () => {
     const { plan, user } = await setup()
     await user.click(await screen.findByRole('button', { name: /Start planning/ }))
-    await user.click(screen.getByRole('tab', { name: 'Scenes' }))
+    await user.click(screen.getByRole('tab', { name: 'Scene board' }))
     const act1 = screen.getByRole('region', { name: 'Act 1 — Setup' })
     await user.click(within(act1).getAllByRole('button', { name: 'Scene' })[0]!)
     await user.keyboard('Wick at dawn{Enter}Ilse arrives{Enter}{Escape}')

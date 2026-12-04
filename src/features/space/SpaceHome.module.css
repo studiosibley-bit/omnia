@@ -35,14 +35,6 @@
   );
 }
 
-.heroIcon {
-  position: absolute;
-  right: 8%;
-  top: 50%;
-  transform: translateY(-50%);
-  opacity: 0.35;
-}
-
 .heroText {
   grid-column: 1 / span 9;
   grid-row: 1;

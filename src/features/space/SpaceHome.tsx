@@ -12,7 +12,7 @@ import { useActions, useWorkspace } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { Menu } from '../../ui/Menu'
 import { plural, timeAgo } from '../../ui/format'
-import { EntityIcon, SPACE_KIND_ICONS } from '../../ui/icons'
+import { EntityIcon } from '../../ui/icons'
 import { ImageSlot, StoredImage, TintedCover } from '../../ui/ImageSlot'
 import { Panel } from '../../ui/Panel'
 import { displayValue, initials } from '../entries/display'
@@ -106,7 +106,6 @@ export function SpaceHome() {
 
   const types = entityTypesInOrder(doc)
   const info = SPACE_KIND_INFO[doc.space.kind]
-  const KindIcon = SPACE_KIND_ICONS[doc.space.kind]
   const base = `/space/${doc.space.id}`
   // Quick create: the types you use most, then the rest in their usual order.
   const quick = [...types]
@@ -128,11 +127,8 @@ export function SpaceHome() {
             updateSpace(doc.space, { coverImageId }, ctx),
           )
         }
-        placeholder={
-          <TintedCover color={doc.space.color}>
-            <KindIcon size={96} strokeWidth={0.75} className={styles.heroIcon} />
-          </TintedCover>
-        }
+        // A plain tint until a cover is added: the kind's thin line icon here read as a glitch (P5).
+        placeholder={<TintedCover color={doc.space.color} />}
       />
       <div className={styles.heroText}>
         <p className={styles.kind}>{info.label}</p>

@@ -65,6 +65,7 @@ import { Menu, type MenuItem } from '../../ui/Menu'
 import { Segmented } from '../../ui/Segmented'
 import { TextField } from '../../ui/TextField'
 import { toast } from '../../ui/toast'
+import { browserStorage, loadDocumentDefaults, startingSetup } from '../../app/preferences'
 import { KindIcon } from './KindIcon'
 import { ProgressView, TodayCard } from './Progress'
 import { IMPORT_ACCEPT, importFile } from './exchange'
@@ -81,7 +82,12 @@ const DRAG = 'text/x-writing-doc'
 const STANDALONE = 'own'
 
 const VIEWS: Array<{ view: View; label: string; icon: typeof Clock; hint: string }> = [
-  { view: 'recent', label: 'Recent', icon: Clock, hint: 'What you’ve had open lately.' },
+  {
+    view: 'recent',
+    label: 'Recent',
+    icon: Clock,
+    hint: 'What you’ve opened or written in lately.',
+  },
   { view: 'all', label: 'All documents', icon: FileStack, hint: 'Everything you’ve written here.' },
   { view: 'favourites', label: 'Favourites', icon: Star, hint: 'Starred, to find them fast.' },
   { view: 'drafts', label: 'Drafts', icon: NotebookPen, hint: 'Still being drafted or revised.' },
@@ -160,6 +166,17 @@ export function WritingHome() {
   const live = useMemo(() => liveDocuments(doc), [doc])
   const documents = live.filter((d) => d.role === 'document')
   const normal = documents.filter((d) => !d.archived && !d.template)
+  // Blank "Untitled" documents left behind (R8): offered to clear away together.
+  const blank = normal.filter((d) => !d.title.trim() && d.words === 0 && !d.planNodeId)
+  const clearBlank = () => {
+    const n = blank.length
+    perform(`Move ${n} empty documents to the trash`, (ctx, d) =>
+      blank.flatMap((b) => trashDocument(d!, b.id, ctx)),
+    )
+    toast(`Moved ${n} empty documents to the trash`, {
+      action: { label: 'Undo', run: () => undo() },
+    })
+  }
   const projects = writingProjects(doc)
 
   // What this view shows.
@@ -624,6 +641,14 @@ export function WritingHome() {
                 </span>
               )}
             </p>
+            {blank.length > 1 && (view === 'recent' || view === 'all') && !query.trim() && (
+              <p className={styles.blankNote}>
+                {blank.length} empty “Untitled” documents are here.{' '}
+                <button type="button" className={styles.crumb} onClick={clearBlank}>
+                  Move them to the trash
+                </button>
+              </p>
+            )}
           </header>
 
           <div className={styles.dashTools}>
@@ -747,7 +772,7 @@ export function WritingHome() {
               <thead>
                 <tr>
                   <th>Title</th>
-                  <th>Kind</th>
+                  <th>Format</th>
                   <th className={styles.num}>Words</th>
                   <th>Status</th>
                   <th>Written</th>
@@ -1108,10 +1133,19 @@ export function NewDocumentDialog({
   const [choice, setChoice] = useState<{ kind: WritingKind } | { template: ID }>({ kind: 'novel' })
   // Page setup (D71): a second step, starting from the kind's defaults.
   const [step, setStep] = useState<'kind' | 'setup'>('kind')
-  const [setup, setSetup] = useState<WritingSettings>({})
+  // …and from your defaults for new documents, if you've set any (Settings, P1).
+  const startFor = (next: { kind: WritingKind } | { template: ID }) =>
+    'kind' in next ? startingSetup(next.kind, loadDocumentDefaults(browserStorage())) : {}
+  const [setup, setSetup] = useState<WritingSettings>(() => startFor({ kind: 'novel' }))
   const pick = (next: { kind: WritingKind } | { template: ID }) => {
     setChoice(next)
-    setSetup({})
+    setSetup(startFor(next))
+  }
+  // Each time it opens, start from the defaults as they are now.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (wasOpen !== open) {
+    setWasOpen(open)
+    if (open) setSetup(startFor(choice))
   }
   const [projectId, setProjectId] = useState<ID | ''>(place?.projectId ?? '')
   const projects = writingProjects(doc)
@@ -1134,7 +1168,8 @@ export function NewDocumentDialog({
               title: title.trim(),
               kind: choice.kind,
               ...where,
-              ...(Object.keys(setup).length ? { settings: setup } : {}),
+              // Writing in a story follows the story's setup (D77).
+              ...(Object.keys(setup).length && !story ? { settings: setup } : {}),
             },
             ctx,
           ),
@@ -1143,7 +1178,7 @@ export function NewDocumentDialog({
     onOpenChange(false)
     setTitle('')
     setStep('kind')
-    setSetup({})
+    setSetup(startFor(choice))
     navigate(`/space/${doc.space.id}/write/${r.document.id}`)
   }
 

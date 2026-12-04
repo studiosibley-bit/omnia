@@ -642,7 +642,7 @@ function HubArcs({
   if (plan.arcs.length === 0) {
     return (
       <p className={hub.muted}>
-        Follow how a character changes in Characters; their turning points show here.
+        Follow how a character changes in Arcs; their turning points show here.
       </p>
     )
   }
@@ -1145,7 +1145,7 @@ function CastAndPlaces({ doc, plan }: { doc: SpaceDoc; plan: StoryPlan }) {
       <Panel title={`Cast · ${cast.length}`}>
         {cast.length === 0 ? (
           <p className={styles.muted}>
-            Characters show here as you put them in scenes — as point of view, in “Characters”, or
+            Characters show here as you put them in scenes — as point of view, in “Who’s in it”, or
             with an @mention.
           </p>
         ) : (

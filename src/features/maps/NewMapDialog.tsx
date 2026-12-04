@@ -73,7 +73,11 @@ export function NewMapDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="New map"
-      description="A map is for thinking out loud: ideas, people, places — and how they connect."
+      description={
+        style === 'atlas'
+          ? 'Draw the world: towns, roads, rivers and rooms — and pin your places and people on it.'
+          : 'A map is for thinking out loud: ideas, people, places — and how they connect.'
+      }
       width="md"
       onSubmit={submit}
       footer={

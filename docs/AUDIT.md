@@ -134,6 +134,7 @@ keyboard-only use · a very long document (speed) · screenplay editor at narrow
 - 2026-12-04 — batch 4 (D78): L4, L5, L6, R7.
 - 2026-12-04 — batch 5 (D79): L7, L8, L10; mentions and citations open on click.
 - 2026-12-04 — batch 6 (D80): L9, L11, R4, R5.
+- 2026-12-04 — batch 7 (D81): R6, R8, R9 (already fixed), R10, P1–P7. Pass 1 of the audit is done.
 
 ## Suggested batches
 

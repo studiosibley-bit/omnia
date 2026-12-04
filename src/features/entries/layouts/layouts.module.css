@@ -321,7 +321,7 @@
   border-radius: 50%;
   border: 1.5px solid var(--cat);
   color: var(--cat);
-  font-size: 0.625rem;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 

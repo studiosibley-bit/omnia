@@ -2,7 +2,8 @@
  * Settings (D57). Appearance: light / dark / system, and a colour theme — a
  * preset or your own accent colour and background tint. Purely visual: kept on
  * this computer, applied at once, and nothing in your spaces changes. Also
- * here: backing everything up.
+ * here: the app's text size, defaults for new documents, keyboard shortcuts
+ * (P1, D81) and backing everything up.
  */
 import { Check, RotateCcw, ShieldCheck } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
@@ -32,6 +33,7 @@ import { Panel } from '../../ui/Panel'
 import { Segmented } from '../../ui/Segmented'
 import { toast } from '../../ui/toast'
 import { EncouragementSettings } from './EncouragementSettings'
+import { DocumentDefaultsSettings, ShortcutsSetting, TextSizeSetting } from './PreferenceSettings'
 import styles from './SettingsPage.module.css'
 
 function storage(): Storage | undefined {
@@ -157,6 +159,8 @@ export function SettingsPage() {
             </div>
             <Segmented label="Light or dark" options={MODES} value={mode} onChange={chooseMode} />
           </div>
+
+          <TextSizeSetting />
 
           <div>
             <h3 className={styles.label}>Colour theme</h3>
@@ -286,7 +290,11 @@ export function SettingsPage() {
         </div>
       </Panel>
 
+      <DocumentDefaultsSettings />
+
       <EncouragementSettings />
+
+      <ShortcutsSetting />
 
       <Panel title="Your data">
         <div className={styles.row}>

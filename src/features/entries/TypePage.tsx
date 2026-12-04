@@ -125,7 +125,8 @@ export function TypePage() {
           </p>
         </div>
         <div className={styles.actions}>
-          {entries.length >= 6 && (
+          {/* Every list with entries has the same filter box (R10). */}
+          {entries.length > 0 && (
             <label className={styles.filter}>
               <Search size={14} aria-hidden="true" />
               <input

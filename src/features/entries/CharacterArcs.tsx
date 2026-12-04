@@ -1,7 +1,7 @@
 /**
  * A character's arc on their own page (audit L8): what they want and need,
  * the flaw in the way, who they are at the start and the end, and the steps
- * of their journey — the same arc as the story planner's Characters tab,
+ * of their journey — the same arc as the story planner's Arcs tab,
  * edited in either place. Characters in a story without an arc yet get a
  * button to start following one.
  */
@@ -153,7 +153,7 @@ function ArcBlock({
       </h3>
       {journey.length === 0 ? (
         <p className={styles.muted}>
-          No steps yet — add turning points to their journey in the story’s Characters tab.
+          No steps yet — add turning points to their journey in the story’s Arcs tab.
         </p>
       ) : (
         <ol className={styles.arcSteps}>

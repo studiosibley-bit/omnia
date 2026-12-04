@@ -50,9 +50,9 @@ const VIEWS = [
   ['outline', 'Outline'],
   ['map', 'Story Map'],
   ['timeline', 'Timeline'],
-  ['arcs', 'Characters'],
+  ['arcs', 'Arcs'],
   ['threads', 'Subplots'],
-  ['board', 'Scenes'],
+  ['board', 'Scene board'],
   ['storyboard', 'Storyboard'],
   ['mood', 'Mood Board'],
   ['manuscript', 'Manuscript'],
@@ -147,9 +147,9 @@ export function Planner({
                 <span
                   className={styles.tabCount}
                   data-alert
-                  title={`${openClues} clue${openClues === 1 ? '' : 's'} still open`}
+                  title={`${openClues} clue${openClues === 1 ? '' : 's'} planted but not paid off yet`}
                 >
-                  {openClues}
+                  {openClues} open
                 </span>
               )}
             </button>

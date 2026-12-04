@@ -117,7 +117,7 @@ export function HubSceneDetails({
         />
       </Field>
 
-      <Field label="Location">
+      <Field label="Where">
         {place ? (
           <span className={styles.valueRow}>
             <MapPin size={14} aria-hidden="true" />
@@ -146,7 +146,7 @@ export function HubSceneDetails({
         )}
       </Field>
 
-      <Field label="Time">
+      <Field label="When in the story">
         <span className={styles.valueRow} data-input>
           <CalendarClock size={14} aria-hidden="true" />
           <LineInput
@@ -189,7 +189,7 @@ export function HubSceneDetails({
         )}
       </Field>
 
-      <Field label="Characters">
+      <Field label="Who’s in it">
         <div className={styles.avatars}>
           {cast.map((e) => (
             <span key={e!.id} className={styles.avatarWrap}>

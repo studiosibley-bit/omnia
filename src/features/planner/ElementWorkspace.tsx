@@ -293,7 +293,7 @@ function Contents({
     <Block title="Inside it" count={parts.length}>
       {parts.length === 0 ? (
         <p className={styles.muted}>
-          Nothing yet — add scenes or other parts in the Outline or on the Board.
+          Nothing yet — add scenes or other parts in the Outline or on the Scene board.
         </p>
       ) : (
         <ul className={styles.wsList}>
