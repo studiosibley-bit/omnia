@@ -22,6 +22,7 @@ import type { Change } from '../core/patch'
 import { newId } from '../core/ids'
 import { upgradeAtlasZones } from '../core/atlas'
 import { liftDrafts } from '../core/manuscript'
+import { linkProjectEntries } from '../core/projectLinks'
 import {
   consolidateV5,
   upgradeEntityV2,
@@ -212,6 +213,29 @@ export const MIGRATIONS: readonly DbMigration[] = [
         if (lifted.documents.length) await tx.table('documents').bulkPut(lifted.documents)
         if (lifted.revisions.length) await tx.table('docRevisions').bulkPut(lifted.revisions)
         if (lifted.plans.length) await tx.table('plans').bulkPut(lifted.plans)
+      }
+    },
+  },
+  {
+    // Planning Projects hold their writing (D78): each Project entry gets the record that
+    // holds its documents and word target. Nothing else changes.
+    version: 14,
+    stores: {},
+    upgrade: async (tx) => {
+      const ctx = { now: Date.now, newId }
+      const spaces = await tx.table<Space, string>('spaces').toArray()
+      for (const space of spaces) {
+        if (space.kind !== 'planning') continue
+        const where = <T>(table: string) =>
+          tx.table<T, string>(table).where('spaceId').equals(space.id).toArray()
+        const added = linkProjectEntries(
+          space,
+          await where<EntityType>('entityTypes'),
+          await where<Entity>('entities'),
+          await where<Project>('projects'),
+          ctx,
+        )
+        if (added.length) await tx.table('projects').bulkPut(added)
       }
     },
   },

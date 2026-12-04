@@ -14,7 +14,7 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
-    footnote: { insertFootnote: (note?: string) => ReturnType }
+    footnote: { insertFootnote: (note?: string, sourceId?: string) => ReturnType }
     comment: { setComment: (id: string) => ReturnType }
   }
 }
@@ -75,6 +75,12 @@ export const Footnote = Node.create({
       parseHTML: (el) => el.getAttribute('data-note') ?? el.getAttribute('title') ?? '',
       renderHTML: (attrs) => ({ 'data-note': attrs.note, title: attrs.note }),
     },
+    /** A citation (audit L6): the Source entry it cites. */
+    sourceId: {
+      default: null,
+      parseHTML: (el) => el.getAttribute('data-source'),
+      renderHTML: (attrs) => (attrs.sourceId ? { 'data-source': attrs.sourceId } : {}),
+    },
   }),
   parseHTML: () => [{ tag: 'sup[data-footnote]' }],
   renderHTML: ({ HTMLAttributes }) => [
@@ -85,11 +91,11 @@ export const Footnote = Node.create({
   addCommands() {
     return {
       insertFootnote:
-        (note = '') =>
+        (note = '', sourceId) =>
         ({ state, tr, dispatch }) => {
           const at = state.selection.to
           if (dispatch) {
-            tr.insert(at, this.type.create({ note }))
+            tr.insert(at, this.type.create({ note, sourceId: sourceId ?? null }))
             tr.setSelection(NodeSelection.create(tr.doc, at))
             dispatch(tr.scrollIntoView())
           }

@@ -178,8 +178,10 @@ export function writingMentionIndex(doc: SpaceDoc): ReadonlyMap<ID, WritingMenti
     if (!isLive(d) || d.role !== 'document' || d.template || !d.content) continue
     const counts = new Map<ID, number>()
     const walk = (n: RichContent) => {
-      if (n.type === 'mention' && typeof n.attrs?.id === 'string')
-        counts.set(n.attrs.id, (counts.get(n.attrs.id) ?? 0) + 1)
+      // A mention, or a footnote citing a source (audit L6).
+      const id =
+        n.type === 'mention' ? n.attrs?.id : n.type === 'footnote' ? n.attrs?.sourceId : null
+      if (typeof id === 'string' && id) counts.set(id, (counts.get(id) ?? 0) + 1)
       n.content?.forEach(walk)
     }
     walk(d.content)

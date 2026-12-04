@@ -56,6 +56,7 @@ import { SprintButton } from '../features/sprint/Sprint'
 import { IdeaCapture } from '../features/capture/IdeaCapture'
 import { THEME_EVENT } from '../features/settings/SettingsPage'
 import styles from './AppShell.module.css'
+import { storiesOf } from '../core/projectLinks'
 
 export function AppShell() {
   const spaceMatch = useMatch('/space/:spaceId/*')
@@ -247,9 +248,7 @@ function MapsNav({ doc }: { doc: SpaceDoc }) {
 function StoriesNav({ doc }: { doc: SpaceDoc }) {
   const { perform } = useActions()
   const navigate = useNavigate()
-  const stories = Object.values(doc.projects)
-    .filter((p) => p.deletedAt === undefined)
-    .sort((a, b) => a.createdAt - b.createdAt)
+  const stories = storiesOf(doc)
   const base = `/space/${doc.space.id}`
   function add() {
     const r = perform('New story', (ctx, d) =>

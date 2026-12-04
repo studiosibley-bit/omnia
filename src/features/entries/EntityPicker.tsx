@@ -22,9 +22,14 @@ export function EntityPicker({
   createTypes,
   trigger,
   label,
+  typeIds,
+  placeholder = 'Search entries…',
 }: {
   doc: SpaceDoc
   exclude: ReadonlySet<ID>
+  /** Only entries of these kinds (e.g. Sources, to cite one). */
+  typeIds?: ReadonlySet<ID>
+  placeholder?: string
   onPick: (id: ID) => void
   /** Offer "Create “text”" for a name that isn't there yet. */
   onCreate?: (title: string, typeId?: ID) => void
@@ -45,6 +50,7 @@ export function EntityPicker({
   const groups = useMemo(() => {
     const live = liveEntities(doc).filter((e) => !exclude.has(e.id))
     return entityTypesInOrder(doc)
+      .filter((type) => !typeIds || typeIds.has(type.id))
       .map((type) => ({
         type,
         entries: live
@@ -52,7 +58,7 @@ export function EntityPicker({
           .sort((a, b) => a.title.localeCompare(b.title)),
       }))
       .filter((g) => g.entries.length > 0)
-  }, [doc, exclude])
+  }, [doc, exclude, typeIds])
 
   function close() {
     setOpen(false)
@@ -74,7 +80,7 @@ export function EntityPicker({
             <Command.Input
               value={search}
               onValueChange={setSearch}
-              placeholder="Search entries…"
+              placeholder={placeholder}
               className={styles.input}
               autoFocus
             />

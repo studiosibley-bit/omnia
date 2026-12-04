@@ -115,6 +115,12 @@ clipped text, text sizes off the scale, unnamed buttons): no errors, nothing unn
 - **P4. "Subplots ①" badge** — not clear what the number means; it needs a tooltip or a clearer sign.
 - **P5. Space overview art** — the placeholder lines in the hero look like a glitch.
 
+### Found while fixing
+
+- **P6. Connections panel** on an entry page can show a sideways scrollbar when a connection's
+  wording is long ("Author reading corner — became part of"); it should wrap or shorten.
+- **P7. Note previews** on the overview show raw "@Name" for mentions in bullets.
+
 ### Not covered yet (pass 2)
 
 Drawn maps and mind maps in depth · Tasks / Projects / People / Ideas flows · Lore and Groups
@@ -125,6 +131,7 @@ keyboard-only use · a very long document (speed) · screenplay editor at narrow
 
 - 2026-12-04 — batches 1 and 2 (D75): B1, B2, L1, L2, L3, and R9.
 - 2026-12-04 — batch 3 (D76, D77): R1, R2, R3.
+- 2026-12-04 — batch 4 (D78): L4, L5, L6, R7.
 
 ## Suggested batches
 

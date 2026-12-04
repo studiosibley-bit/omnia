@@ -5,6 +5,7 @@
  * the patches describing the change. It never mutates anything itself. The
  * workspace store applies the patches, records them for undo and saves them.
  */
+import { syncEntryProject } from './projectLinks'
 import { applyPatches, isLive, type SpaceDoc } from './doc'
 import { mentionedIds } from './mentions'
 import { isOutline, toBulletText } from './outline'
@@ -372,7 +373,11 @@ export function createEntity(
     tags: [],
     imageIds: [],
   }
-  const patches: Patch[] = [{ table: 'entities', id: entity.id, before: null, after: entity }]
+  const patches: Patch[] = [
+    { table: 'entities', id: entity.id, before: null, after: entity },
+    // A planning Project also holds writing (D78).
+    ...syncEntryProject(doc, entity, ctx),
+  ]
   let after = applyPatches(doc, patches)
   for (const id of new Set(mentionedIds(input.title))) {
     const other = after.entities[id]
@@ -459,7 +464,8 @@ function entityPatch(
 ): Patch[] {
   const before = must(doc.entities[id], 'Entry')
   const after = { ...change(before), updatedAt: ctx.now() }
-  return [{ table: 'entities', id, before, after }]
+  // A planning Project's writing follows its name (D78).
+  return [{ table: 'entities', id, before, after }, ...syncEntryProject(doc, after, ctx)]
 }
 
 export function updateEntity(

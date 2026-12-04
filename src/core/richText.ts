@@ -127,6 +127,8 @@ export function mapContent(content: RichContent, ref: (id: ID) => ID): RichConte
     const a = { ...attrs }
     if (typeof a.imageId === 'string') a.imageId = ref(a.imageId)
     if (content.type === 'mention' && typeof a.id === 'string') a.id = ref(a.id)
+    // A footnote citing a source (audit L6).
+    if (content.type === 'footnote' && typeof a.sourceId === 'string') a.sourceId = ref(a.sourceId)
     next.attrs = a
   }
   if (content.content) next.content = content.content.map((c) => mapContent(c, ref))

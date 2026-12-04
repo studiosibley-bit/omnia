@@ -25,6 +25,7 @@ import {
   type ViewProps,
 } from './views/views'
 import styles from './TypePage.module.css'
+import { storiesOf } from '../../core/projectLinks'
 
 // The characters workspace uses the canvas library; load it only when needed.
 const CastWorkspace = lazy(() => import('../cast/CastWorkspace'))
@@ -51,7 +52,7 @@ export function TypePage() {
   const type = doc.entityTypes[typeId]
   const [filter, setFilter] = useState('')
   const [scope, setScope] = useState<string>('all') // 'all' | space id (shared) | story id
-  const stories = Object.values(doc.projects).filter((p) => p.deletedAt === undefined)
+  const stories = storiesOf(doc)
   const query = filter.trim().toLowerCase()
   const createEntry = useCreateEntry()
   const { perform } = useActions()

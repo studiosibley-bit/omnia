@@ -92,6 +92,11 @@ export interface Project extends Meta {
    * its writing. Unset until first changed; until then it's what most of its scenes use.
    */
   writing?: WritingSettings
+  /**
+   * Planning spaces (audit L5, D78): the Project entry this is the writing of. A Project
+   * entry and its documents are one thing; this record holds the documents and word target.
+   */
+  entryId?: ID
 }
 
 /** One thing pinned to a mood board (D59). */

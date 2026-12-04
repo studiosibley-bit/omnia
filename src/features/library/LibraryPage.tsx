@@ -26,6 +26,7 @@ import { Menu } from '../../ui/Menu'
 import { toast } from '../../ui/toast'
 import { pickFile, saveFile, today } from '../../ui/download'
 import { backupDue, ImportError, safeName } from '../../core/exchange'
+import { buildPlanningExample, buildResearchExample } from '../../core/examples'
 import { buildSampleWorld } from '../../core/sample'
 import { buildShowcaseWorld } from '../../core/showcase'
 import { NewSpaceDialog } from './NewSpaceDialog'
@@ -87,6 +88,17 @@ export function LibraryPage() {
     }
   }
 
+  /** Planning and research examples (audit R7). */
+  function openExample(kind: 'planning' | 'research') {
+    const r = perform(`Create ${kind} example`, (ctx) =>
+      kind === 'planning' ? buildPlanningExample(ctx) : buildResearchExample(ctx),
+    )
+    if (r) {
+      toast('Here’s an example to explore. Change anything, or delete it when you’re done.')
+      navigate(`/space/${r.space.id}`)
+    }
+  }
+
   async function importNow() {
     const file = await pickFile('.storyworld,.zip')
     if (!file) return
@@ -141,6 +153,14 @@ export function LibraryPage() {
                 items={[
                   { label: 'Full example story (everything filled in)', onSelect: openShowcase },
                   { label: 'Small sample world', onSelect: openSample },
+                  {
+                    label: 'Planning example (a book fair)',
+                    onSelect: () => openExample('planning'),
+                  },
+                  {
+                    label: 'Research example (glass and light)',
+                    onSelect: () => openExample('research'),
+                  },
                 ]}
               />
               <Button variant="ghost" onClick={importNow}>

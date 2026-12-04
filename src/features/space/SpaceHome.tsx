@@ -1,11 +1,11 @@
-import { ArrowRight, BookOpen, ChevronDown, Plus, Search } from 'lucide-react'
+import { ArrowRight, BookOpen, ChevronDown, FileText, Plus, Search } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { entityTypesInOrder, liveEntities, type SpaceDoc } from '../../core/doc'
 import { readText } from '../../core/mentions'
 import { dateSort, dueDay, fieldByKey, isDone } from '../../core/fields'
 import { dayNumber, relativeDay } from '../../core/realDates'
-import type { Entity, EntityType } from '../../core/model/types'
+import type { Entity, EntityType, WritingDoc } from '../../core/model/types'
 import { createProject, updateSpace } from '../../core/ops'
 import { SPACE_KIND_INFO } from '../../core/presets'
 import { useActions, useWorkspace } from '../../state/react'
@@ -20,7 +20,11 @@ import { DoneToggle } from '../entries/layouts/ChecklistLayout'
 import { catStyle } from '../entries/parts'
 import { useCreateEntry } from '../entries/useCreateEntry'
 import { usePalette } from '../palette/CommandPalette'
+import { NewDocumentDialog } from '../writing/WritingHome'
+import { titleOf } from '../../core/manuscript'
+import { WritingSummary } from './WritingSummary'
 import styles from './SpaceHome.module.css'
+import { storiesOf } from '../../core/projectLinks'
 
 /**
  * A story world's main button: straight to its story (one story), a list of
@@ -30,9 +34,7 @@ function StoriesButton({ doc }: { doc: SpaceDoc }) {
   const { perform } = useActions()
   const navigate = useNavigate()
   const base = `/space/${doc.space.id}`
-  const stories = Object.values(doc.projects)
-    .filter((p) => p.deletedAt === undefined)
-    .sort((a, b) => b.updatedAt - a.updatedAt)
+  const stories = storiesOf(doc).sort((a, b) => b.updatedAt - a.updatedAt)
 
   if (stories.length === 0) {
     return (
@@ -73,19 +75,33 @@ function StoriesButton({ doc }: { doc: SpaceDoc }) {
   )
 }
 
+type Activity =
+  | { kind: 'entry'; at: number; entry: Entity }
+  | { kind: 'document'; at: number; document: WritingDoc }
+
 /** A space's home: what's here, what changed, and the quickest ways to add more. */
 export function SpaceHome() {
   const doc = useWorkspace((s) => s.doc)!
   const { perform } = useActions()
   const openPalette = usePalette((s) => s.setOpen)
   const createEntry = useCreateEntry()
+  const [newDocument, setNewDocument] = useState(false)
 
-  const { counts, recent, live } = useMemo(() => {
+  const { counts, recent, live, documents } = useMemo(() => {
     const live = liveEntities(doc)
     const counts = new Map<string, number>()
     for (const e of live) counts.set(e.typeId, (counts.get(e.typeId) ?? 0) + 1)
-    const recent = [...live].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 6)
-    return { counts, recent, live }
+    const documents = Object.values(doc.documents).filter(
+      (d) => d.deletedAt === undefined && d.role === 'document' && !d.template,
+    )
+    // Entries and writing together, newest first (audit L4).
+    const recent: Activity[] = [
+      ...live.map((e) => ({ kind: 'entry' as const, at: e.updatedAt, entry: e })),
+      ...documents.map((d) => ({ kind: 'document' as const, at: d.updatedAt, document: d })),
+    ]
+      .sort((a, b) => b.at - a.at)
+      .slice(0, 6)
+    return { counts, recent, live, documents }
   }, [doc])
 
   const types = entityTypesInOrder(doc)
@@ -95,8 +111,8 @@ export function SpaceHome() {
   // Quick create: the types you use most, then the rest in their usual order.
   const quick = [...types]
     .sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0) || a.order - b.order)
-    .slice(0, 6)
-  const lastEdit = recent[0]?.updatedAt ?? doc.space.updatedAt
+    .slice(0, 5)
+  const lastEdit = recent[0]?.at ?? doc.space.updatedAt
 
   return (
     <div className={styles.dashboard}>
@@ -124,7 +140,9 @@ export function SpaceHome() {
           <SpaceTitle doc={doc} />
         </h1>
         <p className={styles.sub}>
-          {plural(live.length, 'entry', 'entries')} · last edited {timeAgo(lastEdit)}
+          {plural(live.length, 'entry', 'entries')}
+          {documents.length > 0 && ` · ${plural(documents.length, 'document')}`} · last edited{' '}
+          {timeAgo(lastEdit)}
         </p>
         <div className={styles.heroActions}>
           {doc.space.kind === 'story' ? (
@@ -148,6 +166,12 @@ export function SpaceHome() {
       {/* ---------- Quick create ---------- */}
       <Panel title="Quick create" className={styles.quick}>
         <ul className={styles.quickList}>
+          <li>
+            <button type="button" className={styles.quickItem} onClick={() => setNewDocument(true)}>
+              <FileText size={16} aria-hidden="true" />
+              New document
+            </button>
+          </li>
           {quick.map((t) => (
             <li key={t.id}>
               <button
@@ -163,6 +187,10 @@ export function SpaceHome() {
           ))}
         </ul>
       </Panel>
+
+      <NewDocumentDialog open={newDocument} onOpenChange={setNewDocument} />
+
+      <WritingSummary doc={doc} />
 
       {/* ---------- Collections ---------- */}
       <section className={styles.collections} aria-labelledby="collections-title">
@@ -188,7 +216,29 @@ export function SpaceHome() {
           <p className={styles.muted}>Nothing yet. Everything you add or edit shows up here.</p>
         ) : (
           <ul className={styles.rows}>
-            {recent.map((e) => {
+            {recent.map((a) => {
+              if (a.kind === 'document') {
+                const d = a.document
+                const title = titleOf(doc, d) || 'Untitled'
+                const created = d.updatedAt - d.createdAt < 2000
+                return (
+                  <li key={d.id}>
+                    <Link to={`${base}/write/${d.id}`} className={styles.row}>
+                      <span className={styles.rowIcon}>
+                        <FileText size={14} />
+                      </span>
+                      <span
+                        className={styles.rowText}
+                        title={`${created ? 'Started' : 'Wrote in'} ${title}`}
+                      >
+                        {created ? 'Started' : 'Wrote in'} <strong>{title}</strong>
+                      </span>
+                      <span className={styles.rowMeta}>{timeAgo(d.updatedAt)}</span>
+                    </Link>
+                  </li>
+                )
+              }
+              const e = a.entry
               const t = doc.entityTypes[e.typeId]
               const created = e.updatedAt - e.createdAt < 2000
               return (

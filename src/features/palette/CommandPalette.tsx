@@ -40,6 +40,7 @@ import { useShortcutsHelp } from '../../ui/ShortcutsDialog'
 import { displayValue } from '../entries/display'
 import { matchScore } from '../entries/match'
 import styles from './CommandPalette.module.css'
+import { storiesOf } from '../../core/projectLinks'
 
 export const usePalette = create<{ open: boolean; setOpen: (open: boolean) => void }>()((set) => ({
   open: false,
@@ -89,8 +90,8 @@ export function CommandPalette() {
   const stories = useMemo(
     () =>
       doc && q
-        ? Object.values(doc.projects)
-            .filter((p) => p.deletedAt === undefined && matchScore(p.title, q, ['story']) > 0)
+        ? storiesOf(doc)
+            .filter((p) => matchScore(p.title, q, ['story']) > 0)
             .slice(0, 6)
         : [],
     [doc, q],

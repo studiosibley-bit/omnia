@@ -11,6 +11,7 @@ import {
   AlignLeft,
   AlignRight,
   Bold,
+  BookMarked,
   ImagePlus,
   IndentDecrease,
   IndentIncrease,
@@ -32,7 +33,12 @@ import {
   Undo2,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useActions } from '../../../state/react'
+import { citationOf } from '../../../core/citations'
+import { isLive } from '../../../core/doc'
+import type { ID } from '../../../core/model/types'
+import { useActions, useWorkspace, useWorkspaceStore } from '../../../state/react'
+import { EntityPicker } from '../../entries/EntityPicker'
+import { useMentions } from '../../mentions/MentionContext'
 import { ImageError, prepareImage } from '../../../ui/images'
 import { Menu } from '../../../ui/Menu'
 import { toast } from '../../../ui/toast'
@@ -385,6 +391,7 @@ export function Toolbar({
         <Tool label="Footnote" shortcut="⌥⌘F" onRun={() => run().insertFootnote().run()}>
           <Superscript size={15} />
         </Tool>
+        <CiteTool editor={editor} />
         <Tool
           label={st.hasSelection ? 'Comment on these words' : 'Comment (select some words first)'}
           shortcut="⌥⌘M"
@@ -530,5 +537,53 @@ function FootnoteBar({
         Remove
       </button>
     </form>
+  )
+}
+
+const NONE: ReadonlySet<ID> = new Set()
+
+/**
+ * Cite a source (audit L6): pick one of the space's Sources (or name a new
+ * one) and a footnote with "Author, Title (Date)." goes in where you are. The
+ * source then lists this document under "Mentioned in".
+ */
+function CiteTool({ editor }: { editor: Editor }) {
+  const doc = useWorkspace((s) => s.doc)
+  const store = useWorkspaceStore()
+  const { create } = useMentions()
+  const sourceTypes = doc
+    ? Object.values(doc.entityTypes).filter((t) => isLive(t) && t.presetKey === 'source')
+    : []
+  if (!doc || sourceTypes.length === 0) return null
+  const cite = (id: ID) => {
+    const source = store.getState().doc?.entities[id]
+    if (!source) return
+    editor.chain().focus().insertFootnote(citationOf(source), id).run()
+  }
+  return (
+    <EntityPicker
+      doc={doc}
+      exclude={NONE}
+      typeIds={new Set(sourceTypes.map((t) => t.id))}
+      label="Cite a source"
+      placeholder="Search sources, or name a new one…"
+      onPick={cite}
+      createTypes={sourceTypes}
+      onCreate={(title, typeId) => {
+        const id = create(title, typeId ?? sourceTypes[0]!.id)
+        if (id) cite(id)
+      }}
+      trigger={
+        <button
+          type="button"
+          className={styles.tool}
+          aria-label="Cite a source"
+          title="Cite a source — adds a footnote naming it"
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          <BookMarked size={15} />
+        </button>
+      }
+    />
   )
 }

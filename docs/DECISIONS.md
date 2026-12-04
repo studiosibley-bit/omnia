@@ -1472,3 +1472,28 @@ From the whole-app audit (docs/AUDIT.md).
   (`setPageSetup`). The title page of a scene in a screenplay is the story's, titled after it.
   New documents going into a story skip "Page setup…" and say they use the story's.
 - Exports of one scene and of the whole story print with the story's setup.
+
+## D78 — Audit batch 4: every space is whole (2026-12-04)
+
+- **L4. The space overview shows the writing.** A **Writing** panel under the banner: today's
+  words (against the daily goal), the streak, this week and the total; the four documents last
+  worked on; and the stories (or planning Projects) with words and word-target progress.
+  **Recent activity** lists writing too ("Started …", "Wrote in …"); the line under the title
+  counts documents; Quick create starts with **New document**.
+- **L5. A planning Project and its writing are one thing** (the user's choice). Each Project
+  entry in a planning space has a writing record (`Project.entryId` → the entry, kind `plan`)
+  that holds its documents and word target. It's made in the same step as the entry (undo
+  removes both), renamed with it, and made for older spaces by database upgrade v14 and on
+  import (`linkProjectEntries`). Writing lists planning Projects by name under Places (with a
+  "Project page" button); the Project's page has a **Writing** section — its documents, words,
+  target, "New document" and "Open in Writing". These records never show as stories
+  (`storiesOf`); a Project in the trash leaves Writing unless it still holds documents
+  (`writingProjects`).
+- **L6. Cite a source.** In spaces with Sources, the writing toolbar has **Cite a source**: pick
+  a source (or name a new one) and a footnote "Author, Title (Date)." goes in, remembering the
+  source (`footnote.sourceId`). The source's **Mentioned in** lists the document. Citations
+  survive export and import. Topics and sources mentioned with "@" are listed the same way (L1).
+- **R7. Planning and research examples.** Examples now also offers "Planning example (a book
+  fair)" — two projects with tasks, people, ideas, a meeting note and writing filed under each,
+  with a word target — and "Research example (glass and light)" — nested topics, sources, notes
+  and an essay citing its sources (`core/examples.ts`).

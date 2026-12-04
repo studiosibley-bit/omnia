@@ -634,3 +634,44 @@
   min-height: 2rem;
   overflow-wrap: anywhere;
 }
+
+/* A planning Project's writing (D78). */
+.docIcon {
+  flex: none;
+  color: var(--color-text-faint);
+}
+
+.taskList li > a.taskLink {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.taskList li > a.taskLink:hover {
+  color: var(--color-accent);
+}
+
+.writingActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-3);
+}
+
+.writingLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.writingLink:hover {
+  color: var(--color-accent);
+}

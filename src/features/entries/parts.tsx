@@ -72,6 +72,7 @@ import { FieldEditor } from './FieldEditor'
 import { TagInput } from './TagInput'
 import { MentionTextarea } from '../mentions/MentionTextarea'
 import styles from './parts.module.css'
+import { storiesOf } from '../../core/projectLinks'
 
 export interface EntryProps {
   doc: SpaceDoc
@@ -799,7 +800,7 @@ export function EntryLink({
 /** A quiet line of facts about the entry — and, with stories, which one it belongs to. */
 export function AboutCard({ doc, entity, type }: Pick<EntryProps, 'doc' | 'entity' | 'type'>) {
   const { perform } = useActions()
-  const stories = Object.values(doc.projects).filter((p) => p.deletedAt === undefined)
+  const stories = storiesOf(doc)
   return (
     <Card title="About">
       <div className={styles.aboutBox}>

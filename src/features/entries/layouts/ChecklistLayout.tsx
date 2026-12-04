@@ -9,6 +9,7 @@ import { viaTasks } from '../../../core/graph'
 import { EntryBanner, EntryFrame, EntrySide } from '../frame'
 import { Block, EntryLink, FieldList, type EntryProps } from '../parts'
 import { MentionLine } from '../../mentions/MentionLine'
+import { ProjectWriting } from '../ProjectWriting'
 import styles from './layouts.module.css'
 
 const META_KEYS: FieldKey[] = ['status', 'due', 'priority', 'project']
@@ -47,6 +48,7 @@ export function ChecklistLayout(props: EntryProps) {
       />
       <EntryFrame side={<EntrySide props={props} connections={others} />}>
         {showTasks && taskType && <TaskPanel doc={doc} project={entity} taskTypeId={taskType.id} />}
+        <ProjectWriting doc={doc} entity={entity} />
         <FieldList doc={doc} entity={entity} fields={[...meta, ...rest]} title="Details" showAdd />
       </EntryFrame>
     </>

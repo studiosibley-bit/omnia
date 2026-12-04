@@ -503,3 +503,88 @@ a.rowText:hover {
     padding: var(--space-4);
   }
 }
+
+/* ---------- Writing (audit L4) ---------- */
+.writing {
+  grid-column: 1 / -1;
+}
+
+.writingGrid {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 1.6fr) minmax(0, 1.2fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+@media (max-width: 64rem) {
+  .writingGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}
+
+.today {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.todayWords {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.todayWords strong {
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.flame {
+  display: inline;
+  vertical-align: -2px;
+  color: var(--color-warning);
+}
+
+.subhead {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-text-faint);
+}
+
+.emptyWriting {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.bar {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-surface-hover);
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+}
+
+.progressRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  padding: var(--space-1) 0;
+}
+
+.progressRow .bar {
+  grid-column: 1 / -1;
+}

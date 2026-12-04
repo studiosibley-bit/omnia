@@ -17,6 +17,7 @@ import {
   FileStack,
   FileText,
   Folder,
+  FolderKanban,
   FolderInput,
   FolderPlus,
   LayoutGrid,
@@ -71,6 +72,7 @@ import { pickFiles } from '../../ui/download'
 import { PageSetupFields } from './PageSetup'
 import { toPlainText } from '../../core/richText'
 import styles from './Writing.module.css'
+import { writingProjects } from '../../core/projectLinks'
 
 type View =
   'recent' | 'all' | 'favourites' | 'drafts' | 'archived' | 'templates' | 'place' | 'progress'
@@ -158,9 +160,7 @@ export function WritingHome() {
   const live = useMemo(() => liveDocuments(doc), [doc])
   const documents = live.filter((d) => d.role === 'document')
   const normal = documents.filter((d) => !d.archived && !d.template)
-  const projects = Object.values(doc.projects)
-    .filter((p) => !p.deletedAt)
-    .sort((a, b) => a.createdAt - b.createdAt)
+  const projects = writingProjects(doc)
 
   // What this view shows.
   let shown: WritingDoc[]
@@ -500,7 +500,11 @@ export function WritingHome() {
             railItem(
               p.id,
               view === 'place' && place.projectId === p.id && !tag,
-              <Folder size={15} aria-hidden="true" />,
+              p.entryId ? (
+                <FolderKanban size={15} aria-hidden="true" />
+              ) : (
+                <Folder size={15} aria-hidden="true" />
+              ),
               p.title || 'Untitled project',
               normal.filter((d) => d.projectId === p.id).length,
               () => go({ view: 'place', place: p.id, folder: null, tag: null }),
@@ -588,6 +592,18 @@ export function WritingHome() {
                 )}
               </nav>
               <div className={styles.dashActions}>
+                {view === 'place' && place.projectId && doc.projects[place.projectId]?.entryId && (
+                  // A planning Project's own page: its tasks, status and due date (D78).
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      navigate(`${base}/entry/${doc.projects[place.projectId!]!.entryId}`)
+                    }
+                  >
+                    <FolderKanban size={15} aria-hidden="true" /> Project page
+                  </Button>
+                )}
                 {view === 'place' && (
                   <Button variant="secondary" size="sm" onClick={newFolder}>
                     <FolderPlus size={15} aria-hidden="true" /> New folder
@@ -962,7 +978,7 @@ function MoveDialog({
 }) {
   const [projectId, setProjectId] = useState<ID | ''>(item.projectId ?? '')
   const [parentId, setParentId] = useState<ID | ''>(item.parentId ?? '')
-  const projects = Object.values(doc.projects).filter((p) => !p.deletedAt)
+  const projects = writingProjects(doc)
   // Not into itself or anything inside it.
   const inside = new Set<ID>([item.id])
   for (let grew = true; grew;) {
@@ -1098,7 +1114,7 @@ export function NewDocumentDialog({
     setSetup({})
   }
   const [projectId, setProjectId] = useState<ID | ''>(place?.projectId ?? '')
-  const projects = Object.values(doc.projects).filter((p) => !p.deletedAt)
+  const projects = writingProjects(doc)
   const templates = liveDocuments(doc).filter((d) => d.template && d.role === 'document')
   const parentId = place && (place.projectId ?? '') === projectId ? place.parentId : null
   // Writing in a story uses the story's page setup (D77).

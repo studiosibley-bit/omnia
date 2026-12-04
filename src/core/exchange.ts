@@ -15,6 +15,7 @@ import { z } from 'zod'
 import type { SpaceDoc } from './doc'
 import { contentImageIds, mapContent } from './richText'
 import { liftDrafts } from './manuscript'
+import { linkProjectEntries } from './projectLinks'
 import type {
   Entity,
   EntityType,
@@ -272,8 +273,17 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
     Date.now(),
   )
   const changed = new Map(lifted.plans.map((p) => [p.id, p]))
+  // Files from before D78: planning Projects get the record that holds their writing.
+  const linked = linkProjectEntries(
+    space.space,
+    space.entityTypes,
+    space.entities,
+    space.projects,
+    { now: Date.now, newId },
+  )
   return {
     ...space,
+    projects: [...space.projects, ...linked],
     plans: space.plans.map((p) => changed.get(p.id) ?? p),
     documents: [...space.documents, ...lifted.documents],
     revisions: [...space.revisions, ...lifted.revisions],
@@ -360,6 +370,7 @@ function rekeyRecords(
       id: ref(p.id),
       spaceId,
       ...(p.planId ? { planId: ref(p.planId) } : {}),
+      ...(p.entryId ? { entryId: ref(p.entryId) } : {}),
       ...(p.coverImageId ? { coverImageId: ref(p.coverImageId) } : {}),
       ...(p.moodboard
         ? {
