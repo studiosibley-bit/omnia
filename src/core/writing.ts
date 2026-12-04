@@ -16,7 +16,7 @@ import type {
 } from './model/types'
 import { OpError, type OpContext } from './ops'
 import type { Patch } from './patch'
-import { countWords, emptyContent } from './richText'
+import { countWords, emptyContent, toPlainText } from './richText'
 
 export interface KindInfo {
   kind: WritingKind
@@ -423,4 +423,175 @@ export function purgeDocument(doc: SpaceDoc, id: ID): Patch[] {
     before: d,
     after: null,
   }))
+}
+
+/* ------------------------------------------------------------------ */
+/* Organising (D68)                                                    */
+/* ------------------------------------------------------------------ */
+
+/** Where a document lives: a project (or none — on its own) and a folder in it (or the top). */
+export interface Place {
+  projectId: ID | null
+  parentId: ID | null
+}
+
+/**
+ * Move a document — or a folder with everything in it — to another folder or
+ * project. It goes to the end of its new folder.
+ */
+export function moveDocumentTo(doc: SpaceDoc, id: ID, place: Place, ctx: OpContext): Patch[] {
+  const moving = subtree(doc, id)
+  const root = moving[0]!
+  if (place.projectId) must(doc.projects[place.projectId], 'Project')
+  if (place.parentId) {
+    const parent = must(doc.documents[place.parentId], 'Folder')
+    if (parent.role !== 'folder') throw new OpError('Documents go inside folders')
+    if (parent.projectId !== place.projectId) throw new OpError('That folder is somewhere else')
+    if (moving.some((d) => d.id === place.parentId))
+      throw new OpError('A folder can’t go inside itself')
+  }
+  const at = ctx.now()
+  const last = childrenOf(doc, place.projectId, place.parentId)
+    .filter((d) => d.id !== id)
+    .reduce((m, d) => Math.max(m, d.order), 0)
+  return moving.map((d) => ({
+    table: 'documents' as const,
+    id: d.id,
+    before: d,
+    after: {
+      ...d,
+      projectId: place.projectId,
+      ...(d.id === root.id ? { parentId: place.parentId, order: last + 1 } : {}),
+      updatedAt: at,
+    },
+  }))
+}
+
+/** Keep a copy of a document as a template, to start new documents from. */
+export function saveAsTemplate(
+  doc: SpaceDoc,
+  id: ID,
+  ctx: OpContext,
+): { document: WritingDoc; patches: Patch[] } {
+  const source = must(doc.documents[id], 'Document')
+  if (source.role === 'folder') throw new OpError('Only a document can be a template')
+  const at = ctx.now()
+  const document: WritingDoc = {
+    ...source,
+    id: ctx.newId(),
+    projectId: null,
+    parentId: null,
+    order: 0,
+    template: true,
+    favorite: false,
+    archived: false,
+    planNodeId: null,
+    status: undefined,
+    createdAt: at,
+    updatedAt: at,
+    openedAt: undefined,
+  }
+  return {
+    document,
+    patches: [{ table: 'documents', id: document.id, before: null, after: document }],
+  }
+}
+
+/** A new document from a template: its kind, settings, tags and words. */
+export function createFromTemplate(
+  doc: SpaceDoc,
+  templateId: ID,
+  input: { title?: string } & Partial<Place>,
+  ctx: OpContext,
+): { document: WritingDoc; patches: Patch[] } {
+  const t = must(doc.documents[templateId], 'Template')
+  const made = createDocument(
+    doc,
+    {
+      title: input.title || t.title,
+      kind: t.kind,
+      projectId: input.projectId ?? null,
+      parentId: input.parentId ?? null,
+      content: t.content ?? undefined,
+    },
+    ctx,
+  )
+  const document: WritingDoc = {
+    ...made.document,
+    ...(t.settings ? { settings: t.settings } : {}),
+    ...(t.tags?.length ? { tags: [...t.tags] } : {}),
+  }
+  return {
+    document,
+    patches: [{ table: 'documents', id: document.id, before: null, after: document }],
+  }
+}
+
+/** Every folder in a place, as a path ("Drafts › Part One"), for "Move to…". */
+export function foldersIn(
+  doc: SpaceDoc,
+  projectId: ID | null,
+): Array<{ id: ID; path: string; depth: number }> {
+  const out: Array<{ id: ID; path: string; depth: number }> = []
+  const walk = (parentId: ID | null, prefix: string, depth: number) => {
+    for (const f of childrenOf(doc, projectId, parentId).filter((d) => d.role === 'folder')) {
+      const path = prefix
+        ? `${prefix} › ${f.title || 'Untitled folder'}`
+        : f.title || 'Untitled folder'
+      out.push({ id: f.id, path, depth })
+      walk(f.id, path, depth + 1)
+    }
+  }
+  walk(null, '', 0)
+  return out
+}
+
+/** The folders from the top down to (and including) a folder, for breadcrumbs. */
+export function folderTrail(doc: SpaceDoc, folderId: ID | null): WritingDoc[] {
+  const out: WritingDoc[] = []
+  for (let id = folderId; id; id = doc.documents[id]?.parentId ?? null) {
+    const f = doc.documents[id]
+    if (!f || out.includes(f)) break
+    out.unshift(f)
+  }
+  return out
+}
+
+/** Tags in use, most used first. */
+export function tagsInUse(docs: readonly WritingDoc[]): Array<{ tag: string; count: number }> {
+  const counts = new Map<string, number>()
+  for (const d of docs) for (const t of d.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1)
+  return [...counts]
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
+}
+
+/**
+ * Search titles, tags and the words themselves. Title matches come first;
+ * each result carries the passage around its first match in the text.
+ */
+export function searchDocuments(
+  docs: readonly WritingDoc[],
+  query: string,
+): Array<{ document: WritingDoc; snippet: string | null }> {
+  const q = query.trim().toLowerCase()
+  if (!q) return docs.map((document) => ({ document, snippet: null }))
+  const out: Array<{ document: WritingDoc; snippet: string | null; score: number }> = []
+  for (const d of docs) {
+    const inTitle = d.title.toLowerCase().includes(q)
+    const inTags = (d.tags ?? []).some((t) => t.toLowerCase().includes(q))
+    const text = toPlainText(d.content).replace(/\s+/g, ' ')
+    const at = text.toLowerCase().indexOf(q)
+    if (!inTitle && !inTags && at < 0) continue
+    let snippet: string | null = null
+    if (at >= 0) {
+      const from = Math.max(0, at - 60)
+      const to = Math.min(text.length, at + q.length + 80)
+      snippet = `${from > 0 ? '…' : ''}${text.slice(from, to).trim()}${to < text.length ? '…' : ''}`
+    }
+    out.push({ document: d, snippet, score: (inTitle ? 2 : 0) + (inTags ? 1 : 0) })
+  }
+  return out
+    .sort((a, b) => b.score - a.score)
+    .map(({ document, snippet }) => ({ document, snippet }))
 }

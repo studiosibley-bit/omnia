@@ -1127,3 +1127,28 @@ manuscripts with the outline as organizer, and scene drafts migrated into docume
 screenplay and TV editor (4); footnotes, comments, print layout with headers, footers and page
 numbers, and goals and statistics (5); import and export of DOCX, PDF, Markdown, TXT and
 Fountain (6).
+
+## D68 — Writing Studio, phase 2: the writing dashboard (2026-12-03)
+
+The Writing home is now a dashboard for every document in the space.
+- **Views**: Recent (what you've had open), All documents, Favourites, Drafts (not marked
+  done), Archived (out of the other lists, not deleted, still searchable), Templates. Each shows
+  a count, and the page shows how many documents and words are in view.
+- **Places**: "On their own" (standalone) and each project. Inside a place, **folders**: make
+  one (New folder), open it, nest folders, with a breadcrumb trail back up. Drag a document (or
+  folder) onto a folder, a breadcrumb or a place in the side list to file it there, with
+  Undo. Or use Move to…, which picks the place and folder and never puts a folder inside
+  itself (`moveDocumentTo`, `foldersIn`, `folderTrail`). Moving a folder takes everything in
+  it.
+- **Tags**, set in a document's Details, are listed down the side; click one to filter.
+- **Search** covers titles, tags and the words themselves (title matches first), and shows the
+  passage that matched (`searchDocuments`). In a place, it searches everything under the
+  current folder.
+- **Sort**: recently opened (or your own order, in a place), last written, title, longest.
+  **Cards or list**, remembered per computer.
+- **On each document** (its ⋯ menu): favourite, rename, duplicate, move to…, save as template,
+  archive or bring back, move to trash. Folders: rename, move, trash with their contents.
+- **Templates**: "Save as template" keeps a copy (kind, settings, tags, words) under Templates
+  (`saveAsTemplate`). **New document** offers your templates beside the kinds
+  (`createFromTemplate`), and starts in the place and folder you're looking at.
+- Where you are (view, place, folder, tag, search) is in the address, so Back works.

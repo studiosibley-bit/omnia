@@ -223,3 +223,85 @@ describe('documents (D67)', () => {
     expect(s.doc().documents[inside.id]).toBeUndefined()
   })
 })
+
+describe('organising writing (D68)', () => {
+  it('moves a folder with its contents into a project, and refuses folders inside themselves', async () => {
+    const { moveDocumentTo, foldersIn, folderTrail } = await import('./writing')
+    const s = setup()
+    const story = s.apply(createProject(s.doc(), { title: 'Book', kind: 'novel' }, s.ctx)).project
+    const folder = s.apply(
+      createDocument(s.doc(), { title: 'Drafts', kind: 'notes', role: 'folder' }, s.ctx),
+    ).document
+    const inner = s.apply(
+      createDocument(
+        s.doc(),
+        { title: 'Inner', kind: 'notes', role: 'folder', parentId: folder.id },
+        s.ctx,
+      ),
+    ).document
+    const page = s.apply(
+      createDocument(s.doc(), { title: 'Page', kind: 'notes', parentId: inner.id }, s.ctx),
+    ).document
+    expect(foldersIn(s.doc(), null).map((f) => f.path)).toEqual(['Drafts', 'Drafts › Inner'])
+    expect(folderTrail(s.doc(), inner.id).map((f) => f.title)).toEqual(['Drafts', 'Inner'])
+    expect(() =>
+      moveDocumentTo(s.doc(), folder.id, { projectId: null, parentId: inner.id }, s.ctx),
+    ).toThrow()
+    s.apply(moveDocumentTo(s.doc(), folder.id, { projectId: story.id, parentId: null }, s.ctx))
+    expect(s.doc().documents[page.id]).toMatchObject({ projectId: story.id, parentId: inner.id })
+    expect(childrenOf(s.doc(), story.id, null).map((d) => d.title)).toEqual(['Drafts'])
+  })
+
+  it('saves a template and starts new documents from it', async () => {
+    const { saveAsTemplate, createFromTemplate } = await import('./writing')
+    const s = setup()
+    const { document: letter } = s.apply(
+      createDocument(
+        s.doc(),
+        { title: 'Cover letter', kind: 'business', content: body('Dear …') },
+        s.ctx,
+      ),
+    )
+    s.apply(
+      updateDocument(s.doc(), letter.id, { tags: ['letters'], settings: { size: 14 } }, s.ctx),
+    )
+    const { document: t } = s.apply(saveAsTemplate(s.doc(), letter.id, s.ctx))
+    expect(t).toMatchObject({ template: true, title: 'Cover letter', projectId: null })
+    const { document: made } = s.apply(
+      createFromTemplate(s.doc(), t.id, { title: 'Letter to the gallery' }, s.ctx),
+    )
+    expect(made).toMatchObject({ kind: 'business', tags: ['letters'], settings: { size: 14 } })
+    expect(made.template).toBeUndefined()
+    expect(toPlainText(made.content)).toBe('Dear …')
+  })
+
+  it('searches titles, tags and words, with the passage that matched', async () => {
+    const { searchDocuments, tagsInUse } = await import('./writing')
+    const s = setup()
+    const a = s.apply(
+      createDocument(
+        s.doc(),
+        { title: 'Harbour', kind: 'notes', content: body('Boats at dawn.') },
+        s.ctx,
+      ),
+    ).document
+    const b = s.apply(
+      createDocument(
+        s.doc(),
+        { title: 'Notes', kind: 'notes', content: body('We walked down to the harbour wall.') },
+        s.ctx,
+      ),
+    ).document
+    s.apply(updateDocument(s.doc(), b.id, { tags: ['sea', 'walks'] }, s.ctx))
+    s.apply(updateDocument(s.doc(), a.id, { tags: ['sea'] }, s.ctx))
+    const docs = [s.doc().documents[a.id]!, s.doc().documents[b.id]!]
+    const r = searchDocuments(docs, 'harbour')
+    expect(r.map((x) => x.document.title)).toEqual(['Harbour', 'Notes'])
+    expect(r[1]!.snippet).toContain('harbour wall')
+    expect(searchDocuments(docs, 'walks').map((x) => x.document.title)).toEqual(['Notes'])
+    expect(tagsInUse(docs)).toEqual([
+      { tag: 'sea', count: 2 },
+      { tag: 'walks', count: 1 },
+    ])
+  })
+})

@@ -1,19 +1,88 @@
 /**
- * The Writing Studio's home in a space (D67): start a document of any kind,
- * and find the ones you have.
+ * The writing dashboard (D67, D68): every document in the space, by view
+ * (Recent, All, Favourites, Drafts, Archived, Templates), by place (on their
+ * own, or in a project — with folders inside) and by tag; searched by title,
+ * tag and words. Where you are lives in the address, so Back works.
  */
-import { FileText, Plus, Search, Star } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import type { ID, WritingKind } from '../../core/model/types'
-import { toPlainText } from '../../core/richText'
-import { createDocument, kindInfo, liveDocuments, WRITING_KINDS } from '../../core/writing'
+import {
+  Archive,
+  ArchiveRestore,
+  ChevronRight,
+  Clock,
+  Copy,
+  Ellipsis,
+  FileStack,
+  FileText,
+  Folder,
+  FolderInput,
+  FolderPlus,
+  LayoutGrid,
+  LayoutTemplate,
+  List,
+  NotebookPen,
+  Pencil,
+  Plus,
+  Search,
+  Star,
+  StarOff,
+  Tag,
+  Trash2,
+} from 'lucide-react'
+import { useMemo, useState, type DragEvent, type ReactNode } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import type { SpaceDoc } from '../../core/doc'
+import type { ID, WritingDoc, WritingKind } from '../../core/model/types'
+import {
+  childrenOf,
+  createDocument,
+  createFromTemplate,
+  duplicateDocument,
+  folderTrail,
+  foldersIn,
+  kindInfo,
+  liveDocuments,
+  moveDocumentTo,
+  saveAsTemplate,
+  searchDocuments,
+  tagsInUse,
+  trashDocument,
+  updateDocument,
+  WRITING_KINDS,
+  type Place,
+} from '../../core/writing'
 import { useActions, useWorkspace } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
+import { Menu, type MenuItem } from '../../ui/Menu'
 import { TextField } from '../../ui/TextField'
+import { toast } from '../../ui/toast'
 import { KindIcon } from './KindIcon'
+import { toPlainText } from '../../core/richText'
 import styles from './Writing.module.css'
+
+type View = 'recent' | 'all' | 'favourites' | 'drafts' | 'archived' | 'templates' | 'place'
+type Sort = 'recent' | 'edited' | 'title' | 'words'
+const DRAG = 'text/x-writing-doc'
+const STANDALONE = 'own'
+
+const VIEWS: Array<{ view: View; label: string; icon: typeof Clock; hint: string }> = [
+  { view: 'recent', label: 'Recent', icon: Clock, hint: 'What you’ve had open lately.' },
+  { view: 'all', label: 'All documents', icon: FileStack, hint: 'Everything you’ve written here.' },
+  { view: 'favourites', label: 'Favourites', icon: Star, hint: 'Starred, to find them fast.' },
+  { view: 'drafts', label: 'Drafts', icon: NotebookPen, hint: 'Still being drafted or revised.' },
+  {
+    view: 'archived',
+    label: 'Archived',
+    icon: Archive,
+    hint: 'Put away — out of the other lists, not deleted.',
+  },
+  {
+    view: 'templates',
+    label: 'Templates',
+    icon: LayoutTemplate,
+    hint: 'Starting points for new documents.',
+  },
+]
 
 const ago = (at: number) => {
   const m = Math.round((Date.now() - at) / 60000)
@@ -24,116 +93,888 @@ const ago = (at: number) => {
   return new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
+/** Remembered per computer. */
+function useRemembered<T extends string>(key: string, initial: T): [T, (v: T) => void] {
+  const [v, setV] = useState<T>(() => {
+    try {
+      return (localStorage.getItem(key) as T | null) ?? initial
+    } catch {
+      return initial
+    }
+  })
+  return [
+    v,
+    (next) => {
+      setV(next)
+      try {
+        localStorage.setItem(key, next)
+      } catch {
+        /* fine */
+      }
+    },
+  ]
+}
+
 export function WritingHome() {
   const doc = useWorkspace((s) => s.doc)!
+  const { perform, undo } = useActions()
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
   const [creating, setCreating] = useState(false)
-  const [query, setQuery] = useState('')
+  const [moving, setMoving] = useState<WritingDoc | null>(null)
+  const [renaming, setRenaming] = useState<WritingDoc | null>(null)
+  const [sort, setSort] = useRemembered<Sort>('studio.write.sort', 'recent')
+  const [layout, setLayout] = useRemembered<'grid' | 'list'>('studio.write.layout', 'grid')
   const base = `/space/${doc.space.id}`
-  const docs = useMemo(
-    () => liveDocuments(doc).filter((d) => d.role === 'document' && !d.archived),
-    [doc],
+
+  const view = (params.get('view') as View | null) ?? 'recent'
+  const placeKey = params.get('place') ?? STANDALONE
+  const place: Place = {
+    projectId: view === 'place' && placeKey !== STANDALONE ? placeKey : null,
+    parentId: view === 'place' ? params.get('folder') : null,
+  }
+  const tag = params.get('tag')
+  const query = params.get('q') ?? ''
+  const go = (next: Record<string, string | null>) =>
+    setParams((p) => {
+      const n = new URLSearchParams(p)
+      for (const [k, v] of Object.entries(next)) v === null ? n.delete(k) : n.set(k, v)
+      return n
+    })
+
+  const live = useMemo(() => liveDocuments(doc), [doc])
+  const documents = live.filter((d) => d.role === 'document')
+  const normal = documents.filter((d) => !d.archived && !d.template)
+  const projects = Object.values(doc.projects)
+    .filter((p) => !p.deletedAt)
+    .sort((a, b) => a.createdAt - b.createdAt)
+
+  // What this view shows.
+  let shown: WritingDoc[]
+  let folders: WritingDoc[] = []
+  if (view === 'place') {
+    const here = childrenOf(doc, place.projectId, place.parentId).filter(
+      (d) => !d.archived && !d.template,
+    )
+    folders = here.filter((d) => d.role === 'folder')
+    shown = here.filter((d) => d.role === 'document')
+  } else if (view === 'all') shown = normal
+  else if (view === 'favourites') shown = normal.filter((d) => d.favorite)
+  else if (view === 'drafts') shown = normal.filter((d) => d.status !== 'done')
+  else if (view === 'archived') shown = documents.filter((d) => d.archived && !d.template)
+  else if (view === 'templates') shown = documents.filter((d) => d.template)
+  else
+    shown = [...normal]
+      .sort((a, b) => (b.openedAt ?? b.updatedAt) - (a.openedAt ?? a.updatedAt))
+      .slice(0, 24)
+  if (tag) shown = shown.filter((d) => d.tags?.includes(tag))
+
+  // Search looks everywhere in the view (in a place: everything under the current folder too).
+  const pool =
+    query.trim() && view === 'place'
+      ? normal.filter(
+          (d) =>
+            d.projectId === place.projectId &&
+            (!place.parentId || folderTrail(doc, d.parentId).some((f) => f.id === place.parentId)),
+        )
+      : shown
+  const results = searchDocuments(pool, query)
+  const snippets = new Map(results.map((r) => [r.document.id, r.snippet]))
+  let list = results.map((r) => r.document)
+  if (!query.trim() || sort !== 'recent') {
+    const by: Record<Sort, (a: WritingDoc, b: WritingDoc) => number> = {
+      recent: (a, b) => (b.openedAt ?? b.updatedAt) - (a.openedAt ?? a.updatedAt),
+      edited: (a, b) => b.updatedAt - a.updatedAt,
+      title: (a, b) => (a.title || 'Untitled').localeCompare(b.title || 'Untitled'),
+      words: (a, b) => b.words - a.words,
+    }
+    if (!(view === 'place' && sort === 'recent' && !query.trim())) list = [...list].sort(by[sort])
+    else list = [...list].sort((a, b) => a.order - b.order)
+  }
+  const totalWords = list.reduce((n, d) => n + (d.template ? 0 : d.words), 0)
+  const tags = tagsInUse(normal)
+
+  const placeName = (projectId: ID | null) =>
+    projectId ? doc.projects[projectId]?.title || 'Untitled project' : 'On their own'
+  const heading =
+    view === 'place'
+      ? placeName(place.projectId)
+      : (VIEWS.find((v) => v.view === view)?.label ?? 'Writing')
+  const trail = view === 'place' ? folderTrail(doc, place.parentId) : []
+
+  function newFolder() {
+    const r = perform('New folder', (ctx, d) =>
+      createDocument(
+        d!,
+        {
+          title: 'New folder',
+          kind: 'notes',
+          role: 'folder',
+          projectId: place.projectId,
+          parentId: place.parentId,
+        },
+        ctx,
+      ),
+    )
+    if (r) setRenaming(r.document)
+  }
+
+  function moveInto(id: ID, target: Place) {
+    const d = doc.documents[id]
+    if (!d || (d.projectId === target.projectId && d.parentId === target.parentId)) return
+    const r = perform('Move', (ctx, x) => moveDocumentTo(x!, id, target, ctx))
+    if (r)
+      toast(`Moved “${d.title || 'Untitled'}”`, { action: { label: 'Undo', run: () => undo() } })
+  }
+
+  const dropTarget = (target: Place) => ({
+    onDragOver: (e: DragEvent) => {
+      if (e.dataTransfer.types.includes(DRAG)) {
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'move'
+        e.currentTarget.setAttribute('data-drop', '')
+      }
+    },
+    onDragLeave: (e: DragEvent) => e.currentTarget.removeAttribute('data-drop'),
+    onDrop: (e: DragEvent) => {
+      e.currentTarget.removeAttribute('data-drop')
+      const id = e.dataTransfer.getData(DRAG)
+      if (id) {
+        e.preventDefault()
+        moveInto(id, target)
+      }
+    },
+  })
+
+  function actionsFor(d: WritingDoc): MenuItem[] {
+    const name = d.title || (d.role === 'folder' ? 'Untitled folder' : 'Untitled')
+    if (d.role === 'folder')
+      return [
+        { label: 'Rename', icon: Pencil, opensDialog: true, onSelect: () => setRenaming(d) },
+        { label: 'Move to…', icon: FolderInput, opensDialog: true, onSelect: () => setMoving(d) },
+        {
+          label: 'Move to trash',
+          icon: Trash2,
+          danger: true,
+          onSelect: () => {
+            perform('Move folder to trash', (ctx, x) => trashDocument(x!, d.id, ctx))
+            toast(`Moved “${name}” and what’s in it to the trash`, {
+              action: { label: 'Undo', run: () => undo() },
+            })
+          },
+        },
+      ]
+    if (d.template)
+      return [
+        {
+          label: 'New document from this',
+          icon: Plus,
+          onSelect: () => {
+            const r = perform('New document', (ctx, x) => createFromTemplate(x!, d.id, {}, ctx))
+            if (r) navigate(`${base}/write/${r.document.id}`)
+          },
+        },
+        { label: 'Edit template', icon: Pencil, onSelect: () => navigate(`${base}/write/${d.id}`) },
+        {
+          label: 'Delete template',
+          icon: Trash2,
+          danger: true,
+          onSelect: () => {
+            perform('Delete template', (ctx, x) => trashDocument(x!, d.id, ctx))
+            toast(`Moved the “${name}” template to the trash`, {
+              action: { label: 'Undo', run: () => undo() },
+            })
+          },
+        },
+      ]
+    return [
+      {
+        label: d.favorite ? 'Remove from favourites' : 'Add to favourites',
+        icon: d.favorite ? StarOff : Star,
+        onSelect: () =>
+          perform('Favourite', (ctx, x) =>
+            updateDocument(x!, d.id, { favorite: !d.favorite }, ctx),
+          ),
+      },
+      { label: 'Rename', icon: Pencil, opensDialog: true, onSelect: () => setRenaming(d) },
+      {
+        label: 'Duplicate',
+        icon: Copy,
+        onSelect: () => perform('Duplicate document', (ctx, x) => duplicateDocument(x!, d.id, ctx)),
+      },
+      { label: 'Move to…', icon: FolderInput, opensDialog: true, onSelect: () => setMoving(d) },
+      {
+        label: 'Save as template',
+        icon: LayoutTemplate,
+        onSelect: () => {
+          perform('Save as template', (ctx, x) => saveAsTemplate(x!, d.id, ctx))
+          toast(`Saved “${name}” as a template — find it under Templates and in New document`)
+        },
+      },
+      d.archived
+        ? {
+            label: 'Bring back from archive',
+            icon: ArchiveRestore,
+            onSelect: () =>
+              perform('Unarchive', (ctx, x) => updateDocument(x!, d.id, { archived: false }, ctx)),
+          }
+        : {
+            label: 'Archive',
+            icon: Archive,
+            onSelect: () => {
+              perform('Archive', (ctx, x) => updateDocument(x!, d.id, { archived: true }, ctx))
+              toast(`Archived “${name}”`, { action: { label: 'Undo', run: () => undo() } })
+            },
+          },
+      {
+        label: 'Move to trash',
+        icon: Trash2,
+        danger: true,
+        onSelect: () => {
+          perform('Move document to trash', (ctx, x) => trashDocument(x!, d.id, ctx))
+          toast(`Moved “${name}” to the trash`, { action: { label: 'Undo', run: () => undo() } })
+        },
+      },
+    ]
+  }
+
+  const railItem = (
+    key: string,
+    active: boolean,
+    icon: ReactNode,
+    label: string,
+    count: number | null,
+    onClick: () => void,
+    drop?: Place,
+  ) => (
+    <li key={key}>
+      <button
+        type="button"
+        className={styles.railItem}
+        aria-current={active ? 'page' : undefined}
+        onClick={onClick}
+        {...(drop ? dropTarget(drop) : {})}
+      >
+        {icon}
+        <span className={styles.railLabel}>{label}</span>
+        {count !== null && count > 0 && <span className={styles.railCount}>{count}</span>}
+      </button>
+    </li>
   )
-  const q = query.trim().toLowerCase()
-  const found = q
-    ? docs.filter(
-        (d) =>
-          d.title.toLowerCase().includes(q) || toPlainText(d.content).toLowerCase().includes(q),
-      )
-    : docs
-  const recent = [...found].sort(
-    (a, b) => (b.openedAt ?? b.updatedAt) - (a.openedAt ?? a.updatedAt),
-  )
+
+  const counts: Record<Exclude<View, 'place'>, number> = {
+    recent: Math.min(24, normal.length),
+    all: normal.length,
+    favourites: normal.filter((d) => d.favorite).length,
+    drafts: normal.filter((d) => d.status !== 'done').length,
+    archived: documents.filter((d) => d.archived && !d.template).length,
+    templates: documents.filter((d) => d.template).length,
+  }
 
   return (
-    <div className={styles.home}>
-      <header className={styles.homeHead}>
-        <div>
-          <h1 className={styles.homeTitle}>Writing</h1>
-          <p className={styles.homeLede}>
-            Novels, scripts, essays, articles, journals, notes — anything you write, kept here and
-            saved as you go.
-          </p>
-        </div>
-        <Button variant="primary" onClick={() => setCreating(true)}>
+    <div className={styles.dash}>
+      <aside className={styles.rail} aria-label="Writing views">
+        <Button variant="primary" className={styles.railNew} onClick={() => setCreating(true)}>
           <Plus size={16} aria-hidden="true" /> New document
         </Button>
-      </header>
-
-      <label className={styles.homeSearch}>
-        <Search size={15} aria-hidden="true" />
-        <input
-          type="search"
-          value={query}
-          placeholder="Search titles and words…"
-          aria-label="Search your writing"
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </label>
-
-      {docs.length === 0 ? (
-        <div className={styles.homeEmpty}>
-          <FileText size={28} aria-hidden="true" />
-          <h2>Nothing written here yet</h2>
-          <p>Start a document — choose what kind it is, and it’s set up for you.</p>
-          <Button variant="primary" onClick={() => setCreating(true)}>
-            <Plus size={16} aria-hidden="true" /> New document
-          </Button>
-        </div>
-      ) : (
-        <ul className={styles.docGrid} aria-label="Documents">
-          {recent.map((d) => {
-            const info = kindInfo(d.kind)
-            const project = d.projectId ? doc.projects[d.projectId] : undefined
-            const snippet = toPlainText(d.content).replace(/\s+/g, ' ').trim().slice(0, 140)
-            return (
-              <li key={d.id}>
-                <Link to={`${base}/write/${d.id}`} className={styles.docCard}>
-                  <span className={styles.docKind}>
-                    <KindIcon kind={d.kind} size={13} aria-hidden="true" /> {info.label}
-                    {d.favorite && (
-                      <Star size={12} className={styles.starOn} aria-label="Favourite" />
-                    )}
-                  </span>
-                  <span className={styles.docTitle}>{d.title || 'Untitled'}</span>
-                  <span className={styles.docSnippet}>{snippet || 'Empty'}</span>
-                  <span className={styles.docMeta}>
-                    {d.words.toLocaleString()} words · {ago(d.updatedAt)}
-                    {project && ` · ${project.title || 'Untitled'}`}
-                  </span>
-                </Link>
-              </li>
-            )
-          })}
-          {found.length === 0 && <p className={styles.homeLede}>Nothing matches “{query}”.</p>}
+        <ul className={styles.railList}>
+          {VIEWS.map((v) =>
+            railItem(
+              v.view,
+              view === v.view && !tag,
+              <v.icon size={15} aria-hidden="true" />,
+              v.label,
+              counts[v.view as Exclude<View, 'place'>],
+              () =>
+                go({
+                  view: v.view === 'recent' ? null : v.view,
+                  place: null,
+                  folder: null,
+                  tag: null,
+                }),
+            ),
+          )}
         </ul>
-      )}
+        <h2 className={styles.railHead}>Places</h2>
+        <ul className={styles.railList}>
+          {railItem(
+            STANDALONE,
+            view === 'place' && !place.projectId && !tag,
+            <FileText size={15} aria-hidden="true" />,
+            'On their own',
+            normal.filter((d) => !d.projectId).length,
+            () => go({ view: 'place', place: null, folder: null, tag: null }),
+            { projectId: null, parentId: null },
+          )}
+          {projects.map((p) =>
+            railItem(
+              p.id,
+              view === 'place' && place.projectId === p.id && !tag,
+              <Folder size={15} aria-hidden="true" />,
+              p.title || 'Untitled project',
+              normal.filter((d) => d.projectId === p.id).length,
+              () => go({ view: 'place', place: p.id, folder: null, tag: null }),
+              { projectId: p.id, parentId: null },
+            ),
+          )}
+        </ul>
+        {tags.length > 0 && (
+          <>
+            <h2 className={styles.railHead}>Tags</h2>
+            <div className={styles.railTags}>
+              {tags.map((t) => (
+                <button
+                  key={t.tag}
+                  type="button"
+                  className={styles.tagChip}
+                  aria-pressed={tag === t.tag}
+                  onClick={() =>
+                    go({
+                      tag: tag === t.tag ? null : t.tag,
+                      view: tag === t.tag ? params.get('view') : 'all',
+                      place: null,
+                      folder: null,
+                    })
+                  }
+                >
+                  <Tag size={11} aria-hidden="true" /> {t.tag}
+                  <span className={styles.railCount}>{t.count}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </aside>
 
-      <NewDocumentDialog open={creating} onOpenChange={setCreating} />
+      <section className={styles.dashMain} aria-label={heading}>
+        <header className={styles.dashHead}>
+          <div className={styles.dashTitleRow}>
+            <nav className={styles.crumbs} aria-label="Where you are">
+              <h1 className={styles.homeTitle}>
+                {trail.length ? (
+                  <button
+                    type="button"
+                    className={styles.crumb}
+                    onClick={() => go({ folder: null })}
+                    {...dropTarget({ projectId: place.projectId, parentId: null })}
+                  >
+                    {heading}
+                  </button>
+                ) : (
+                  heading
+                )}
+              </h1>
+              {trail.map((f, i) => (
+                <span key={f.id} className={styles.crumbStep}>
+                  <ChevronRight size={16} aria-hidden="true" />
+                  {i < trail.length - 1 ? (
+                    <button
+                      type="button"
+                      className={styles.crumb}
+                      onClick={() => go({ folder: f.id })}
+                      {...dropTarget({ projectId: place.projectId, parentId: f.id })}
+                    >
+                      {f.title || 'Untitled folder'}
+                    </button>
+                  ) : (
+                    <span className={styles.crumbHere}>{f.title || 'Untitled folder'}</span>
+                  )}
+                </span>
+              ))}
+              {tag && (
+                <span className={styles.crumbStep}>
+                  <ChevronRight size={16} aria-hidden="true" />
+                  <span className={styles.crumbHere}>
+                    <Tag size={14} aria-hidden="true" /> {tag}
+                  </span>
+                </span>
+              )}
+            </nav>
+            <div className={styles.dashActions}>
+              {view === 'place' && (
+                <Button variant="secondary" size="sm" onClick={newFolder}>
+                  <FolderPlus size={15} aria-hidden="true" /> New folder
+                </Button>
+              )}
+            </div>
+          </div>
+          <p className={styles.homeLede}>
+            {view === 'place'
+              ? place.projectId
+                ? 'Writing that belongs to this project. Drag a document onto a folder to file it.'
+                : 'Writing that isn’t part of a project. Drag a document onto a folder to file it.'
+              : (VIEWS.find((v) => v.view === view)?.hint ?? '')}{' '}
+            {list.length > 0 && view !== 'templates' && (
+              <span className={styles.dashTotal}>
+                {list.length} {list.length === 1 ? 'document' : 'documents'} ·{' '}
+                {totalWords.toLocaleString()} words
+              </span>
+            )}
+          </p>
+        </header>
+
+        <div className={styles.dashTools}>
+          <label className={styles.homeSearch}>
+            <Search size={15} aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              placeholder="Search titles, tags and words…"
+              aria-label="Search your writing"
+              onChange={(e) => go({ q: e.target.value || null })}
+            />
+          </label>
+          <select
+            className={styles.input}
+            aria-label="Sort"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as Sort)}
+          >
+            <option value="recent">{view === 'place' ? 'Your order' : 'Recently opened'}</option>
+            <option value="edited">Last written</option>
+            <option value="title">Title</option>
+            <option value="words">Longest</option>
+          </select>
+          <div className={styles.layoutToggle} role="radiogroup" aria-label="Show as">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={layout === 'grid'}
+              aria-label="Cards"
+              title="Cards"
+              onClick={() => setLayout('grid')}
+            >
+              <LayoutGrid size={15} />
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={layout === 'list'}
+              aria-label="List"
+              title="List"
+              onClick={() => setLayout('list')}
+            >
+              <List size={15} />
+            </button>
+          </div>
+        </div>
+
+        {folders.length > 0 && !query.trim() && (
+          <ul className={styles.folderRow} aria-label="Folders">
+            {folders.map((f) => {
+              const inside = live.filter((d) => d.parentId === f.id).length
+              return (
+                <li
+                  key={f.id}
+                  className={styles.folderCard}
+                  {...dropTarget({ projectId: f.projectId, parentId: f.id })}
+                >
+                  <button
+                    type="button"
+                    className={styles.folderOpen}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData(DRAG, f.id)
+                      e.dataTransfer.effectAllowed = 'move'
+                    }}
+                    onClick={() => go({ folder: f.id })}
+                  >
+                    <Folder size={18} aria-hidden="true" />
+                    <span className={styles.docTitle}>{f.title || 'Untitled folder'}</span>
+                    <span className={styles.docMeta}>{inside ? `${inside} inside` : 'Empty'}</span>
+                  </button>
+                  <CardMenu items={actionsFor(f)} name={f.title || 'Untitled folder'} />
+                </li>
+              )
+            })}
+          </ul>
+        )}
+
+        {list.length === 0 ? (
+          <Empty
+            view={view}
+            query={query}
+            hasAny={normal.length > 0}
+            onNew={() => setCreating(true)}
+            onFolder={view === 'place' ? newFolder : undefined}
+            folders={folders.length}
+          />
+        ) : layout === 'grid' ? (
+          <ul className={styles.docGrid} aria-label="Documents">
+            {list.map((d) => (
+              <li key={d.id} className={styles.cardWrap}>
+                <DocCard
+                  d={d}
+                  doc={doc}
+                  base={base}
+                  snippet={snippets.get(d.id) ?? null}
+                  showPlace={view !== 'place'}
+                />
+                <CardMenu items={actionsFor(d)} name={d.title || 'Untitled'} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <table className={styles.docTable}>
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Kind</th>
+                <th className={styles.num}>Words</th>
+                <th>Status</th>
+                <th>Written</th>
+                {view !== 'place' && <th>Where</th>}
+                <th aria-label="Actions" />
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((d) => (
+                <tr
+                  key={d.id}
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData(DRAG, d.id)
+                    e.dataTransfer.effectAllowed = 'move'
+                  }}
+                >
+                  <td>
+                    <Link to={`${base}/write/${d.id}`} className={styles.rowTitle}>
+                      {d.favorite && (
+                        <Star size={12} className={styles.starOn} aria-label="Favourite" />
+                      )}
+                      {d.title || 'Untitled'}
+                    </Link>
+                    {snippets.get(d.id) && (
+                      <span className={styles.rowSnippet}>{snippets.get(d.id)}</span>
+                    )}
+                  </td>
+                  <td>
+                    <span className={styles.rowKind}>
+                      <KindIcon kind={d.kind} size={13} aria-hidden="true" />{' '}
+                      {kindInfo(d.kind).label}
+                    </span>
+                  </td>
+                  <td className={styles.num}>{d.words.toLocaleString()}</td>
+                  <td>
+                    {d.status === 'done'
+                      ? 'Done'
+                      : d.status === 'revising'
+                        ? 'Revising'
+                        : 'Drafting'}
+                  </td>
+                  <td>{ago(d.updatedAt)}</td>
+                  {view !== 'place' && <td>{placeName(d.projectId)}</td>}
+                  <td>
+                    <CardMenu items={actionsFor(d)} name={d.title || 'Untitled'} inline />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      <NewDocumentDialog
+        open={creating}
+        onOpenChange={setCreating}
+        place={view === 'place' ? place : undefined}
+      />
+      {moving && (
+        <MoveDialog
+          doc={doc}
+          item={moving}
+          onClose={() => setMoving(null)}
+          onMove={(p) => moveInto(moving.id, p)}
+        />
+      )}
+      {renaming && (
+        <RenameDialog
+          item={renaming}
+          onClose={() => setRenaming(null)}
+          onRename={(title) =>
+            perform('Rename', (ctx, x) => updateDocument(x!, renaming.id, { title }, ctx))
+          }
+        />
+      )}
     </div>
   )
 }
 
-/** Choose a kind (and optionally a project), and start writing. */
+function CardMenu({ items, name, inline }: { items: MenuItem[]; name: string; inline?: boolean }) {
+  return (
+    <Menu
+      align="end"
+      trigger={
+        <button
+          type="button"
+          className={inline ? styles.rowMenu : styles.cardMenu}
+          aria-label={`Options for ${name}`}
+        >
+          <Ellipsis size={16} />
+        </button>
+      }
+      items={items}
+    />
+  )
+}
+
+function DocCard({
+  d,
+  doc,
+  base,
+  snippet,
+  showPlace,
+}: {
+  d: WritingDoc
+  doc: SpaceDoc
+  base: string
+  snippet: string | null
+  showPlace: boolean
+}) {
+  const info = kindInfo(d.kind)
+  const project = d.projectId ? doc.projects[d.projectId] : undefined
+  const folder = d.parentId ? doc.documents[d.parentId] : undefined
+  const text = snippet ?? toPlainText(d.content).replace(/\s+/g, ' ').trim().slice(0, 160)
+  return (
+    <Link
+      to={`${base}/write/${d.id}`}
+      className={styles.docCard}
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.setData(DRAG, d.id)
+        e.dataTransfer.effectAllowed = 'move'
+      }}
+    >
+      <span className={styles.docKind}>
+        <KindIcon kind={d.kind} size={13} aria-hidden="true" /> {info.label}
+        {d.favorite && <Star size={12} className={styles.starOn} aria-label="Favourite" />}
+        {d.status === 'done' && <span className={styles.doneBadge}>Done</span>}
+      </span>
+      <span className={styles.docTitle}>{d.title || 'Untitled'}</span>
+      <span className={styles.docSnippet} data-match={snippet ? '' : undefined}>
+        {text || 'Empty'}
+      </span>
+      {d.tags?.length ? (
+        <span className={styles.docTags}>
+          {d.tags.slice(0, 3).map((t) => (
+            <span key={t} className={styles.docTag}>
+              {t}
+            </span>
+          ))}
+        </span>
+      ) : null}
+      <span className={styles.docMeta}>
+        {d.template ? 'Template' : `${d.words.toLocaleString()} words`} · {ago(d.updatedAt)}
+        {showPlace &&
+          (project || folder) &&
+          ` · ${[project?.title || (project ? 'Untitled' : ''), folder?.title].filter(Boolean).join(' › ')}`}
+      </span>
+    </Link>
+  )
+}
+
+function Empty({
+  view,
+  query,
+  hasAny,
+  onNew,
+  onFolder,
+  folders,
+}: {
+  view: View
+  query: string
+  hasAny: boolean
+  onNew: () => void
+  onFolder?: () => void
+  folders: number
+}) {
+  if (query.trim()) return <p className={styles.homeLede}>Nothing matches “{query}”.</p>
+  if (view === 'place' && folders > 0) return null
+  const text: Record<View, string> = {
+    recent: hasAny
+      ? 'Nothing opened lately.'
+      : 'Nothing written here yet. Start a document — choose what kind it is, and it’s set up for you.',
+    all: 'Nothing written here yet.',
+    favourites: 'Star a document (☆ at the top of it, or its ⋯ menu) to keep it here.',
+    drafts: 'Nothing in progress — everything is marked done.',
+    archived:
+      'Archive finished or old documents to keep the other lists tidy. They stay searchable here.',
+    templates: 'Save any document as a template (its ⋯ menu) to start new ones from it.',
+    place: 'Nothing here yet.',
+  }
+  return (
+    <div className={styles.homeEmpty}>
+      <FileText size={28} aria-hidden="true" />
+      <p>{text[view]}</p>
+      {(view === 'recent' || view === 'all' || view === 'place') && (
+        <div className={styles.emptyActions}>
+          <Button variant="primary" onClick={onNew}>
+            <Plus size={16} aria-hidden="true" /> New document
+          </Button>
+          {onFolder && (
+            <Button variant="secondary" onClick={onFolder}>
+              <FolderPlus size={16} aria-hidden="true" /> New folder
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Move a document or folder to another folder or project. */
+function MoveDialog({
+  doc,
+  item,
+  onClose,
+  onMove,
+}: {
+  doc: SpaceDoc
+  item: WritingDoc
+  onClose: () => void
+  onMove: (p: Place) => void
+}) {
+  const [projectId, setProjectId] = useState<ID | ''>(item.projectId ?? '')
+  const [parentId, setParentId] = useState<ID | ''>(item.parentId ?? '')
+  const projects = Object.values(doc.projects).filter((p) => !p.deletedAt)
+  // Not into itself or anything inside it.
+  const inside = new Set<ID>([item.id])
+  for (let grew = true; grew;) {
+    grew = false
+    for (const d of Object.values(doc.documents))
+      if (d.parentId && inside.has(d.parentId) && !inside.has(d.id)) {
+        inside.add(d.id)
+        grew = true
+      }
+  }
+  const folders = foldersIn(doc, projectId || null).filter((f) => !inside.has(f.id))
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={`Move “${item.title || 'Untitled'}”`}
+      onSubmit={() => {
+        onMove({ projectId: projectId || null, parentId: parentId || null })
+        onClose()
+      }}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit">
+            Move
+          </Button>
+        </>
+      }
+    >
+      <label className={styles.field}>
+        <span>Place</span>
+        <select
+          className={styles.input}
+          value={projectId}
+          onChange={(e) => {
+            setProjectId(e.target.value)
+            setParentId('')
+          }}
+        >
+          <option value="">On its own (not in a project)</option>
+          {projects.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.title || 'Untitled project'}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={styles.field} style={{ marginTop: 'var(--space-3)' }}>
+        <span>Folder</span>
+        <select
+          className={styles.input}
+          value={parentId}
+          onChange={(e) => setParentId(e.target.value)}
+        >
+          <option value="">Not in a folder</option>
+          {folders.map((f) => (
+            <option key={f.id} value={f.id}>
+              {'  '.repeat(f.depth)}
+              {f.path}
+            </option>
+          ))}
+        </select>
+      </label>
+    </Dialog>
+  )
+}
+
+function RenameDialog({
+  item,
+  onClose,
+  onRename,
+}: {
+  item: WritingDoc
+  onClose: () => void
+  onRename: (title: string) => void
+}) {
+  const [title, setTitle] = useState(item.title)
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={item.role === 'folder' ? 'Name this folder' : 'Rename'}
+      onSubmit={() => {
+        onRename(title.trim())
+        onClose()
+      }}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit">
+            Save
+          </Button>
+        </>
+      }
+    >
+      <TextField
+        label="Name"
+        value={title}
+        autoFocus
+        onFocus={(e) => e.currentTarget.select()}
+        maxLength={160}
+        onChange={(e) => setTitle(e.target.value)}
+      />
+    </Dialog>
+  )
+}
+
+/** Choose a kind (or one of your templates) and where it goes, and start writing. */
 export function NewDocumentDialog({
   open,
   onOpenChange,
-  projectId: fixedProject,
+  place,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  projectId?: ID | null
+  /** Start here (the project and folder you're looking at). */
+  place?: Place
 }) {
   const doc = useWorkspace((s) => s.doc)!
   const { perform } = useActions()
   const navigate = useNavigate()
   const [title, setTitle] = useState('')
-  const [kind, setKind] = useState<WritingKind>('novel')
-  const [projectId, setProjectId] = useState<ID | ''>(fixedProject ?? '')
+  const [choice, setChoice] = useState<{ kind: WritingKind } | { template: ID }>({ kind: 'novel' })
+  const [projectId, setProjectId] = useState<ID | ''>(place?.projectId ?? '')
   const projects = Object.values(doc.projects).filter((p) => !p.deletedAt)
+  const templates = liveDocuments(doc).filter((d) => d.template && d.role === 'document')
+  const parentId = place && (place.projectId ?? '') === projectId ? place.parentId : null
 
   function submit() {
+    const where = { projectId: projectId || null, parentId }
     const r = perform('New document', (ctx, d) =>
-      createDocument(d!, { title: title.trim(), kind, projectId: projectId || null }, ctx),
+      'template' in choice
+        ? createFromTemplate(d!, choice.template, { title: title.trim(), ...where }, ctx)
+        : createDocument(d!, { title: title.trim(), kind: choice.kind, ...where }, ctx),
     )
     if (!r) return
     onOpenChange(false)
@@ -174,14 +1015,13 @@ export function NewDocumentDialog({
           <label
             key={k.kind}
             className={styles.kindOption}
-            data-selected={k.kind === kind || undefined}
+            data-selected={('kind' in choice && choice.kind === k.kind) || undefined}
           >
             <input
               type="radio"
               name="kind"
-              value={k.kind}
-              checked={k.kind === kind}
-              onChange={() => setKind(k.kind)}
+              checked={'kind' in choice && choice.kind === k.kind}
+              onChange={() => setChoice({ kind: k.kind })}
               className="visually-hidden"
             />
             <KindIcon kind={k.kind} size={18} aria-hidden="true" />
@@ -190,7 +1030,33 @@ export function NewDocumentDialog({
           </label>
         ))}
       </fieldset>
-      {fixedProject === undefined && projects.length > 0 && (
+      {templates.length > 0 && (
+        <fieldset className={styles.kinds}>
+          <legend className={styles.kindsLegend}>Or start from one of your templates</legend>
+          {templates.map((t) => (
+            <label
+              key={t.id}
+              className={styles.kindOption}
+              data-selected={('template' in choice && choice.template === t.id) || undefined}
+            >
+              <input
+                type="radio"
+                name="kind"
+                checked={'template' in choice && choice.template === t.id}
+                onChange={() => setChoice({ template: t.id })}
+                className="visually-hidden"
+              />
+              <LayoutTemplate size={18} aria-hidden="true" />
+              <span className={styles.kindLabel}>{t.title || 'Untitled template'}</span>
+              <span className={styles.kindDesc}>
+                {kindInfo(t.kind).label}
+                {t.words ? ` · ${t.words.toLocaleString()} words` : ''}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {projects.length > 0 && (
         <label className={styles.field}>
           <span>Where</span>
           <select
