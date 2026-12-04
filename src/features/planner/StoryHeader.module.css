@@ -336,3 +336,40 @@
 .checkLink:hover {
   text-decoration: underline;
 }
+
+/* ---------- Slim header on the working tabs (audit R1) ---------- */
+.head[data-compact] {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'cover text progress';
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.head[data-compact] .cover {
+  width: 2.75rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+}
+
+.head[data-compact] .title {
+  font-size: var(--text-lg);
+}
+
+.head[data-compact] .progress {
+  grid-template-columns: auto 6rem auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.head[data-compact] .progressTop {
+  width: auto;
+  gap: var(--space-2);
+}
+
+.head[data-compact] .pct {
+  font-size: var(--text-base);
+}

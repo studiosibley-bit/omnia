@@ -124,6 +124,7 @@ keyboard-only use · a very long document (speed) · screenplay editor at narrow
 ## Done
 
 - 2026-12-04 — batches 1 and 2 (D75): B1, B2, L1, L2, L3, and R9.
+- 2026-12-04 — batch 3 (D76): R1, R2. R3 waits for a yes (it changes how stories store setup).
 
 ## Suggested batches
 

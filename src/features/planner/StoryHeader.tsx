@@ -46,11 +46,17 @@ export function StoryHeader({
   story,
   plan,
   onRemove,
+  compact,
 }: {
   doc: SpaceDoc
   story: Project
   plan: StoryPlan | undefined
   onRemove: () => void
+  /**
+   * On the working tabs (audit R1): one slim line — cover, title, progress —
+   * so the outline, board or map gets the screen. The rest is on Overview.
+   */
+  compact?: boolean
 }) {
   const { perform } = useActions()
   const titleRef = useRef<HTMLTextAreaElement>(null)
@@ -62,7 +68,7 @@ export function StoryHeader({
     )
 
   return (
-    <header className={styles.head} data-story-head="">
+    <header className={styles.head} data-story-head="" data-compact={compact || undefined}>
       <ImageSlot
         className={styles.cover}
         spaceId={doc.space.id}
@@ -122,35 +128,39 @@ export function StoryHeader({
             ]}
           />
         </div>
-        <MentionTextarea
-          className={styles.logline}
-          value={story.description}
-          aria-label="What it’s about"
-          placeholder="What’s it about? A sentence or two — @mention who it follows."
-          onChange={(description) => edit({ description }, 'description')}
-        />
+        {!compact && (
+          <MentionTextarea
+            className={styles.logline}
+            value={story.description}
+            aria-label="What it’s about"
+            placeholder="What’s it about? A sentence or two — @mention who it follows."
+            onChange={(description) => edit({ description }, 'description')}
+          />
+        )}
       </div>
 
-      <div className={styles.cells}>
-        {plan && <PlanCells plan={plan} part="before" />}
-        <Cell label="Format">
-          <select
-            className={styles.select}
-            value={story.kind}
-            aria-label="Format"
-            onChange={(e) => edit({ kind: e.target.value as ProjectKind })}
-          >
-            {STORY_KINDS.map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </Cell>
-        {plan && <PlanCells plan={plan} part="after" />}
-      </div>
+      {!compact && (
+        <div className={styles.cells}>
+          {plan && <PlanCells plan={plan} part="before" />}
+          <Cell label="Format">
+            <select
+              className={styles.select}
+              value={story.kind}
+              aria-label="Format"
+              onChange={(e) => edit({ kind: e.target.value as ProjectKind })}
+            >
+              {STORY_KINDS.map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </Cell>
+          {plan && <PlanCells plan={plan} part="after" />}
+        </div>
+      )}
 
-      {plan && <ProgressCell doc={doc} plan={plan} />}
+      {plan && <ProgressCell doc={doc} plan={plan} compact={compact} />}
     </header>
   )
 }
@@ -205,7 +215,15 @@ function PlanCells({ plan, part }: { plan: StoryPlan; part: 'before' | 'after' }
   )
 }
 
-function ProgressCell({ doc, plan }: { doc: SpaceDoc; plan: StoryPlan }) {
+function ProgressCell({
+  doc,
+  plan,
+  compact,
+}: {
+  doc: SpaceDoc
+  plan: StoryPlan
+  compact?: boolean
+}) {
   const [open, setOpen] = useState(false)
   const [, setParams] = useSearchParams()
   const issues = useMemo(() => continuityIssues(doc, plan), [doc, plan])
@@ -227,13 +245,23 @@ function ProgressCell({ doc, plan }: { doc: SpaceDoc; plan: StoryPlan }) {
       >
         <span style={{ width: `${pct}%` }} />
       </div>
-      <p className={styles.progressNote}>
-        {stats.scenes
-          ? `${stats.byStatus.done} of ${plural(stats.scenes, 'scene')} done`
-          : 'No scenes yet'}
-      </p>
-      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
-        <BarChart3 size={14} aria-hidden="true" /> View analytics
+      {!compact && (
+        <p className={styles.progressNote}>
+          {stats.scenes
+            ? `${stats.byStatus.done} of ${plural(stats.scenes, 'scene')} done`
+            : 'No scenes yet'}
+        </p>
+      )}
+      <Button
+        variant={compact ? 'ghost' : 'secondary'}
+        size="sm"
+        iconOnly={compact}
+        aria-label={compact ? 'View analytics' : undefined}
+        title={compact ? 'View analytics' : undefined}
+        onClick={() => setOpen(true)}
+      >
+        <BarChart3 size={14} aria-hidden="true" />
+        {!compact && ' View analytics'}
       </Button>
       {issues.length > 0 && (
         <button

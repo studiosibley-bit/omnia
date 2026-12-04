@@ -1443,3 +1443,15 @@ From the whole-app audit (docs/AUDIT.md).
   title (a scene's writing by the scene's name) and by the words inside, showing the words
   around the match. "Writing" is in Go to. The box always opens empty, and an empty "Go to"
   heading is no longer shown.
+
+## D76 — Audit batch 3: room to work (2026-12-04)
+
+- **R1. Slim story header.** The full header (cover, logline, genre, themes, conflict, progress)
+  shows on a story's Overview only. On the working tabs (and when a scene is open) it becomes one
+  row: a small cover, the title and the progress bar, with analytics behind an icon.
+- **R2. Writing side columns take turns in narrow windows.** Below 80rem (about 1280 px) the
+  documents list and the side panel don't both open: opening one hides the other, so the text
+  column keeps its room. Wider windows show both as before. Nothing is saved differently — each
+  still remembers whether it was open.
+- **R3 (one page setup per story)** is a change to how stories store their setup; it waits for
+  a yes.

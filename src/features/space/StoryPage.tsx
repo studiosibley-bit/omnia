@@ -1,6 +1,6 @@
 import { Globe } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { entityTypesInOrder, liveEntities } from '../../core/doc'
 import { trashProject } from '../../core/ops'
 import { useActions, useWorkspace } from '../../state/react'
@@ -28,6 +28,9 @@ export function StoryPage() {
   const doc = useWorkspace((s) => s.doc)!
   const { perform } = useActions()
   const navigate = useNavigate()
+  // Slim header on every tab but Overview (audit R1).
+  const [params] = useSearchParams()
+  const view = params.get('view')
   const [confirm, setConfirm] = useState(false)
   const story = doc.projects[projectId]
 
@@ -98,7 +101,13 @@ export function StoryPage() {
   return (
     <MentionProvider doc={doc}>
       <div className={styles.page}>
-        <StoryHeader doc={doc} story={story} plan={plan} onRemove={() => setConfirm(true)} />
+        <StoryHeader
+          doc={doc}
+          story={story}
+          plan={plan}
+          onRemove={() => setConfirm(true)}
+          compact={!!plan && ((!!view && view !== 'overview') || !!params.get('el'))}
+        />
 
         {plan ? (
           <Planner doc={doc} story={story} plan={plan} overview={storyPanels} />

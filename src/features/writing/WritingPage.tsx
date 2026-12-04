@@ -66,6 +66,19 @@ import { scenesInOrder, unitLabel } from '../../core/plans'
 import styles from './Writing.module.css'
 
 /** Panel choices are remembered per computer. */
+/** Whether a media query matches, kept up to date as the window changes. */
+function useNarrow(query: string): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia?.(query).matches ?? false)
+  useEffect(() => {
+    const mq = window.matchMedia?.(query)
+    if (!mq) return
+    const on = () => setMatches(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [query])
+  return matches
+}
+
 function useRemembered<T>(key: string, initial: T): [T, (v: T) => void] {
   const [v, setV] = useState<T>(() => {
     try {
@@ -114,6 +127,25 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
   const [navOpen, setNavOpen] = useRemembered('studio.write.nav', true)
   const [panelOpen, setPanelOpen] = useRemembered('studio.write.panel', false)
   const [tab, setTab] = useRemembered<PanelTab>('studio.write.tab', 'outline')
+  // On a laptop-sized window the documents list and the side panel take turns
+  // (audit R2): showing one tucks the other away, so the page keeps its room.
+  // What you chose is still remembered for a wider window.
+  const narrow = useNarrow('(max-width: 80rem)')
+  const [front, setFront] = useState<'nav' | 'panel'>('panel')
+  const showNav = navOpen && !(narrow && panelOpen && front === 'panel')
+  const showPanel = panelOpen && !(narrow && navOpen && front === 'nav')
+  const toggleNav = () => {
+    if (showNav) setNavOpen(false)
+    else {
+      setNavOpen(true)
+      setFront('nav')
+    }
+  }
+  const openPanel = useCallback(() => {
+    setPanelOpen(true)
+    setFront('panel')
+  }, [setPanelOpen])
+  const togglePanel = () => (showPanel ? setPanelOpen(false) : openPanel())
   const [find, setFind] = useState(false)
   const [focus, setFocus] = useState(false)
   const script = isScript(d.kind)
@@ -166,9 +198,9 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
     }
     setDraft({ from, to, quote: editor.state.doc.textBetween(from, to, ' ', ' ').slice(0, 300) })
     setFocus(false)
-    setPanelOpen(true)
+    openPanel()
     setTab('comments')
-  }, [editor, setPanelOpen, setTab])
+  }, [editor, openPanel, setTab])
 
   // Focus mode hides the app around the page too.
   useEffect(() => {
@@ -220,9 +252,9 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
             variant="ghost"
             size="sm"
             iconOnly
-            aria-label={navOpen ? 'Hide documents' : 'Show documents'}
-            aria-pressed={navOpen}
-            onClick={() => setNavOpen(!navOpen)}
+            aria-label={showNav ? 'Hide documents' : 'Show documents'}
+            aria-pressed={showNav}
+            onClick={toggleNav}
           >
             <PanelLeft size={16} />
           </Button>
@@ -315,9 +347,9 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
             variant="ghost"
             size="sm"
             iconOnly
-            aria-label={panelOpen ? 'Hide panel' : 'Show outline, details and history'}
-            aria-pressed={panelOpen}
-            onClick={() => setPanelOpen(!panelOpen)}
+            aria-label={showPanel ? 'Hide panel' : 'Show outline, details and history'}
+            aria-pressed={showPanel}
+            onClick={togglePanel}
           >
             <PanelRight size={16} />
           </Button>
@@ -390,7 +422,7 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
       {editor && find && <FindBar editor={editor} onClose={() => setFind(false)} />}
 
       <div className={styles.body}>
-        {navOpen &&
+        {showNav &&
           !focus &&
           (scene && project ? (
             <StoryOrganizer
@@ -416,7 +448,7 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
           {script && editor && <ScriptSuggest editor={editor} />}
           {editor && <MentionSuggest editor={editor} />}
         </div>
-        {panelOpen && !focus && (
+        {showPanel && !focus && (
           <SidePanel
             doc={doc}
             tab={tab}
