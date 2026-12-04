@@ -175,7 +175,13 @@ const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 /** Simple, faithful HTML for a body: headings, paragraphs, emphasis, lists, quotes, breaks. */
-export function toHtml(content: RichContent | null | undefined): string {
+export function toHtml(
+  content: RichContent | null | undefined,
+  opts: {
+    /** Where a stored picture can be found (a data: URL when printing, D73). */
+    imageSrc?: (imageId: string) => string | undefined
+  } = {},
+): string {
   let fn = 0
   const inline = (nodes: RichContent[] = []): string =>
     nodes
@@ -204,10 +210,14 @@ export function toHtml(content: RichContent | null | undefined): string {
         return t
       })
       .join('')
-  const align = (n: RichContent) =>
-    n.attrs?.textAlign && n.attrs.textAlign !== 'left'
-      ? ` style="text-align:${n.attrs.textAlign}"`
-      : ''
+  const align = (n: RichContent) => {
+    const css: string[] = []
+    const a = String(n.attrs?.textAlign ?? '')
+    if (/^(center|right|justify)$/.test(a)) css.push(`text-align:${a}`)
+    const indent = Number(n.attrs?.indent ?? 0)
+    if (indent > 0) css.push(`margin-left:${Math.min(8, indent) * 2}em`)
+    return css.length ? ` style="${css.join(';')}"` : ''
+  }
   const block = (n: RichContent): string => {
     switch (n.type) {
       case 'heading': {
@@ -227,7 +237,15 @@ export function toHtml(content: RichContent | null | undefined): string {
       case 'horizontalRule':
         return '<hr>'
       case 'pageBreak':
-        return '<div style="page-break-after:always"></div>'
+        return '<div class="page-break" style="break-after:page"></div>'
+      case 'image': {
+        const src = n.attrs?.imageId ? opts.imageSrc?.(String(n.attrs.imageId)) : undefined
+        if (!src) return ''
+        const w = Math.min(100, Math.max(10, Number(n.attrs?.width ?? 100)))
+        const where =
+          n.attrs?.align === 'left' ? 'left' : n.attrs?.align === 'right' ? 'right' : 'center'
+        return `<p class="picture" style="text-align:${where}"><img src="${esc(src)}" alt="${esc(String(n.attrs?.alt ?? ''))}" style="width:${w}%"></p>`
+      }
       case 'table':
         return `<table>${(n.content ?? []).map(block).join('')}</table>`
       case 'tableRow':

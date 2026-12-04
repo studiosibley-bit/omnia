@@ -7,6 +7,7 @@
 import {
   Archive,
   ChartColumn,
+  Upload,
   ArchiveRestore,
   BookOpen,
   ChevronRight,
@@ -64,6 +65,8 @@ import { TextField } from '../../ui/TextField'
 import { toast } from '../../ui/toast'
 import { KindIcon } from './KindIcon'
 import { ProgressView, TodayCard } from './Progress'
+import { IMPORT_ACCEPT, importFile } from './exchange'
+import { pickFiles } from '../../ui/download'
 import { PageSetupFields } from './PageSetup'
 import { toPlainText } from '../../core/richText'
 import styles from './Writing.module.css'
@@ -126,7 +129,7 @@ function useRemembered<T extends string>(key: string, initial: T): [T, (v: T) =>
 
 export function WritingHome() {
   const doc = useWorkspace((s) => s.doc)!
-  const { perform, undo } = useActions()
+  const { perform, undo, saveImage } = useActions()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [creating, setCreating] = useState(false)
@@ -229,6 +232,47 @@ export function WritingHome() {
       ? placeName(place.projectId)
       : (VIEWS.find((v) => v.view === view)?.label ?? 'Writing')
   const trail = view === 'place' ? folderTrail(doc, place.parentId) : []
+
+  /** Import files as new documents (D73), here (in a place) or on their own. */
+  async function importDocuments() {
+    const files = await pickFiles(IMPORT_ACCEPT)
+    if (!files.length) return
+    const where: Place = view === 'place' ? place : { projectId: null, parentId: null }
+    let last: ID | null = null
+    let made = 0
+    for (const file of files) {
+      try {
+        const got = await importFile(file, (img) => saveImage(doc.space.id, img))
+        const r = perform('Import document', (ctx, x) =>
+          createDocument(
+            x!,
+            {
+              title: got.title,
+              kind: got.kind,
+              content: got.content,
+              ...where,
+              ...(got.settings ? { settings: got.settings } : {}),
+            },
+            ctx,
+          ),
+        )
+        if (r) {
+          last = r.document.id
+          made++
+        }
+        for (const note of got.notes) toast(`${file.name}: ${note}`)
+      } catch (err) {
+        toast(
+          err instanceof Error && err.message ? err.message : `“${file.name}” couldn’t be read.`,
+          {
+            tone: 'error',
+          },
+        )
+      }
+    }
+    if (made === 1 && last) navigate(`${base}/write/${last}`)
+    else if (made > 1) toast(`Imported ${made} documents.`)
+  }
 
   function newFolder() {
     const r = perform('New folder', (ctx, d) =>
@@ -404,6 +448,15 @@ export function WritingHome() {
       <aside className={styles.rail} aria-label="Writing views">
         <Button variant="primary" className={styles.railNew} onClick={() => setCreating(true)}>
           <Plus size={16} aria-hidden="true" /> New document
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className={styles.railImport}
+          onClick={() => void importDocuments()}
+          title="Bring in Word, Markdown, plain text, web page or Fountain files"
+        >
+          <Upload size={15} aria-hidden="true" /> Import…
         </Button>
         <ul className={styles.railList}>
           {VIEWS.map((v) =>

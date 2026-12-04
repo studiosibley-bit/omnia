@@ -19,6 +19,7 @@ import { useActions, useWorkspaceStore } from '../../../state/react'
 import { toast } from '../../../ui/toast'
 import { fontStack, marginsOf, pageSize, PX_PER_INCH } from '../../../core/pageSetup'
 import { Paged, pagedKey, type PageLayout } from './paged'
+import { getPageZoom, setPageZoom, usePageZoom } from './zoom'
 import styles from '../Writing.module.css'
 
 const PAUSE = 500
@@ -244,7 +245,7 @@ export function DocumentEditor({
 
   // A page wider than the writing area shrinks to fit (it's only drawn smaller; nothing reflows).
   const frame = useRef<HTMLDivElement>(null)
-  const [fit, setFit] = useState({ scale: 1, height: 0 })
+  const [fit, setFit] = useState({ scale: 1, height: 0, room: 0 })
   const pageWidth = px(page.width)
   useLayoutEffect(() => {
     const el = frame.current
@@ -255,7 +256,9 @@ export function DocumentEditor({
       const scale = room > 0 && room < pageWidth ? room / pageWidth : 1
       const height = prose?.offsetHeight ?? 0
       setFit((f) =>
-        Math.abs(f.scale - scale) < 0.001 && f.height === height ? f : { scale, height },
+        Math.abs(f.scale - scale) < 0.001 && f.height === height && f.room === room
+          ? f
+          : { scale, height, room },
       )
     }
     update()
@@ -265,14 +268,79 @@ export function DocumentEditor({
     return () => ro.disconnect()
   }, [paged, pageWidth, editor])
 
+  // Pinch (or ⌘/Ctrl + scroll) over the pages zooms only the pages, around the pointer.
+  const zoom = usePageZoom()
+  const scale = fit.scale * zoom
+  const anchor = useRef<{ x: number; y: number; px: number; py: number } | null>(null)
+  useEffect(() => {
+    const el = frame.current
+    if (!paged || !el) return
+    const zoomAt = (next: number, x: number, y: number) => {
+      const prose = el.querySelector<HTMLElement>('.doc-prose')
+      if (prose) {
+        const r = prose.getBoundingClientRect()
+        const now = r.width / (prose.offsetWidth || 1) || 1
+        anchor.current = { x, y, px: (x - r.left) / now, py: (y - r.top) / now }
+      }
+      setPageZoom(next)
+    }
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return
+      e.preventDefault()
+      // Trackpad pinches send small steps; a mouse wheel sends big ones.
+      const step = Math.max(-40, Math.min(40, e.deltaY))
+      zoomAt(getPageZoom() * Math.exp(-step * 0.01), e.clientX, e.clientY)
+    }
+    // Safari and the Mac app send pinches as gesture events.
+    type Gesture = UIEvent & { scale: number; clientX: number; clientY: number }
+    let start = 1
+    const onGestureStart = (e: Event) => {
+      e.preventDefault()
+      start = getPageZoom()
+    }
+    const onGestureChange = (e: Event) => {
+      e.preventDefault()
+      const g = e as Gesture
+      zoomAt(start * g.scale, g.clientX, g.clientY)
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    el.addEventListener('gesturestart', onGestureStart)
+    el.addEventListener('gesturechange', onGestureChange)
+    return () => {
+      el.removeEventListener('wheel', onWheel)
+      el.removeEventListener('gesturestart', onGestureStart)
+      el.removeEventListener('gesturechange', onGestureChange)
+    }
+  }, [paged])
+
+  // Keep the spot under the pointer where it was.
+  useLayoutEffect(() => {
+    const a = anchor.current
+    const el = frame.current
+    anchor.current = null
+    if (!a || !el) return
+    const prose = el.querySelector<HTMLElement>('.doc-prose')
+    if (!prose) return
+    const r = prose.getBoundingClientRect()
+    el.scrollLeft += r.left + a.px * scale - a.x
+    let scroller: HTMLElement | null = el.parentElement
+    while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY))
+      scroller = scroller.parentElement
+    if (scroller) scroller.scrollTop += r.top + a.py * scale - a.y
+  }, [scale])
+
+  // Zoomed past the writing area's width, the pages scroll sideways within it.
+  const wide = paged && pageWidth * scale > fit.room + 1
+
   return (
     <div
       ref={frame}
       className={styles.canvasFrame}
       data-view={paged ? 'page' : 'continuous'}
+      data-wide={wide || undefined}
       style={
-        paged && fit.scale < 1
-          ? ({ '--page-scale': fit.scale, height: fit.height * fit.scale + 48 } as CSSProperties)
+        paged && scale !== 1
+          ? ({ '--page-scale': scale, height: fit.height * scale + 48 } as CSSProperties)
           : undefined
       }
     >
@@ -300,6 +368,7 @@ export function DocumentEditor({
                   '--page-ml': `${px(margins.left)}px`,
                 }
               : {}),
+            ...(wide ? { width: `${pageWidth * scale + 32}px` } : {}),
             ...style,
           } as CSSProperties
         }

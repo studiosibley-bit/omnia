@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react'
 import { useWorkspace } from '../../../state/react'
 import { dayKey } from '../../../core/writingStats'
 import { pagesKey } from './screenplay'
+import { setPageZoom, usePageZoom } from './zoom'
 import styles from '../Writing.module.css'
 
 function count(editor: Editor) {
@@ -21,7 +22,17 @@ function count(editor: Editor) {
 
 const words = (text: string) => text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length
 
-export function StatusBar({ editor, goal }: { editor: Editor; goal?: number }) {
+export function StatusBar({
+  editor,
+  goal,
+  paged,
+}: {
+  editor: Editor
+  goal?: number
+  /** Page layout view: shows the page zoom when it isn't 100%. */
+  paged?: boolean
+}) {
+  const zoom = usePageZoom()
   const save = useWorkspace((s) => s.save)
   // The whole-document count is refreshed a moment after typing pauses, so long books
   // stay quick to type in; the selection's count is live.
@@ -84,6 +95,16 @@ export function StatusBar({ editor, goal }: { editor: Editor; goal?: number }) {
         </span>
       ) : null}
       <TodayWords />
+      {paged && zoom !== 1 && (
+        <button
+          type="button"
+          className={styles.zoomReset}
+          title="Pinch or ⌘-scroll over the pages to zoom. Click for actual size."
+          onClick={() => setPageZoom(1)}
+        >
+          Zoom {Math.round(zoom * 100)}%
+        </button>
+      )}
       <span className={styles.saved} data-status={save.status} aria-live="polite">
         {save.status === 'saving' ? (
           <>

@@ -608,6 +608,7 @@ mind map (phase 6).
 
 **Overview** is now the first tab and the story's home (starting a plan still lands in the
 Outline). It holds:
+
 - **The story** (one sheet): Premise, **Main conflict** (new), Synopsis — all with "@".
 - **At a glance**: **Genre** and **Themes** (new; themes are chips). Stored on the plan, so a
   variation can try a different theme.
@@ -623,6 +624,7 @@ Outline). It holds:
 
 Any part of the plan — a scene, or any unit (act, chapter, the story's own) — opens into its own
 workspace (`?el=<line>`, over the view you came from, "← Outline" and the path back up):
+
 - **Words**: Summary, Description, Narrative purpose, Conflict — all optional, all with "@".
 - **The story's own fields**: "Add a field" (Mood, Stakes, Word goal…) adds it to every part of
   this plan; remove it from any part's workspace. Stored as `plan.fields`, values per part.
@@ -643,6 +645,7 @@ freely: "Day 3, evening", "Spring 412", "14:00"). It's ordered by the numbers in
 ("Year 412, day 3" before "Year 412, day 9"); dawn/morning/noon/afternoon/evening/night count as
 part of the last number; "BC" makes a year negative. A time with nothing to order by ("Long ago")
 is kept but not placed. Worked out, never typed (`core/storyTime.ts`):
+
 - **Chronological order**, with scenes at the same time side by side ("at the same time").
 - **Flashbacks**: a scene told after something that happens later ("Flashback · before scene 4").
 - **Gaps**: "6 days later" when both times count in the same unit (day, week, month, year…),
@@ -655,6 +658,7 @@ Scene details gain **When in the story**, with notes for flashbacks and same-tim
 
 **The Overview becomes a hub** (from the user's mockup): every tool in a small panel that opens
 its full view (⤢), all reading the same plan:
+
 - The story (premise and conflict side by side, synopsis across) · At a glance · Progress.
 - **Story outline**: acts, chapters, beats fold open and closed, with summaries and "1 / 3 scenes
   done" visible without opening anything; ⤢ on a unit opens its workspace.
@@ -663,8 +667,8 @@ its full view (⤢), all reading the same plan:
 - **Timeline** (narrative / chronological switch), **Character arcs** and **Subplots & clues**,
   each with a line from the first scene to the last marking where their scenes fall.
 - Cast, Places, then the story's other panels.
-Story map and storyboard panels join the hub when those phases land, so it never shows a panel
-that doesn't work yet.
+  Story map and storyboard panels join the hub when those phases land, so it never shows a panel
+  that doesn't work yet.
 
 Also fixed: the story page and the planner grew to their content's width on narrow windows
 (page grids now use `minmax(0, 1fr)`), the planner's tab row now wraps instead of hiding tabs
@@ -684,6 +688,7 @@ point-of-view share). The story gains `coverImageId` (exported with the space).
 clues) · Scenes (the board) · Storyboard · Manuscript. Old links (`?view=clues`) still work.
 
 **The hub** (five columns when wide, two when middling, one on a phone):
+
 - **Story Outline**: the structure menu ("Act structure"), list / grid, acts with their colour and
   "done / scenes", chapters and beats with summaries, scenes with a status circle (click to move
   it along: idea → drafted → done), "›" opens a part's workspace, "+ Add Act".
@@ -702,7 +707,7 @@ clues) · Scenes (the board) · Storyboard · Manuscript. Old links (`?view=clue
 - **Storyboards**: every scene picture in story order; + adds one to the open scene.
 - **Quick Actions**: Add Scene, Add Character (also put in the open scene), Create Mind Map, View
   Full Map.
-Premise & synopsis, cast & places and the story's other panels follow below.
+  Premise & synopsis, cast & places and the story's other panels follow below.
 
 **New views**: Story Map (full size), Storyboard (each scene's pictures, in order), Manuscript
 (each scene's draft — `PlanNode.draft` — read in order, with word counts). Phases 6–8 deepen these.
@@ -713,6 +718,7 @@ never cuts a line off (this affected boxes across the app).
 ## D53 — Story planner, phase 5: character arc and subplot trackers (2026-12-01)
 
 **Characters** (the arcs view, rebuilt):
+
 - **Across the story**: every followed character against every scene — a light square where
   they're in the scene, a solid one where a step of their journey happens. Click a scene number
   to open it beside.
@@ -727,6 +733,7 @@ never cuts a line off (this affected boxes across the app).
   with @mentions in them carried across.
 
 **Subplots** (rebuilt):
+
 - **The weave**: every subplot against every scene; click a square to put the scene in that
   subplot or take it out. **Where they cross**: each pair of subplots sharing scenes.
 - For each subplot: its one-line description, progress, its scenes (with progress), **who it
@@ -764,6 +771,7 @@ them (it hid "Make it an entry" on narrower boards).
 (Phase 7, storyboards, was skipped at the user's request; the simple Storyboard tab stays.)
 
 **Manuscript tab**
+
 - **Contents** down the side (acts, chapters, scenes with word counts) — click to jump.
 - **Words and a goal** for the whole story (`plan.wordGoal`), with a progress bar.
 - **Write / Read**: Write is a box per scene; Read shows the story as one book — act and chapter
@@ -777,6 +785,7 @@ them (it hid "Make it an entry" on narrower boards).
 
 **Continuity checks** (`core/continuity.ts`; the Continuity button in the Manuscript, and "N
 continuity checks" under Progress in the header): worked out from the scenes.
+
 - To fix: a clue paid off before it's planted, or paid off but never planted; someone in two
   different places at the same story time; a scene pointing at a deleted entry.
 - Worth a look: a clue never paid off; a time with nothing to order by; a step of a character's
@@ -787,8 +796,8 @@ continuity checks" under Progress in the header): worked out from the scenes.
 **Timeline gaps** compare the first number that differs, so "2018, day 1" → "2018, day 4" reads
 "3 days later".
 
-**Full example story** (Library → Examples → Full example story): *Wrenfield* / *The Glass
-Orchard* — 7 characters, 6 places, a guild, lore, events and a note, all connected; 3 acts, 9
+**Full example story** (Library → Examples → Full example story): _Wrenfield_ / _The Glass
+Orchard_ — 7 characters, 6 places, a guild, lore, events and a note, all connected; 3 acts, 9
 chapters, 18 scenes with every field, times (a flashback, same-night scenes), 3 subplots, 4
 clues, 3 character arcs with their journeys, connections between parts, the story's own fields
 (Mood, Stakes), drafted prose with versions, a word goal, and a plot board with what-ifs. One
@@ -848,6 +857,7 @@ From the user's mom's writing group. Already there: word counts and goals, chara
 and pictures, scene and chapter summaries, timelines (the story's, and Events), past events,
 sources with links (research spaces, or add the type), and families on the relationship map.
 New:
+
 - **Quick idea capture** — "Idea" in the top bar (inside a space): jot something from any page;
   it's saved as a note (first line = title, the rest = bullets; @mentions work), kept with the
   story you're in if you like. ⌘/Ctrl+Enter saves. (`core/capture.ts`)
@@ -874,6 +884,7 @@ New:
 Every page in every kind of space (story, planning, research) was measured for panel edges that
 nearly but don't quite line up, and rows with ragged bottoms; the rules are now DESIGN-SYSTEM §9.
 Fixed:
+
 - **Story overview, below the hub**: one three-column grid — Cast · Places · Story playlist, then
   "In this story" (two wide) · Shared world — every row level, column lines shared; Premise and
   Synopsis start at the same height.
@@ -893,6 +904,7 @@ Fixed:
 A third kind of map beside Branches and Whiteboard: **Drawn map**, an original map you build on
 a canvas. It's built on the app's own SVG canvas, with no new library, so it matches the rest of
 the app and works offline.
+
 - **Model**: `MindMap.style = 'atlas'` with `MindMap.atlas` (look, description, layers, names
   on/off). Each object is its own record in the new **`mapItems`** table (Dexie v10), so a map
   with hundreds of objects saves and undoes one change at a time. An object holds a kind (icon,
@@ -928,6 +940,7 @@ panel and groups (4); looks, maps inside maps, and a check with hundreds of obje
 
 Both sit at the top of the library and on the toolbar (line `L`, area `A`). Each kind starts
 with its own colour, thickness, style and layer.
+
 - **Drawing**: click points (Backspace takes the last one back), then double-click or press
   Enter; an area also closes when you click its first point. Press and drag draws freehand: the
   stroke is thinned (`simplify`) and smoothed when you let go. Esc stops.
@@ -970,6 +983,7 @@ with its own colour, thickness, style and layer.
   - your own fields, as name and value pairs.
 
   All of it is carried through copies, exports and imports.
+
 - **Entry pages** list drawn maps under "On maps" when the entry is placed there, linked, related,
   or @-mentioned in an object's details (`mapsWithEntity`).
 - New objects are placed in a clear spot **inside the part of the map in view** (`freeSpot` with
@@ -988,6 +1002,7 @@ with its own colour, thickness, style and layer.
     outlined.
 
   Every layer change is one undo step (`addLayer`, `updateLayer`, `moveLayer`, `removeLayer`).
+
 - **Locked layers are click-through**: their objects can't be clicked, box-selected or selected
   with ⌘A. Clicks go to what's beneath, so you can work over a locked background (geography, say)
   without nudging it. Hidden layers drop out of the selection.
@@ -1037,6 +1052,7 @@ with its own colour, thickness, style and layer.
 
 From the writing group: "a place for future events: things you know need to happen and don't
 want to forget about, but don't know where or how you're incorporating them yet."
+
 - **Kept as scenes-in-waiting** (`StoryPlan.unplaced`, the same kind of record as an outline
   scene), so an item can carry a note now and keep it when placed. Each plan version keeps its
   own list (`duplicatePlan` copies it). It's carried through export and import. Waiting items
@@ -1069,6 +1085,7 @@ PDF will come from the app's own print-to-PDF. The editor is its own chunk (abou
 compressed), loaded only when a document opens.
 
 **Data.**
+
 - `documents` table (Dexie v12): one record per document or folder (`WritingDoc`) with its body
   as Tiptap JSON (`RichContent`), kind, settings, tags, favourite, archived, status, goal,
   cached word count, and `planNodeId` for the scene it writes (phase 3). It's part of the
@@ -1084,6 +1101,7 @@ the editor's own undo (the app's ⌘Z already leaves editable text alone). Savin
 `perform(…, { record: false })`, so typing never floods the app's undo history.
 
 **Autosave, built not to lose writing.**
+
 - Saves half a second after a pause, at least every 4 seconds of non-stop typing, and on blur.
   When you leave the document, the page is hidden, or the app closes, it saves and writes to
   disk straight away.
@@ -1096,6 +1114,7 @@ the editor's own undo (the app's ⌘Z already leaves editable text alone). Savin
   undone with ⌘Z.
 
 **Editor (phase 1).**
+
 - Toolbar: undo and redo; Normal, Title, Heading, Subheading, Small heading; font family and
   size; bold, italic, underline, strikethrough; alignment (left, centre, right, justify);
   bulleted and numbered lists; indent and outdent (Tab and ⇧Tab outside lists and tables);
@@ -1131,6 +1150,7 @@ Fountain (6).
 ## D68 — Writing Studio, phase 2: the writing dashboard (2026-12-03)
 
 The Writing home is now a dashboard for every document in the space.
+
 - **Views**: Recent (what you've had open), All documents, Favourites, Drafts (not marked
   done), Archived (out of the other lists, not deleted, still searchable), Templates. Each shows
   a count, and the page shows how many documents and words are in view.
@@ -1159,6 +1179,7 @@ The Writing home is now a dashboard for every document in the space.
 scene's writing is its own document in the Writing Studio, linked to the scene
 (`WritingDoc.planNodeId`), never a second copy of the scene. Chapters and other parts can have
 their own writing too (an opening, an epigraph).
+
 - **Old drafts moved, nothing lost.** Scene drafts used to be plain text kept on the plan, with
   versions. Database upgrade v13 moves them into documents, with every version, its name and
   when it was written, and takes them off the plan (`liftDrafts`). Older backup files are
@@ -1194,6 +1215,7 @@ Screenplays and TV scripts get their own editor mode, built from Tiptap's pieces
 document schema, so it never changes how prose documents behave. It shares find and replace,
 undo, counting and autosave. The rules are in `core/screenplay.ts`, with no editor code in
 them, so exports (phase 6) will use the same page model.
+
 - **Elements**: scene heading, action, character, parenthetical, dialogue, transition, shot,
   act heading (for TV). Each is its own node, laid out in 12-point Courier at industry margins:
   - text from 1.5" to 7.5";
@@ -1203,6 +1225,7 @@ them, so exports (phase 6) will use the same page model.
   - transitions to the right.
 
   Caps where scripts use them. Pick one from the toolbar's element menu or with ⌘1–⌘8.
+
 - **As you type**:
   - Enter goes to what usually comes next: heading → action, character → dialogue, dialogue →
     action, transition → heading. Enter on an empty line goes back to action, and Enter
@@ -1219,6 +1242,7 @@ them, so exports (phase 6) will use the same page model.
 
   ↑↓ choose, Tab or Enter take one, Esc dismisses. A name typed in full gets no suggestion, so
   Enter goes straight on to dialogue (a bug found in testing, fixed).
+
 - **(CONT'D)** is shown automatically when a speaker continues after action in the same scene.
   It's shown, not stored.
 - **Pages, by the industry line rule** (55 lines a page, each element wrapped at its width): live
@@ -1266,6 +1290,7 @@ dependencies.
   - Header, footer, page numbers.
 
   Changes made by typing (a header, a margin) count as one undo step.
+
 - **Kind defaults** (all full width, Letter, portrait):
   - Books: Georgia 12, 1.7 spacing, indents, numbered.
   - Essays and academic papers: Times 12, double spaced, indents, numbered.
@@ -1275,6 +1300,7 @@ dependencies.
   - Screenplays: Courier 12, 1.5 in left margin.
 
   A document stores only what you change; the rest comes from its kind.
+
 - **Two views**, switched in the header and remembered per document:
   - **Continuous** (the default).
   - **Page layout**: real paper at 96 px to the inch, pages one under another, margins,
@@ -1284,6 +1310,7 @@ dependencies.
   - The gaps between pages are decorations, so switching views never changes the words.
   - A paragraph isn't split across pages; one taller than a page runs on.
   - A page wider than the column is drawn smaller (scaled), so it never reflows.
+
 - **Screenplays keep their own format** (D70): Courier, industry margins and the 55-line page
   rule, which is already a page layout. Their page setup offers Letter or A4 and page numbers;
   the view switch isn't shown for scripts. The novel organizer (D69) is unchanged.
@@ -1338,3 +1365,47 @@ place. This phase adds the rest of phase 5, with no new dependencies.
 - The panel's four tabs (Outline, Details, Comments, History) are tightened to fit.
 - Not yet: footnotes at the foot of each page in page layout and in print/PDF (phase 6), and
   comments by name (there are no accounts; whoever opens the file writes them).
+
+## D73 — Writing Studio, phase 6: import and export (2026-12-04)
+
+- **Export from a document**: the document menu (⋯) lists an "Export: …" item for each format.
+  It uses what's in the editor right now. The code is in `core/documentExport.ts` (pure) and
+  `features/writing/exchange/`.
+  - Prose: PDF, Word (.docx), Markdown, plain text.
+  - Screenplay and TV: PDF, Word, Fountain, plain text. Their text and Markdown are Fountain.
+- **Word** (`exchange/docx.ts`, the approved `docx` library, loaded only on first use):
+  - Keeps the page setup: size, orientation, margins, header, footer text with page number.
+  - Keeps the font (Inter becomes Arial, Courier Prime becomes Courier New), size, line
+    spacing, paragraph spacing and first-line indents.
+  - Keeps headings, lists, tables, links, page breaks, pictures (fitted to the text width)
+    and real Word footnotes.
+  - Scripts come out in screenplay format: the title page as its own section, element
+    indents, and "N." page numbers top right from page 2.
+- **PDF** is through the print dialog ("Save as PDF"), printed from a hidden frame.
+  - Prose: @page size and margins. Header, footer and page numbers use CSS margin boxes,
+    which only Chromium browsers honour (the Tauri app on Windows; Safari/WebKit leaves them
+    off). Footnotes print as numbered notes at the end, matching the editor.
+  - Scripts paginate themselves: 55 lines a page, the title page, "N." numbers from page 2,
+    and "(CONT'D)" when a character speaks again after action. This gives the same pages
+    in every browser.
+- **Fountain**:
+  - Export writes the title page keys and forcing marks where needed (`.`, `@`, `>`, `!`),
+    act headings as `#`, page breaks as `===`, emphasis as `*` `**` `_`.
+  - Import reads the title page, scene numbers, centered text, forced elements, notes and
+    boneyard (both dropped).
+- **Import**: the Writing rail has an **Import…** button under New document. It takes several
+  files at once, into the current project or folder.
+  - Word .docx (via the approved `mammoth`): headings, emphasis, lists, tables, links,
+    pictures (saved into the space) and footnotes come across. Fonts and Word page setup
+    don't; the document gets this app's defaults.
+  - Markdown (with `[^n]` footnotes), HTML and plain text.
+  - These arrive as kind Custom. Fountain arrives as a Screenplay with its title page.
+  - Old .doc files give a message asking to save as .docx first. Outside pictures (web
+    addresses) are dropped; only pictures stored in the space are kept.
+- **Comments are never exported**: they're working notes for whoever has the file.
+- **Whole-story manuscripts**: the planner's Manuscript Export menu adds PDF, Word, "Word,
+  with scene titles" and (for script stories) Fountain, next to the earlier formats.
+  - `manuscriptDocument()` builds one document from the plan: a title page, each chapter or
+    part on a new page, and a break mark between scenes. Script stories run on as one script.
+- Not yet: footnotes at the foot of each page (print and page view), and Final Draft (.fdx)
+  files.

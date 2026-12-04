@@ -319,7 +319,7 @@
 }
 
 .canvas[data-width='wide'] {
-  --doc-measure: 96ch;
+  --doc-measure: 84ch;
 }
 
 /* The continuous view: the page is the whole writing area — no card, generous margins that
@@ -327,9 +327,12 @@
 .canvas :global(.doc-prose) {
   position: relative;
   min-height: 70vh;
-  max-width: var(--doc-measure);
+  /* Side margins grow with the writing area (not the window); a chosen column width limits the
+     text itself, so Narrow, Medium and Wide each mean the same line length anywhere. */
+  --doc-gutter: clamp(var(--space-4), 6cqi, 7rem);
+  max-width: calc(var(--doc-measure) + 2 * var(--doc-gutter));
   margin: 0 auto;
-  padding: var(--space-4) clamp(var(--space-4), 6vw, 7rem) var(--space-8, 4rem);
+  padding: var(--space-4) var(--doc-gutter) var(--space-8, 4rem);
   color: var(--color-text);
   font-family: var(--doc-font);
   font-size: var(--doc-size, 12pt);
@@ -1135,6 +1138,10 @@
 
 .railNew {
   justify-content: center;
+}
+
+.railImport {
+  justify-content: center;
   margin-bottom: var(--space-2);
 }
 
@@ -1930,6 +1937,28 @@
 .canvasFrame[data-view='page'] {
   overflow-x: clip;
   padding-bottom: var(--space-6);
+}
+
+/* Zoomed in past the writing area: the pages scroll sideways here, not the app. */
+.canvasFrame[data-wide] {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.zoomReset {
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.zoomReset:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
 }
 
 .canvas[data-view='page'] {

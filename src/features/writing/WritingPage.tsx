@@ -13,6 +13,7 @@ import type { Editor } from '@tiptap/core'
 import {
   ChevronLeft,
   Copy,
+  Download,
   Ellipsis,
   FileText,
   Focus,
@@ -53,6 +54,7 @@ import { liveEntities } from '../../core/doc'
 import type { RichContent } from '../../core/model/types'
 import { isScriptElement, toProseContent, toScriptContent } from '../../core/screenplay'
 import { FindBar } from './editor/FindBar'
+import { exportDocument, exportFormats } from './exchange'
 import { StatusBar } from './editor/StatusBar'
 import { Toolbar } from './editor/Toolbar'
 import { SidePanel, type PanelTab } from './Panels'
@@ -104,7 +106,7 @@ export default function WritingPage() {
 }
 
 function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) {
-  const { perform, undo } = useActions()
+  const { perform, undo, loadImage } = useActions()
   const navigate = useNavigate()
   const base = `/space/${doc.space.id}`
   const [editor, setEditor] = useState<Editor | null>(null)
@@ -327,6 +329,17 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
             </Button>
           }
           items={[
+            ...exportFormats(d.kind).map((f) => ({
+              label: `Export: ${f.label}`,
+              icon: Download,
+              onSelect: () => {
+                // The words as they are on screen, even if the last save is a moment away.
+                const content = (editor?.getJSON() as RichContent | undefined) ?? d.content
+                void exportDocument({ ...d, title, content }, f.format, loadImage).catch(() =>
+                  toast('That export didn’t work. Please try again.', { tone: 'error' }),
+                )
+              },
+            })),
             {
               label: 'Duplicate',
               icon: Copy,
@@ -413,7 +426,9 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
         )}
       </div>
 
-      {editor && <StatusBar editor={editor} goal={d.goal} />}
+      {editor && (
+        <StatusBar editor={editor} goal={d.goal} paged={!script && settingsOf(d).view === 'page'} />
+      )}
       {titlePage && <TitlePageDialog document={d} onClose={() => setTitlePage(false)} />}
     </div>
   )

@@ -16,7 +16,9 @@ import { continuityIssues } from '../../core/continuity'
 import {
   ensureSceneDocument,
   exportManuscript,
+  manuscriptDocument,
   manuscriptSections,
+  storyWritingKind,
   sceneDocuments,
   type ExportFormat,
 } from '../../core/manuscript'
@@ -26,6 +28,9 @@ import { toHtml } from '../../core/richText'
 import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { saveFile } from '../../ui/download'
+import { toast } from '../../ui/toast'
+import { isScript } from '../../core/writing'
+import { exportDocument, type ExportFormat as WholeFormat } from '../writing/exchange'
 import { plural } from '../../ui/format'
 import { Menu } from '../../ui/Menu'
 import { ContinuityPanel } from './ContinuityPanel'
@@ -55,7 +60,7 @@ export function ManuscriptView({
   onChecks: (open: boolean) => void
   onOpenElement: (id: ID) => void
 }) {
-  const { perform } = useActions()
+  const { perform, loadImage } = useActions()
   const navigate = useNavigate()
   const [flash, setFlash] = useState<ID | null>(null)
   // Each scene's writing is its document in the Writing Studio (D69).
@@ -76,6 +81,20 @@ export function ManuscriptView({
     document.getElementById(`ms-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     setFlash(id)
     window.setTimeout(() => setFlash((f) => (f === id ? null : f)), 1600)
+  }
+
+  /** Word, PDF or Fountain, laid out like the writing itself (D73). */
+  function exportWhole(format: WholeFormat, sceneTitles: boolean) {
+    const whole = manuscriptDocument(
+      plan,
+      story.title,
+      storyWritingKind(story.kind),
+      { sceneTitles },
+      docs,
+    )
+    void exportDocument(whole, format, loadImage).catch(() =>
+      toast('That export didn’t work. Please try again.', { tone: 'error' }),
+    )
   }
 
   function download(format: ExportFormat, sceneTitles: boolean) {
@@ -128,12 +147,24 @@ export function ManuscriptView({
               <Download size={14} aria-hidden="true" /> Export
             </Button>
           }
-          items={FORMATS.flatMap((f) => [
-            { label: f.label, onSelect: () => download(f.format, false) },
-            ...(f.format === 'html'
-              ? [{ label: 'Web page, with scene titles', onSelect: () => download('html', true) }]
+          items={[
+            { label: 'PDF (print or save)…', onSelect: () => exportWhole('pdf', false) },
+            { label: 'Word document (.docx)', onSelect: () => exportWhole('docx', false) },
+            {
+              label: 'Word document, with scene titles',
+              onSelect: () => exportWhole('docx', true),
+            },
+            ...(isScript(storyWritingKind(story.kind))
+              ? [{ label: 'Fountain (.fountain)', onSelect: () => exportWhole('fountain', false) }]
               : []),
-          ])}
+          ].concat(
+            FORMATS.flatMap((f) => [
+              { label: f.label, onSelect: () => download(f.format, false) },
+              ...(f.format === 'html'
+                ? [{ label: 'Web page, with scene titles', onSelect: () => download('html', true) }]
+                : []),
+            ]),
+          )}
         />
         <Button
           variant={checksOpen ? 'primary' : 'secondary'}

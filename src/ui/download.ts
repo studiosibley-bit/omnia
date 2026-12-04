@@ -26,6 +26,19 @@ export function pickFile(accept: string): Promise<{ name: string; bytes: Uint8Ar
   })
 }
 
+/** Ask the person to choose one or more files (an empty list if cancelled). */
+export function pickFiles(accept: string): Promise<File[]> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.multiple = true
+    input.accept = accept
+    input.onchange = () => resolve(Array.from(input.files ?? []))
+    input.oncancel = () => resolve([])
+    input.click()
+  })
+}
+
 export function today(): string {
   return new Date().toISOString().slice(0, 10)
 }

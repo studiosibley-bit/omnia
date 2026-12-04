@@ -191,6 +191,11 @@ function DetailsPanel({ document: d }: { document: WritingDoc }) {
             <option value="medium">Medium column</option>
             <option value="narrow">Narrow column</option>
           </select>
+          <span className={styles.panelHint}>
+            {s.view === 'page'
+              ? 'For Continuous view. In Page layout the paper and margins set the line length.'
+              : 'How long the lines are in Continuous view. A column shows best with this panel closed.'}
+          </span>
         </label>
       )}
       <PageSetupFields settings={s} onChange={set} script={isScript(d.kind)} />

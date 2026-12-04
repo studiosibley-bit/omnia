@@ -19,6 +19,7 @@ import type {
   PlanNode,
   Project,
   ProjectKind,
+  RichContent,
   StoryPlan,
   WritingDoc,
   WritingKind,
@@ -260,6 +261,51 @@ export function manuscriptWords(
 }
 
 export type ExportFormat = 'md' | 'txt' | 'html'
+
+/**
+ * The whole manuscript as one document (D73), for Word and PDF: a title page,
+ * each part and chapter on a new page, "* * *" between scenes in a chapter.
+ * A screenplay's scenes run on as one script (its title page comes from the
+ * script settings).
+ */
+export function manuscriptDocument(
+  plan: Pick<StoryPlan, 'outline'>,
+  storyTitle: string,
+  kind: WritingKind,
+  opts: { sceneTitles?: boolean } = {},
+  docs: SceneDocs = new Map(),
+): Pick<WritingDoc, 'kind' | 'content' | 'settings' | 'title'> {
+  const title = storyTitle || 'Untitled story'
+  const sections = manuscriptSections(plan, docs)
+  const body = (s: ManuscriptSection) => docs.get(s.ref.scene.id)?.content?.content ?? []
+  const script = kind === 'screenplay' || kind === 'tv'
+  if (script)
+    return {
+      kind,
+      title,
+      settings: { titlePage: { title } },
+      content: { type: 'doc', content: sections.flatMap(body) },
+    }
+  const text = (t: string): RichContent[] => (t ? [{ type: 'text', text: t }] : [])
+  const out: RichContent[] = [
+    { type: 'heading', attrs: { level: 1, textAlign: 'center' }, content: text(title) },
+    { type: 'pageBreak' },
+  ]
+  sections.forEach((s, i) => {
+    if (s.headings.length && i > 0) out.push({ type: 'pageBreak' })
+    for (const h of s.headings)
+      out.push({ type: 'heading', attrs: { level: h.level + 1 }, content: text(h.text) })
+    if (i > 0 && !s.headings.length) out.push({ type: 'horizontalRule' })
+    if (opts.sceneTitles)
+      out.push({
+        type: 'heading',
+        attrs: { level: 4 },
+        content: text(readText(s.ref.scene.text) || 'Untitled scene'),
+      })
+    out.push(...body(s))
+  })
+  return { kind, title, settings: {}, content: { type: 'doc', content: out } }
+}
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
