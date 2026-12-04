@@ -6,9 +6,9 @@
 import type { PaperSize, WritingSettings } from '../../core/model/types'
 import { DOC_FONTS, marginsOf, PAPERS, pageSize } from '../../core/pageSetup'
 import { Segmented } from '../../ui/Segmented'
+import { SizeField } from '../../ui/SizeField'
 import styles from './Writing.module.css'
 
-const SIZES = [9, 10, 10.5, 11, 12, 13, 14, 16, 18, 20]
 const LINE_SPACING: Array<[number, string]> = [
   [1, 'Single'],
   [1.15, '1.15'],
@@ -196,21 +196,12 @@ export function PageSetupFields({
               </select>
             </label>
             <label className={styles.field}>
-              <span>Size</span>
-              <select
-                className={styles.input}
+              <span>Text size</span>
+              <SizeField
+                label="Text size"
                 value={s.size ?? 12}
-                onChange={(e) => onChange({ size: Number(e.target.value) })}
-              >
-                {withCurrent(
-                  SIZES.map((n): [number, string] => [n, `${n} pt`]),
-                  s.size,
-                ).map(([n, l]) => (
-                  <option key={n} value={n}>
-                    {l.endsWith('pt') ? l : `${l} pt`}
-                  </option>
-                ))}
-              </select>
+                onChange={(n) => n !== undefined && onChange({ size: n })}
+              />
             </label>
           </div>
           <div className={styles.fieldRow}>

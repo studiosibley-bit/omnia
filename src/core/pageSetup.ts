@@ -80,3 +80,15 @@ export function fontStack(font: string | undefined): string {
 
 /** CSS pixels per inch (the screen's idea of an inch). */
 export const PX_PER_INCH = 96
+
+/** The set text sizes, in points, offered everywhere a size is chosen (any other can be typed). */
+export const TEXT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72]
+export const MIN_TEXT_SIZE = 4
+export const MAX_TEXT_SIZE = 200
+
+/** A typed size ("13", "10.5pt") → points, or undefined if it isn't one. Halves allowed. */
+export function parseTextSize(text: string): number | undefined {
+  const n = Number.parseFloat(text.replace(',', '.'))
+  if (!Number.isFinite(n)) return undefined
+  return Math.min(MAX_TEXT_SIZE, Math.max(MIN_TEXT_SIZE, Math.round(n * 2) / 2))
+}

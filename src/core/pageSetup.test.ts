@@ -75,3 +75,16 @@ describe('page layout view (D71)', () => {
     expect(paginateBlocks([], 100)).toEqual({ breaks: [], tail: 100, tailPull: 0 })
   })
 })
+
+describe('parseTextSize', () => {
+  it('reads typed sizes, rounds to halves and keeps them sensible', async () => {
+    const { parseTextSize } = await import('./pageSetup')
+    expect(parseTextSize('13')).toBe(13)
+    expect(parseTextSize('10.5pt')).toBe(10.5)
+    expect(parseTextSize('10,5')).toBe(10.5)
+    expect(parseTextSize('11.3')).toBe(11.5)
+    expect(parseTextSize('1')).toBe(4)
+    expect(parseTextSize('999')).toBe(200)
+    expect(parseTextSize('big')).toBeUndefined()
+  })
+})

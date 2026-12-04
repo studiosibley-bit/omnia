@@ -152,8 +152,6 @@ export const FONTS: Array<{ label: string; value: string }> = [
   { label: 'Courier', value: '"Courier Prime", "Courier New", Courier, monospace' },
 ]
 
-export const SIZES = ['10pt', '11pt', '12pt', '14pt', '16pt', '18pt', '24pt', '32pt']
-
 /** The pieces every mode shares: counting, find and replace, placeholder text. */
 export function sharedExtensions(placeholder: string): AnyExtension[] {
   return [

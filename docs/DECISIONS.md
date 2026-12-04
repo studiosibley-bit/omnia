@@ -1409,3 +1409,12 @@ place. This phase adds the rest of phase 5, with no new dependencies.
     part on a new page, and a break mark between scenes. Script stories run on as one script.
 - Not yet: footnotes at the foot of each page (print and page view), and Final Draft (.fdx)
   files.
+
+## D74 — One set of text sizes, and any size typed (2026-12-04)
+
+- The toolbar and Page setup had different size lists (10–32 and 9–20). Both now use one box
+  (`ui/SizeField`): type any size (halves allowed, 4–200 pt; "10,5" and "11pt" work), or pick
+  from the set sizes 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72
+  (`TEXT_SIZES` in `core/pageSetup.ts`). ↑/↓ steps to the next set size.
+- In the toolbar, an empty box ("Size") means the document's size; the list offers it too.
+- Page setup's field is now called "Text size", so it isn't confused with the paper size.

@@ -36,7 +36,8 @@ import { useActions } from '../../../state/react'
 import { ImageError, prepareImage } from '../../../ui/images'
 import { Menu } from '../../../ui/Menu'
 import { toast } from '../../../ui/toast'
-import { FONTS, SIZES } from './extensions'
+import { FONTS } from './extensions'
+import { SizeField } from '../../../ui/SizeField'
 import styles from '../Writing.module.css'
 
 function Tool({
@@ -224,21 +225,15 @@ export function Toolbar({
             </option>
           ))}
         </select>
-        <select
-          className={`${styles.toolSelect} ${styles.toolSelectNarrow}`}
-          aria-label="Size"
-          value={st.size}
-          onChange={(e) =>
-            e.target.value ? run().setFontSize(e.target.value).run() : run().unsetFontSize().run()
+        <SizeField
+          compact
+          label="Text size"
+          emptyLabel="Size"
+          value={st.size ? Number.parseFloat(st.size) : undefined}
+          onChange={(n) =>
+            n === undefined ? run().unsetFontSize().run() : run().setFontSize(`${n}pt`).run()
           }
-        >
-          <option value="">Size</option>
-          {SIZES.map((s) => (
-            <option key={s} value={s}>
-              {s.replace('pt', '')}
-            </option>
-          ))}
-        </select>
+        />
       </div>
 
       <div className={styles.toolGroup}>
