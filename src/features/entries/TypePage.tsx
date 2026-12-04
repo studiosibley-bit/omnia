@@ -7,7 +7,7 @@ import type { ListView } from '../../core/model/types'
 import { createEntity } from '../../core/ops'
 import { useActions, useWorkspace } from '../../state/react'
 import { Button } from '../../ui/Button'
-import { plural } from '../../ui/format'
+import { plural, withArticle } from '../../ui/format'
 import { EntityIcon } from '../../ui/icons'
 import { NotFound } from '../space/SpaceLayout'
 import { displayValue } from './display'
@@ -105,7 +105,7 @@ export function TypePage() {
   const name = type.name.toLowerCase()
   // "Lore" is the same singular and plural: say "entries", "Add lore".
   const uncountable = type.name === type.pluralName
-  const aName = uncountable ? name : `a ${name}`
+  const aName = uncountable ? name : withArticle(name)
   const quickAdd = (title: string) =>
     perform(`New ${name}`, (ctx, d) => createEntity(d!, { typeId: type.id, title }, ctx))
 

@@ -18,3 +18,14 @@ describe('plural', () => {
     expect(plural(0, 'space')).toBe('0 spaces')
   })
 })
+
+describe('withArticle', () => {
+  it('picks a or an', async () => {
+    const { withArticle } = await import('./format')
+    expect(withArticle('event')).toBe('an event')
+    expect(withArticle('idea')).toBe('an idea')
+    expect(withArticle('task')).toBe('a task')
+    expect(withArticle('Unicorn')).toBe('a Unicorn')
+    expect(withArticle('umbrella')).toBe('an umbrella')
+  })
+})

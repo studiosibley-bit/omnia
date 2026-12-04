@@ -22,6 +22,7 @@ import type {
   RichContent,
   StoryPlan,
   WritingDoc,
+  WritingSettings,
   WritingKind,
 } from './model/types'
 import { OpError, type OpContext } from './ops'
@@ -279,11 +280,12 @@ export function manuscriptDocument(
   const sections = manuscriptSections(plan, docs)
   const body = (s: ManuscriptSection) => docs.get(s.ref.scene.id)?.content?.content ?? []
   const script = kind === 'screenplay' || kind === 'tv'
+  const settings = storySettings(sections.map((x) => docs.get(x.ref.scene.id)))
   if (script)
     return {
       kind,
       title,
-      settings: { titlePage: { title } },
+      settings: { ...settings, titlePage: { title, ...settings.titlePage } },
       content: { type: 'doc', content: sections.flatMap(body) },
     }
   const text = (t: string): RichContent[] => (t ? [{ type: 'text', text: t }] : [])
@@ -304,7 +306,27 @@ export function manuscriptDocument(
       })
     out.push(...body(s))
   })
-  return { kind, title, settings: {}, content: { type: 'doc', content: out } }
+  // A title page of its own is made above; a header or footer still comes along.
+  const { titlePage: _titlePage, ...prose } = settings
+  return { kind, title, settings: prose, content: { type: 'doc', content: out } }
+}
+
+/**
+ * The page setup for a whole story (audit B1): the one most of its scenes use
+ * (paper, margins, font, size, spacing, header and footer), or the first
+ * scene's if they all differ.
+ */
+export function storySettings(docs: Array<WritingDoc | undefined>): WritingSettings {
+  const counts = new Map<string, { n: number; settings: WritingSettings }>()
+  for (const d of docs) {
+    if (!d?.settings) continue
+    const key = JSON.stringify(d.settings)
+    const had = counts.get(key)
+    counts.set(key, { n: (had?.n ?? 0) + 1, settings: d.settings })
+  }
+  let best: { n: number; settings: WritingSettings } | undefined
+  for (const c of counts.values()) if (!best || c.n > best.n) best = c
+  return best?.settings ?? {}
 }
 
 const esc = (s: string) =>

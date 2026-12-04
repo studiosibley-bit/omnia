@@ -1,7 +1,7 @@
 import { isLive, type SpaceDoc } from './doc'
 import { mentionedIds } from './mentions'
 import { ideaRoleOfOther } from './relations'
-import type { Entity, ID, Link, OutlineNode } from './model/types'
+import type { Entity, ID, Link, OutlineNode, RichContent, WritingDoc } from './model/types'
 import { isOutline } from './outline'
 
 /**
@@ -154,4 +154,48 @@ export function viaTasks(doc: SpaceDoc, projectId: ID, taskTypeId: ID): Connecti
     }
   }
   return out
+}
+
+/* ------------------------------------------------------------------ */
+/* Mentions in writing (audit L1)                                      */
+/* ------------------------------------------------------------------ */
+
+export interface WritingMention {
+  document: WritingDoc
+  /** How many times the entry is mentioned in it. */
+  count: number
+}
+
+const writingCache = new WeakMap<object, ReadonlyMap<ID, WritingMention[]>>()
+
+/** For each entry, the live documents whose text @-mentions it. Derived, never stored. */
+export function writingMentionIndex(doc: SpaceDoc): ReadonlyMap<ID, WritingMention[]> {
+  const documents = doc.documents ?? {}
+  const hit = writingCache.get(documents)
+  if (hit) return hit
+  const index = new Map<ID, WritingMention[]>()
+  for (const d of Object.values(documents)) {
+    if (!isLive(d) || d.role !== 'document' || d.template || !d.content) continue
+    const counts = new Map<ID, number>()
+    const walk = (n: RichContent) => {
+      if (n.type === 'mention' && typeof n.attrs?.id === 'string')
+        counts.set(n.attrs.id, (counts.get(n.attrs.id) ?? 0) + 1)
+      n.content?.forEach(walk)
+    }
+    walk(d.content)
+    for (const [id, count] of counts) {
+      const list = index.get(id)
+      if (list) list.push({ document: d, count })
+      else index.set(id, [{ document: d, count }])
+    }
+  }
+  writingCache.set(documents, index)
+  return index
+}
+
+/** Documents that mention this entry, most recently edited first. */
+export function mentionedInWriting(doc: SpaceDoc, entityId: ID): WritingMention[] {
+  return [...(writingMentionIndex(doc).get(entityId) ?? [])].sort(
+    (a, b) => b.document.updatedAt - a.document.updatedAt,
+  )
 }

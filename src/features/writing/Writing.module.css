@@ -764,14 +764,21 @@
   background: var(--color-surface);
 }
 
-/* Four tabs across the panel (D72): tighter, never wrapping. */
+/* Up to five tabs across the panel (D72, D75): they share the width and stay
+   inside the bar; if the panel is ever too narrow they wrap to a second row
+   rather than run past its edge. */
 .panel > :global([role='radiogroup']) {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  border-radius: var(--radius-md);
 }
 
 .panel > :global([role='radiogroup']) > button {
   flex: 1 1 auto;
-  padding: var(--space-1) 6px;
+  min-width: 0;
+  padding: var(--space-1) 3px;
+  border-radius: var(--radius-sm);
   font-size: var(--text-xs);
   white-space: nowrap;
 }
@@ -2616,4 +2623,23 @@
 .targetNote {
   color: var(--color-text-muted);
   font-size: var(--text-xs);
+}
+
+/* @-mentions in writing (audit L1): the name, softly underlined in the entry colour. */
+.canvas :global(.doc-mention) {
+  border-radius: 2px;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.18em;
+  cursor: text;
+}
+
+.canvas :global(.doc-mention):hover {
+  background: var(--color-accent-soft);
+}
+
+.canvas :global(.doc-mention[data-missing]) {
+  text-decoration-style: dashed;
+  text-decoration-color: var(--color-text-faint);
 }

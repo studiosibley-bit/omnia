@@ -23,9 +23,16 @@ import { Segmented } from '../../ui/Segmented'
 import { PageSetupFields } from './PageSetup'
 import { CommentsPanel, type CommentDraft } from './CommentsPanel'
 import { toast } from '../../ui/toast'
+import type { SpaceDoc } from '../../core/doc'
+import { sceneOf } from '../../core/manuscript'
+import type { StoryPlan } from '../../core/model/types'
+import { findPlanNode } from '../../core/plans'
+import { useNavigate } from 'react-router'
+import { HubSceneDetails } from '../planner/HubSceneDetails'
+import { usePlanEdit } from '../planner/usePlanEdit'
 import styles from './Writing.module.css'
 
-export type PanelTab = 'outline' | 'details' | 'comments' | 'history'
+export type PanelTab = 'outline' | 'scene' | 'details' | 'comments' | 'history'
 
 export function SidePanel({
   tab,
@@ -34,7 +41,10 @@ export function SidePanel({
   document: d,
   draft,
   onDraftDone,
+  doc,
 }: {
+  /** The space, for a scene's plan (the Scene tab shows only for a scene's writing). */
+  doc: SpaceDoc
   tab: PanelTab
   onTab: (t: PanelTab) => void
   editor: Editor | null
@@ -43,28 +53,72 @@ export function SidePanel({
   onDraftDone: () => void
 }) {
   const open = (d.comments ?? []).filter((c) => !c.resolved).length
+  const scene = sceneOf(doc, d)
+  // A document that isn't a scene has no Scene tab; show its outline instead.
+  const shown: PanelTab = tab === 'scene' && !scene ? 'outline' : tab
   return (
     <aside className={styles.panel} aria-label="Document panel">
       <Segmented
         label="Panel"
         options={[
           { value: 'outline', label: 'Outline' },
+          ...(scene ? [{ value: 'scene' as const, label: 'Scene' }] : []),
           { value: 'details', label: 'Details' },
           { value: 'comments', label: open ? `Comments ${open}` : 'Comments' },
           { value: 'history', label: 'History' },
         ]}
-        value={tab}
+        value={shown}
         onChange={onTab}
       />
       <div className={styles.panelBody}>
-        {tab === 'outline' && editor && <OutlinePanel editor={editor} />}
-        {tab === 'details' && <DetailsPanel document={d} />}
-        {tab === 'comments' && editor && (
+        {shown === 'outline' && editor && <OutlinePanel editor={editor} />}
+        {shown === 'scene' && scene && (
+          <ScenePanel
+            doc={doc}
+            plan={scene.plan}
+            sceneId={scene.node.id}
+            projectId={d.projectId!}
+          />
+        )}
+        {shown === 'details' && <DetailsPanel document={d} />}
+        {shown === 'comments' && editor && (
           <CommentsPanel editor={editor} document={d} draft={draft} onDraftDone={onDraftDone} />
         )}
-        {tab === 'history' && editor && <HistoryPanel editor={editor} document={d} />}
+        {shown === 'history' && editor && <HistoryPanel editor={editor} document={d} />}
       </div>
     </aside>
+  )
+}
+
+/**
+ * The scene this writing is for (audit L2): its summary, place, time, cast,
+ * purpose and notes, editable right here — the same details as the story's
+ * Overview. The full scene plan opens in the planner.
+ */
+function ScenePanel({
+  doc,
+  plan,
+  sceneId,
+  projectId,
+}: {
+  doc: SpaceDoc
+  plan: StoryPlan
+  sceneId: string
+  projectId: string
+}) {
+  const edit = usePlanEdit(plan.id)
+  const navigate = useNavigate()
+  const scene = findPlanNode(plan.outline.nodes, sceneId)
+  return (
+    <HubSceneDetails
+      doc={doc}
+      plan={plan}
+      scene={scene}
+      edit={edit}
+      inWriting
+      onOpen={(id) => navigate(`/space/${doc.space.id}/story/${projectId}?el=${id}`)}
+      onCleared={() => {}}
+    />
   )
 }
 

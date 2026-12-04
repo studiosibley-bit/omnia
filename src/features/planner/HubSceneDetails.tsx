@@ -48,6 +48,7 @@ export function HubSceneDetails({
   edit,
   onOpen,
   onCleared,
+  inWriting,
 }: {
   doc: SpaceDoc
   plan: StoryPlan
@@ -56,6 +57,8 @@ export function HubSceneDetails({
   onOpen: (id: ID) => void
   /** The scene was deleted. */
   onCleared: () => void
+  /** Shown beside the scene's own writing (audit L2): no "Write" button. */
+  inWriting?: boolean
 }) {
   const { undo } = useActions()
   const ref = useMemo(
@@ -220,7 +223,9 @@ export function HubSceneDetails({
       </Field>
 
       <div className={styles.detailsFoot}>
-        <WriteSceneButton doc={doc} plan={plan} sceneId={scene.id} className={styles.grow} />
+        {!inWriting && (
+          <WriteSceneButton doc={doc} plan={plan} sceneId={scene.id} className={styles.grow} />
+        )}
         <Button
           variant="secondary"
           iconOnly

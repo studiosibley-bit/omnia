@@ -180,7 +180,7 @@ export function EntrySide({
           }
         />
       )}
-      <MentionsPanel doc={doc} mentions={mentions} />
+      <MentionsPanel doc={doc} mentions={mentions} entityId={entity.id} />
       <AboutCard doc={doc} entity={entity} type={type} />
     </>
   )

@@ -167,4 +167,21 @@ describe('document exports (D73)', () => {
     expect(exportText(whole)).toContain('First.')
     expect(exportText(whole)).toContain('Second.')
   })
+
+  it('uses the page setup most of the scenes use (audit B1)', () => {
+    const outline = {
+      nodes: ['a', 'b', 'c'].map((id) => ({ id, kind: 'scene', text: id, children: [] })),
+    }
+    const a4 = { page: 'a4', font: 'garamond', size: 11, header: 'WREN', titlePage: { title: 'x' } }
+    const p = { type: 'doc', content: [n('paragraph', t('Words.'))] }
+    const docs = new Map([
+      ['a', { content: p, settings: { page: 'letter' } }],
+      ['b', { content: p, settings: a4 }],
+      ['c', { content: p, settings: a4 }],
+    ]) as never
+    const whole = manuscriptDocument({ outline } as never, 'Wren', 'novel', {}, docs)
+    expect(whole.settings).toEqual({ page: 'a4', font: 'garamond', size: 11, header: 'WREN' })
+    const none = manuscriptDocument({ outline } as never, 'Wren', 'novel', {}, new Map())
+    expect(none.settings).toEqual({})
+  })
 })

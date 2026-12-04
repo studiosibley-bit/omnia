@@ -3,7 +3,17 @@
  * arrangement and emphasis; these pieces own editing behaviour, so a title or
  * a field works identically whichever layout it appears in.
  */
-import { ArrowDown, ArrowLeft, ArrowUp, Ellipsis, Pencil, Plus, Trash2, X } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  Ellipsis,
+  FileText,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react'
 import {
   createContext,
   useContext,
@@ -16,7 +26,7 @@ import {
 } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
-import { connectionsOf, fieldRefs, type Connection } from '../../core/graph'
+import { connectionsOf, fieldRefs, mentionedInWriting, type Connection } from '../../core/graph'
 import { fieldSuggestions } from '../../core/fieldSuggestions'
 import { mapsWithEntity } from '../../core/maps'
 import { ownMapsOf } from '../../core/atlas'
@@ -616,13 +626,44 @@ export function ConnectionsPanel({
   )
 }
 
-/** Entries whose text @-mentions this one (only shown when there are some). */
-export function MentionsPanel({ doc, mentions }: { doc: SpaceDoc; mentions: Entity[] }) {
-  if (mentions.length === 0) return null
+/** Entries and writing whose text @-mentions this one (only shown when there are some). */
+export function MentionsPanel({
+  doc,
+  mentions,
+  entityId,
+}: {
+  doc: SpaceDoc
+  mentions: Entity[]
+  entityId?: string
+}) {
+  const writing = entityId ? mentionedInWriting(doc, entityId) : []
+  if (mentions.length === 0 && writing.length === 0) return null
   return (
     <Card title="Mentioned in">
       <div className={styles.connScroll}>
-        <MentionList doc={doc} entries={mentions} heading={false} />
+        {writing.length > 0 && (
+          <div className={styles.connGroup}>
+            {mentions.length > 0 && <h3 className={styles.connHeading}>Writing</h3>}
+            <ul className={styles.connList}>
+              {writing.map(({ document: d, count }) => (
+                <li key={d.id}>
+                  <Link
+                    to={`/space/${doc.space.id}/write/${d.id}`}
+                    className={styles.entryLink}
+                    title={`Mentioned ${count === 1 ? 'once' : `${count} times`}`}
+                  >
+                    <FileText size={14} aria-hidden="true" />
+                    {d.title || 'Untitled'}
+                    {count > 1 && <span className={styles.connKind}> ×{count}</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {mentions.length > 0 && (
+          <MentionList doc={doc} entries={mentions} heading={writing.length > 0} />
+        )}
       </div>
     </Card>
   )

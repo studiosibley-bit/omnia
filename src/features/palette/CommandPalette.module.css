@@ -140,3 +140,13 @@
     transform: translate(-50%, -6px);
   }
 }
+
+/* Words around a match inside a document's text (audit L3). */
+.snippet {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}

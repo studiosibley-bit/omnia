@@ -40,9 +40,27 @@ interface Props extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'onCha
   onEnter?: () => void
 }
 
-type Option =
+export type MentionOption =
   | { kind: 'entry'; item: MentionItem }
   | { kind: 'create'; title: string; typeId: string; typeName: string }
+type Option = MentionOption
+
+/** What "@" + `query` offers: matching entries, then "Create “…” as …" for each type. */
+export function mentionOptions(api: ReturnType<typeof useMentions>, query: string): Option[] {
+  const found = api.search(query).map((item) => ({ kind: 'entry' as const, item }))
+  const q = query.trim()
+  const exact = found.some((o) => o.item.title.toLowerCase() === q.toLowerCase())
+  const creates =
+    q && !exact
+      ? api.createTypes().map((t) => ({
+          kind: 'create' as const,
+          title: q,
+          typeId: t.id,
+          typeName: t.name,
+        }))
+      : []
+  return [...found, ...creates]
+}
 
 export const MentionTextarea = forwardRef<HTMLTextAreaElement, Props>(function MentionTextarea(
   { value, onChange, onKeyDown, onClick, className, ...rest },
@@ -63,22 +81,10 @@ export const MentionTextarea = forwardRef<HTMLTextAreaElement, Props>(function M
     pendingCaret.current = null
   })
 
-  const options: Option[] = useMemo(() => {
-    if (!query) return []
-    const found = api.search(query.query).map((item) => ({ kind: 'entry' as const, item }))
-    const q = query.query.trim()
-    const exact = found.some((o) => o.item.title.toLowerCase() === q.toLowerCase())
-    const creates =
-      q && !exact
-        ? api.createTypes().map((t) => ({
-            kind: 'create' as const,
-            title: q,
-            typeId: t.id,
-            typeName: t.name,
-          }))
-        : []
-    return [...found, ...creates]
-  }, [query, api])
+  const options: Option[] = useMemo(
+    () => (query ? mentionOptions(api, query.query) : []),
+    [query, api],
+  )
 
   function updateQuery(text: string, caret: number, spans: readonly MentionSpan[]) {
     const q = activeQuery(text, caret, spans)
@@ -235,6 +241,31 @@ function Suggestions({
   onChoose: (o: Option) => void
 }) {
   const pos = caretPosition(anchor, caret)
+  return (
+    <MentionPopup
+      pos={pos}
+      options={options}
+      active={active}
+      onHover={onHover}
+      onChoose={onChoose}
+    />
+  )
+}
+
+/** The list of entries to mention, drawn at `pos` (below or above the words, never over them). */
+export function MentionPopup({
+  pos,
+  options,
+  active,
+  onHover,
+  onChoose,
+}: {
+  pos: { left: number; top?: number; bottom?: number }
+  options: Option[]
+  active: number
+  onHover: (i: number) => void
+  onChoose: (o: Option) => void
+}) {
   const pointer = useRef<{ x: number; y: number } | null>(null)
   return createPortal(
     <ul

@@ -2,12 +2,24 @@
  * ⌘K — one place to find, jump and create, from anywhere.
  *
  *  - Type part of a name to jump to any entry in the space (notes are searched
- *    inside their bullets too).
+ *    inside their bullets too), story, or piece of writing — writing is
+ *    searched inside its text too (audit L3).
  *  - Jump to a list ("Characters"), the space overview, or another space.
  *  - "Create “Vell” as Character" makes a new entry without visiting a list.
  */
 import { Command } from 'cmdk'
-import { ArrowRight, GitFork, Keyboard, LayoutDashboard, Library, Plus, Search } from 'lucide-react'
+import {
+  ArrowRight,
+  BookOpen,
+  FileText,
+  GitFork,
+  Keyboard,
+  LayoutDashboard,
+  Library,
+  PenLine,
+  Plus,
+  Search,
+} from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -18,6 +30,8 @@ import { plainText } from '../../core/mentions'
 import type { Entity } from '../../core/model/types'
 import { createEntity } from '../../core/ops'
 import { SPACE_KIND_INFO } from '../../core/presets'
+import { kindInfo } from '../../core/writing'
+import { searchWriting } from '../../core/writingSearch'
 import { useActions, useWorkspace, useWorkspaceShallow } from '../../state/react'
 import { liveSpaces } from '../../state/workspace'
 import { timeAgo } from '../../ui/format'
@@ -37,6 +51,12 @@ const MAX_RESULTS = 30
 export function CommandPalette() {
   const { open, setOpen } = usePalette()
   const [query, setQuery] = useState('')
+  // Every search starts fresh (audit R9).
+  const [wasOpen, setWasOpen] = useState(open)
+  if (wasOpen !== open) {
+    setWasOpen(open)
+    if (open) setQuery('')
+  }
   const doc = useWorkspace((s) => s.doc)
   const spaces = useWorkspaceShallow(liveSpaces)
   const { perform } = useActions()
@@ -66,7 +86,20 @@ export function CommandPalette() {
       .map((s) => s.e)
   }, [doc, q])
 
+  const stories = useMemo(
+    () =>
+      doc && q
+        ? Object.values(doc.projects)
+            .filter((p) => p.deletedAt === undefined && matchScore(p.title, q, ['story']) > 0)
+            .slice(0, 6)
+        : [],
+    [doc, q],
+  )
+  const writing = useMemo(() => (doc && q ? searchWriting(doc, q) : []), [doc, q])
+
   const lists = types.filter((t) => !q || matchScore(t.pluralName, q, [t.name]) > 0)
+  const showOverview = !q || matchScore('Overview', q) > 0
+  const showWriting = !q || matchScore('Writing', q, ['documents', 'write']) > 0
   const maps = doc ? liveMaps(doc).filter((m) => !q || matchScore(m.title, q, ['map']) > 0) : []
 
   // Offer to create as the types you use most (a list of every type is noise).
@@ -84,11 +117,15 @@ export function CommandPalette() {
   // Always keep the best match highlighted, so Enter does the obvious thing.
   const first = entries[0]
     ? `entry:${entries[0].id}`
-    : q && createTypes[0]
-      ? `create:${createTypes[0].id}`
-      : lists[0]
-        ? `list:${lists[0].id}`
-        : ''
+    : stories[0]
+      ? `story:${stories[0].id}`
+      : writing[0]
+        ? `doc:${writing[0].document.id}`
+        : q && createTypes[0]
+          ? `create:${createTypes[0].id}`
+          : lists[0]
+            ? `list:${lists[0].id}`
+            : ''
   const [selected, setSelected] = useState('')
   const [selectedFor, setSelectedFor] = useState<string | null>(null)
   if (selectedFor !== `${q}|${first}`) {
@@ -177,6 +214,45 @@ export function CommandPalette() {
                 </Command.Group>
               )}
 
+              {doc && stories.length > 0 && (
+                <Command.Group heading="Stories" className={styles.group}>
+                  {stories.map((p) => (
+                    <Command.Item
+                      key={p.id}
+                      value={`story:${p.id}`}
+                      className={styles.item}
+                      onSelect={() => go(`/space/${doc.space.id}/story/${p.id}`)}
+                    >
+                      <BookOpen size={16} className={styles.faintIcon} />
+                      <span className={styles.title}>{p.title || 'Untitled story'}</span>
+                      <span className={styles.meta}>Story</span>
+                    </Command.Item>
+                  ))}
+                </Command.Group>
+              )}
+
+              {doc && writing.length > 0 && (
+                <Command.Group heading="Writing" className={styles.group}>
+                  {writing.map((h) => (
+                    <Command.Item
+                      key={h.document.id}
+                      value={`doc:${h.document.id}`}
+                      className={styles.item}
+                      onSelect={() => go(`/space/${doc.space.id}/write/${h.document.id}`)}
+                    >
+                      <FileText size={16} className={styles.faintIcon} />
+                      <span className={styles.title}>
+                        {h.title}
+                        {h.snippet && <span className={styles.snippet}>{h.snippet}</span>}
+                      </span>
+                      <span className={styles.meta}>
+                        {kindInfo(h.document.kind).label} · {timeAgo(h.document.updatedAt)}
+                      </span>
+                    </Command.Item>
+                  ))}
+                </Command.Group>
+              )}
+
               {doc && q && (
                 <Command.Group heading="Create" className={styles.group}>
                   {createTypes.map((t) => (
@@ -195,9 +271,9 @@ export function CommandPalette() {
                 </Command.Group>
               )}
 
-              {doc && (
+              {doc && (showOverview || showWriting || lists.length > 0 || maps.length > 0) && (
                 <Command.Group heading="Go to" className={styles.group}>
-                  {(!q || matchScore('Overview', q) > 0) && (
+                  {showOverview && (
                     <Command.Item
                       value="go:overview"
                       className={styles.item}
@@ -205,6 +281,17 @@ export function CommandPalette() {
                     >
                       <LayoutDashboard size={16} className={styles.faintIcon} />
                       <span className={styles.title}>{doc.space.title} overview</span>
+                    </Command.Item>
+                  )}
+                  {showWriting && (
+                    <Command.Item
+                      value="go:writing"
+                      className={styles.item}
+                      onSelect={() => go(`/space/${doc.space.id}/write`)}
+                    >
+                      <PenLine size={16} className={styles.faintIcon} />
+                      <span className={styles.title}>Writing</span>
+                      <ArrowRight size={14} className={styles.faintIcon} />
                     </Command.Item>
                   )}
                   {lists.map((t) => (

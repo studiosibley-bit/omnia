@@ -16,6 +16,7 @@ import { ReactNodeViewRenderer } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { ImageView } from './ImageView'
 import { SearchReplace } from './searchReplace'
+import { Mention } from './mention'
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -158,6 +159,7 @@ export function sharedExtensions(placeholder: string): AnyExtension[] {
     CharacterCount,
     SearchReplace,
     Comment,
+    Mention,
     Placeholder.configure({ placeholder, includeChildren: false }),
   ]
 }

@@ -1418,3 +1418,28 @@ place. This phase adds the rest of phase 5, with no new dependencies.
   (`TEXT_SIZES` in `core/pageSetup.ts`). ↑/↓ steps to the next set size.
 - In the toolbar, an empty box ("Size") means the document's size; the list offers it too.
 - Page setup's field is now called "Text size", so it isn't confused with the paper size.
+
+## D75 — Audit batches 1 and 2: fixes, and writing that knows its world (2026-12-04)
+
+From the whole-app audit (docs/AUDIT.md).
+
+- **B1. Whole-story exports use the story's page setup.** `storySettings()` takes the setup most
+  of the story's scenes use (paper, margins, font, size, spacing, header, footer), or the first
+  scene's if they all differ. A story still has no setup of its own (audit R3, later).
+- **B2. "Add an event"**: `withArticle()` picks "a" or "an" for list names.
+- **L1. @-mentions in writing.** Type "@" in any document (prose or script) for the same list as
+  every other text box — entries, then "Create “…” as …". A mention is an inline `mention` node
+  (`id`, `label`) that shows the entry's current name, softly underlined, with no "@", so the
+  page reads as prose; exports print just the name. ⌘/Ctrl-click opens the entry; a mention of
+  a deleted entry gets a dashed underline. An "@" followed by a space and no match (e.g. "@ noon")
+  stays plain text; Escape closes the list until that "@" goes.
+  - Entry pages' **Mentioned in** now lists the documents that mention the entry (with "×3" when
+    more than once), above the entries. Derived from the text, never stored (`mentionedInWriting`).
+- **L2. Scene tab.** Writing a scene, the side panel has a **Scene** tab (between Outline and
+  Details): where it sits, title, summary, place, time, characters, purpose and notes, editable,
+  the same as the story Overview's Scene Details; the expand button opens the full scene plan.
+  Shown only for a scene's writing.
+- **L3. ⌘K finds stories and writing.** New groups: **Stories** (by name) and **Writing** — by
+  title (a scene's writing by the scene's name) and by the words inside, showing the words
+  around the match. "Writing" is in Go to. The box always opens empty, and an empty "Go to"
+  heading is no longer shown.

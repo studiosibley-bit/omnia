@@ -21,3 +21,8 @@ export function timeAgo(timestamp: number, now = Date.now()): string {
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`
 }
+
+/** "a task", "an event", "an idea" — the article that reads right before a word. */
+export function withArticle(word: string): string {
+  return `${/^[aeiou]/i.test(word) && !/^(uni|use|usu|uti|ure|eu|one|once)/i.test(word) ? 'an' : 'a'} ${word}`
+}

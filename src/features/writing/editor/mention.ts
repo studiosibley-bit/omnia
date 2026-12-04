@@ -1,0 +1,164 @@
+/**
+ * @-mentions in writing (audit L1): type "@" and a name to link a character,
+ * place, source — any entry in the space — right in the text.
+ *
+ * A mention is a small inline piece holding the entry's id and the name it had
+ * (`label`, kept as a fallback). It shows the entry's current name with a soft
+ * underline — no "@" — so the page reads as ordinary prose, and exports print
+ * just the name. ⌘/Ctrl-click opens the entry.
+ *
+ * Typing "@…" is watched by a small plugin (`mentionQuery`); the list of
+ * suggestions is drawn by React (`MentionSuggest`), which handles the keys
+ * while it's open.
+ */
+import { Node, mergeAttributes } from '@tiptap/core'
+import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/pm/state'
+
+export interface MentionQuery {
+  /** Where the "@" is, and the end of what's typed after it. */
+  from: number
+  to: number
+  query: string
+}
+
+interface SuggestState {
+  query: MentionQuery | null
+  /** The "@" whose list was closed with Escape. */
+  closedAt: number | null
+}
+
+const suggestKey = new PluginKey<SuggestState>('mentionSuggest')
+
+/** The "@…" being typed, if the suggestions should show. */
+export function mentionQuery(state: EditorState): MentionQuery | null {
+  return suggestKey.getState(state)?.query ?? null
+}
+
+/** Close the suggestions (Escape). */
+export function closeMentionSuggest(view: {
+  state: EditorState
+  dispatch: (tr: Transaction) => void
+}) {
+  view.dispatch(view.state.tr.setMeta(suggestKey, 'close'))
+}
+
+export interface MentionStorage {
+  titleOf: (id: string) => string | undefined
+  isLive: (id: string) => boolean
+  open: (id: string) => void
+  /** While the suggestions are open, they take ↑ ↓ Enter Tab Escape. */
+  onKey: ((e: KeyboardEvent) => boolean) | null
+}
+
+/** "@" at the start of a line or after a space / opening bracket or quote, then up to two words. */
+const TRIGGER = /(?:^|[\s([{“‘"'])@([^\s@]{0,40}(?: [^\s@]{1,40})?)$/
+
+function findQuery(state: EditorState): MentionQuery | null {
+  const { selection } = state
+  if (!selection.empty) return null
+  const $from = selection.$from
+  if (!$from.parent.isTextblock || $from.parent.type.spec.code) return null
+  const start = Math.max(0, $from.parentOffset - 90)
+  const before = $from.parent.textBetween(start, $from.parentOffset, undefined, '￼')
+  const m = TRIGGER.exec(before)
+  if (!m) return null
+  const query = m[1]!
+  return { from: $from.pos - query.length - 1, to: $from.pos, query }
+}
+
+export const Mention = Node.create<Record<string, never>, MentionStorage>({
+  name: 'mention',
+  group: 'inline',
+  inline: true,
+  atom: true,
+  selectable: false,
+
+  addAttributes() {
+    return {
+      id: {
+        default: null,
+        parseHTML: (el) => el.getAttribute('data-id'),
+        renderHTML: (a) => ({ 'data-id': a.id }),
+      },
+      label: {
+        default: '',
+        parseHTML: (el) => el.getAttribute('data-label') ?? el.textContent ?? '',
+        renderHTML: (a) => ({ 'data-label': a.label }),
+      },
+    }
+  },
+
+  parseHTML() {
+    return [{ tag: 'span[data-mention]' }]
+  },
+
+  renderHTML({ node, HTMLAttributes }) {
+    return [
+      'span',
+      mergeAttributes({ 'data-mention': '', class: 'doc-mention' }, HTMLAttributes),
+      String(node.attrs.label ?? ''),
+    ]
+  },
+
+  renderText({ node }) {
+    return String(node.attrs.label ?? '')
+  },
+
+  addStorage() {
+    return { titleOf: () => undefined, isLive: () => true, open: () => {}, onKey: null }
+  },
+
+  addNodeView() {
+    const storage = this.storage
+    return ({ node }) => {
+      const dom = document.createElement('span')
+      dom.className = 'doc-mention'
+      dom.setAttribute('data-mention', '')
+      const id = String(node.attrs.id ?? '')
+      const name = storage.titleOf(id) ?? String(node.attrs.label ?? '')
+      dom.textContent = name
+      if (!storage.isLive(id)) {
+        dom.setAttribute('data-missing', '')
+        dom.title = `${name} — this entry is in the trash or gone`
+      } else {
+        const mac = /Mac|iPhone|iPad/.test(navigator.platform)
+        dom.title = `${name} — ${mac ? '⌘' : 'Ctrl'}-click to open`
+      }
+      dom.addEventListener('mousedown', (e) => {
+        if (!(e.metaKey || e.ctrlKey) || !storage.isLive(id)) return
+        e.preventDefault()
+        storage.open(id)
+      })
+      return { dom }
+    }
+  },
+
+  addProseMirrorPlugins() {
+    const storage = this.storage
+    return [
+      new Plugin<SuggestState>({
+        key: suggestKey,
+        state: {
+          init: () => ({ query: null, closedAt: null }),
+          apply: (tr, prev, _old, state) => {
+            const q = findQuery(state)
+            // Escape closes the list until that "@" goes.
+            if (tr.getMeta(suggestKey) === 'close')
+              return { query: null, closedAt: q?.from ?? null }
+            if (!q) return { query: null, closedAt: null }
+            if (q.from === prev.closedAt) return prev
+            // Only typing opens it — not moving the cursor into an old "@word".
+            if (!tr.docChanged && !prev.query) return prev
+            return { query: q, closedAt: null }
+          },
+        },
+        props: {
+          handleKeyDown: (view, event) => {
+            if (!suggestKey.getState(view.state)?.query) return false
+            return storage.onKey?.(event) ?? false
+          },
+        },
+      }),
+    ]
+  },
+})
