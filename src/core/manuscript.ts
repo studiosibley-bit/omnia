@@ -390,6 +390,8 @@ export interface SprintResult {
   minutes: number
   words: number
   goal?: number
+  /** The space it was written in (sprints from before D79 don't say). */
+  spaceId?: string
 }
 
 /** Words per hour for a finished sprint (rounded). */

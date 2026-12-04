@@ -1,5 +1,6 @@
 import { fieldByKey } from '../../../core/fields'
 import { EntryBanner, EntryFrame, EntrySide } from '../frame'
+import { CharacterArcs } from '../CharacterArcs'
 import { Gallery } from '../Gallery'
 import { ItemList } from '../ItemList'
 import { Block, FieldList, isSection, ScenesCard, type EntryProps } from '../parts'
@@ -68,6 +69,7 @@ export function ProfileLayout(props: EntryProps) {
           </>
         )}
         {isGroup && <Roster doc={doc} group={entity} />}
+        {isCharacter && <CharacterArcs doc={doc} entity={entity} />}
         <Gallery entity={entity} spaceId={doc.space.id} />
         <FieldList
           doc={doc}

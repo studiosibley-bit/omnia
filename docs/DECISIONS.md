@@ -1497,3 +1497,30 @@ From the whole-app audit (docs/AUDIT.md).
   fair)" — two projects with tasks, people, ideas, a meeting note and writing filed under each,
   with a word target — and "Research example (glass and light)" — nested topics, sources, notes
   and an essay citing its sources (`core/examples.ts`).
+
+## D79 — Audit batch 5: time and arcs line up (2026-12-04)
+
+- **L7. World events on the story's timeline.** A scene has an **Event** field (in its details
+  and in the hub): pick the world event it shows, offering only Event entries. If the scene has
+  no time yet it takes the event's "When". In **Chronological** order the timeline weaves in the
+  space's dated events: an event sits with the scenes that show it, or with scenes at the same
+  time, as a chip that opens the entry. Events no scene shows get their own dashed card between
+  scenes, placed by date. Events with nothing to order by are left off. "N days later" gaps stay
+  before any events in between. Continuity flags a scene whose event is in the trash
+  (`chronology`, `worldEvents`, `pickEvent` in `core/storyTime.ts`; `PlanNode.eventId`, rekeyed
+  on import).
+- **L8. A character's arc is on their page.** The character page shows their arc from each story
+  they're in: wants, needs, flaw, inner conflict, starts as and ends as, all editable and
+  @mention-aware. It also shows their journey's turning points with links to the scenes. It is
+  the same arc as the story's Characters tab, so editing either place edits both. Characters in a
+  story with no arc yet get **Follow their arc**.
+- **L10. One way of counting words.** Sprints now count words added, the same as Today and
+  Progress, so cutting never takes any away. Older running sprints fall back to the old count.
+  Each finished sprint remembers its space. Progress has a **Sprints** section listing recent
+  sprints and the best pace, and the sprint dialog says how words are counted.
+- **Clicking mentions and citations** (reported while working on this batch). A plain click on an
+  @mention shows a small "Open … ↗" card under it; ⌘/Ctrl-click opens the entry straight away.
+  Clicking a citation's footnote shows "Citation N" with **Open source**. Fixed a bug where
+  saving a footnote's text dropped its source link. The research example made before D78
+  already had title-only footnotes, which stay that way. A newly added example shows "Author,
+  Title (Date)."

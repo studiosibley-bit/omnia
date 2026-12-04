@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { PlanNode } from './model/types'
-import { compareKeys, gapBetween, sameTimeAs, storyTimeline, timeKey } from './storyTime'
+import {
+  chronology,
+  compareKeys,
+  gapBetween,
+  pickEvent,
+  sameTimeAs,
+  storyTimeline,
+  timeKey,
+  worldEvents,
+} from './storyTime'
 
 const scene = (id: string, when?: string): PlanNode => ({
   id,
@@ -75,5 +84,65 @@ describe('storyTimeline', () => {
     expect(t.moments.map((m) => m.gap)).toEqual([null, '4 days later', '7 days later'])
     expect(t.unplaced.map((x) => x.ref.scene.id)).toEqual(['s4', 's6'])
     expect(sameTimeAs(t, p.outline.nodes[0]!.children[0]!).map((r) => r.scene.id)).toEqual(['s3'])
+  })
+})
+
+describe('chronology (world events, L7)', () => {
+  const ev = (id: string, when: string) => ({ id, title: id, when })
+  const kinds = (items: ReturnType<typeof chronology>) =>
+    items.map((i) =>
+      i.kind === 'event'
+        ? `event:${i.event.id}`
+        : `${i.moment.scenes.map((s) => s.ref.scene.id).join('+')}[${i.events.map((e) => e.id).join(',')}]`,
+    )
+
+  it('weaves dated events between scenes, by time', () => {
+    const t = storyTimeline(plan(scene('s1', 'Day 2'), scene('s2', 'Day 6')))
+    expect(kinds(chronology(t, [ev('storm', 'Day 4'), ev('founding', 'Day 1')]))).toEqual([
+      'event:founding',
+      's1[]',
+      'event:storm',
+      's2[]',
+    ])
+  })
+
+  it('puts an event with scenes at the same time, or with the scene that shows it', () => {
+    const shows = { ...scene('s2', 'Day 9'), eventId: 'fire' }
+    const t = storyTimeline(plan(scene('s1', 'Day 2'), shows))
+    const out = kinds(
+      chronology(t, [ev('market', 'Day 2'), ev('fire', 'Day 5'), ev('end', 'Day 20')]),
+    )
+    expect(out).toEqual(['s1[market]', 's2[fire]', 'event:end'])
+  })
+
+  it('leaves off events with no date to order by', () => {
+    const t = storyTimeline(plan(scene('s1', 'Day 2')))
+    expect(kinds(chronology(t, [ev('vague', 'Long ago'), ev('blank', '')]))).toEqual(['s1[]'])
+  })
+})
+
+describe('worldEvents and pickEvent', () => {
+  const doc = {
+    entityTypes: {
+      te: { id: 'te', presetKey: 'event' },
+      tc: { id: 'tc', presetKey: 'character' },
+    },
+    entities: {
+      e1: {
+        id: 'e1',
+        typeId: 'te',
+        title: 'The early frost',
+        fields: [{ id: 'f', key: 'date', label: 'When', value: { label: 'Day 12', sort: 12 } }],
+      },
+      e2: { id: 'e2', typeId: 'te', title: 'Gone', fields: [], deletedAt: 1 },
+      c1: { id: 'c1', typeId: 'tc', title: 'Wren', fields: [] },
+    },
+  } as never
+  it('lists the live events with their dates', () => {
+    expect(worldEvents(doc)).toEqual([{ id: 'e1', title: 'The early frost', when: 'Day 12' }])
+  })
+  it("gives a scene the event's date only when it has no time", () => {
+    expect(pickEvent(doc, scene('s'), 'e1')).toEqual({ eventId: 'e1', when: 'Day 12' })
+    expect(pickEvent(doc, scene('s', 'Day 3'), 'e1')).toEqual({ eventId: 'e1' })
   })
 })

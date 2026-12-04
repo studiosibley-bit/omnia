@@ -62,6 +62,17 @@ export function setProjectTarget(
   )
 }
 
+/**
+ * Every word ever added in this space (audit L10): the running total of the
+ * daily counts. A sprint counts the change in this, so sprints, Today and
+ * Progress all count the same way — words added; cutting never takes any away.
+ */
+export function wordsAdded(doc: Pick<SpaceDoc, 'space'>): number {
+  let n = 0
+  for (const w of Object.values(doc.space.writing?.days ?? {})) n += w
+  return n
+}
+
 export interface WritingStats {
   today: number
   goal?: number

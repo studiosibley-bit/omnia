@@ -48,6 +48,8 @@ export interface MentionStorage {
   open: (id: string) => void
   /** While the suggestions are open, they take ↑ ↓ Enter Tab Escape. */
   onKey: ((e: KeyboardEvent) => boolean) | null
+  /** A plain click on a mention: offer to open it (MentionCard). */
+  reveal: ((id: string, el: HTMLElement) => void) | null
 }
 
 /** "@" at the start of a line or after a space / opening bracket or quote, then up to two words. */
@@ -105,7 +107,13 @@ export const Mention = Node.create<Record<string, never>, MentionStorage>({
   },
 
   addStorage() {
-    return { titleOf: () => undefined, isLive: () => true, open: () => {}, onKey: null }
+    return {
+      titleOf: () => undefined,
+      isLive: () => true,
+      open: () => {},
+      onKey: null,
+      reveal: null,
+    }
   },
 
   addNodeView() {
@@ -122,12 +130,19 @@ export const Mention = Node.create<Record<string, never>, MentionStorage>({
         dom.title = `${name} — this entry is in the trash or gone`
       } else {
         const mac = /Mac|iPhone|iPad/.test(navigator.platform)
-        dom.title = `${name} — ${mac ? '⌘' : 'Ctrl'}-click to open`
+        dom.title = `${name} — click to see, ${mac ? '⌘' : 'Ctrl'}-click to open`
       }
       dom.addEventListener('mousedown', (e) => {
-        if (!(e.metaKey || e.ctrlKey) || !storage.isLive(id)) return
-        e.preventDefault()
-        storage.open(id)
+        if (!storage.isLive(id)) return
+        if (e.metaKey || e.ctrlKey) {
+          e.preventDefault()
+          storage.open(id)
+        }
+      })
+      // A plain click places the cursor as usual and offers "Open …" beside the name.
+      dom.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || !storage.isLive(id)) return
+        storage.reveal?.(id, dom)
       })
       return { dom }
     }

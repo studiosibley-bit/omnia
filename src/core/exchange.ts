@@ -337,6 +337,7 @@ function rekeyRecords(
       ...(n.summary ? { summary: text(n.summary) } : {}),
       ...(n.povId ? { povId: ref(n.povId) } : {}),
       ...(n.placeId ? { placeId: ref(n.placeId) } : {}),
+      ...(n.eventId ? { eventId: ref(n.eventId) } : {}),
       ...(n.cast ? { cast: n.cast.map(ref) } : {}),
       ...(n.description ? { description: text(n.description) } : {}),
       ...(n.purpose ? { purpose: text(n.purpose) } : {}),

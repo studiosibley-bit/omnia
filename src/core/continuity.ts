@@ -136,7 +136,7 @@ export function continuityIssues(doc: SpaceDoc, plan: StoryPlan): Issue[] {
   }
   for (const r of refs) {
     const s = r.scene
-    const gone = [s.povId, s.placeId, ...(s.cast ?? [])].filter(
+    const gone = [s.povId, s.placeId, s.eventId, ...(s.cast ?? [])].filter(
       (id): id is ID => !!id && (!doc.entities[id] || doc.entities[id]!.deletedAt !== undefined),
     )
     if (gone.length) {

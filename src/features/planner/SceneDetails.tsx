@@ -18,7 +18,7 @@ import {
   setNodeFields,
   unplaceScene,
 } from '../../core/plans'
-import { sameTimeAs, storyTimeline } from '../../core/storyTime'
+import { pickEvent, sameTimeAs, storyTimeline } from '../../core/storyTime'
 import { LineInput } from '../../ui/LineInput'
 import { Button } from '../../ui/Button'
 import { Menu } from '../../ui/Menu'
@@ -70,9 +70,18 @@ export function SceneDetails({
   const entity = (id: ID | null | undefined) => (id ? doc.entities[id] : undefined)
   const pov = entity(scene.povId)
   const place = entity(scene.placeId)
+  const event = entity(scene.eventId)
   const cast = (scene.cast ?? []).map((id) => entity(id)).filter((e) => e && !e.deletedAt)
-  const mentioned = [...sceneEntityIds({ ...scene, cast: [], povId: null, placeId: null })]
-    .filter((id) => !(scene.cast ?? []).includes(id) && id !== scene.povId && id !== scene.placeId)
+  const mentioned = [
+    ...sceneEntityIds({ ...scene, cast: [], povId: null, placeId: null, eventId: null }),
+  ]
+    .filter(
+      (id) =>
+        !(scene.cast ?? []).includes(id) &&
+        id !== scene.povId &&
+        id !== scene.placeId &&
+        id !== scene.eventId,
+    )
     .map((id) => entity(id))
     .filter((e) => e && !e.deletedAt)
 
@@ -200,6 +209,22 @@ export function SceneDetails({
         )}
       </Field>
 
+      <Field label="Event">
+        {event && !event.deletedAt ? (
+          <Chip onRemove={() => set('Clear event', { eventId: null })}>
+            <EntryLink doc={doc} entity={event} />
+          </Chip>
+        ) : (
+          <Pick
+            doc={doc}
+            label="Shows a world event"
+            prefer="event"
+            only
+            onPick={(eventId) => set('Scene event', pickEvent(doc, scene, eventId))}
+          />
+        )}
+      </Field>
+
       <Field label="Who’s in it">
         <div className={styles.chips}>
           {cast.map((e) => (
@@ -288,6 +313,7 @@ export function Pick({
   onPick,
   exclude = new Set(),
   prefer,
+  only = false,
   trigger,
 }: {
   doc: SpaceDoc
@@ -298,16 +324,22 @@ export function Pick({
   exclude?: ReadonlySet<ID>
   /** The kind offered first for a new name ('character', 'location'). */
   prefer?: string
+  /** Offer only entries of the `prefer` kind (when the space has it). */
+  only?: boolean
 }) {
   const { perform } = useActions()
-  const preferred = Object.values(doc.entityTypes).find((t) => t.presetKey === prefer)
+  const preferred = Object.values(doc.entityTypes).find(
+    (t) => t.presetKey === prefer && !t.deletedAt,
+  )
+  const limit = only && preferred ? new Set([preferred.id]) : undefined
   return (
     <EntityPicker
       doc={doc}
       exclude={exclude}
       onPick={onPick}
+      typeIds={limit}
       // Someone or somewhere new can be made right here, details later.
-      createTypes={typesForNew(doc, preferred?.id)}
+      createTypes={limit && preferred ? [preferred] : typesForNew(doc, preferred?.id)}
       onCreate={(title, typeId) => {
         if (!typeId) return
         const made = perform(`Create ${title}`, (ctx, d) =>

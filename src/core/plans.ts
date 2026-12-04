@@ -639,6 +639,7 @@ export function sceneEntityIds(scene: PlanNode): Set<ID> {
   const ids = new Set<ID>(scene.cast ?? [])
   if (scene.povId) ids.add(scene.povId)
   if (scene.placeId) ids.add(scene.placeId)
+  if (scene.eventId) ids.add(scene.eventId)
   const texts = [scene.text, scene.summary ?? '']
   const notes = (nodes: PlanNode[]) => {
     for (const n of nodes) {

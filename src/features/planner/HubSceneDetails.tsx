@@ -21,6 +21,7 @@ import type { SpaceDoc } from '../../core/doc'
 import { readText } from '../../core/mentions'
 import type { ID, PlanNode, SceneStatus, StoryPlan } from '../../core/model/types'
 import { detachNode, scenesInOrder, setNodeFields } from '../../core/plans'
+import { pickEvent } from '../../core/storyTime'
 import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { StoredImage } from '../../ui/ImageSlot'
@@ -79,6 +80,7 @@ export function HubSceneDetails({
   const set = (label: string, changes: Partial<PlanNode>, key?: string) =>
     edit(label, (p) => ({ outline: setNodeFields(p.outline, scene.id, changes) }), key)
   const place = scene.placeId ? doc.entities[scene.placeId] : undefined
+  const event = scene.eventId ? doc.entities[scene.eventId] : undefined
   const cast = (scene.cast ?? []).map((id) => doc.entities[id]).filter((e) => e && !e.deletedAt)
   const where = [ref?.act?.text, ref?.group?.text]
     .filter(Boolean)
@@ -155,6 +157,36 @@ export function HubSceneDetails({
             onChange={(when) => set('Scene time', { when }, `when:${scene.id}`)}
           />
         </span>
+      </Field>
+
+      <Field label="Event">
+        {event && !event.deletedAt ? (
+          <span className={styles.valueRow}>
+            <CalendarClock size={14} aria-hidden="true" />
+            <EntryLink doc={doc} entity={event} className={styles.valueText} />
+            <button
+              type="button"
+              className={styles.clear}
+              aria-label="Clear event"
+              onClick={() => set('Clear event', { eventId: null })}
+            >
+              <X size={12} />
+            </button>
+          </span>
+        ) : (
+          <Pick
+            doc={doc}
+            label="Shows a world event"
+            prefer="event"
+            only
+            onPick={(eventId) => set('Scene event', pickEvent(doc, scene, eventId))}
+            trigger={
+              <button type="button" className={styles.pickRow}>
+                <CalendarClock size={14} aria-hidden="true" /> Shows a world event…
+              </button>
+            }
+          />
+        )}
       </Field>
 
       <Field label="Characters">

@@ -675,3 +675,78 @@
 .writingLink:hover {
   color: var(--color-accent);
 }
+
+/* A character's arc on their page (audit L8, D79). */
+.arcGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+@media (max-width: 48rem) {
+  .arcGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.arcField {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.arcLabel {
+  margin-bottom: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-text-faint);
+}
+
+.arcInput {
+  width: 100%;
+  min-height: 2.25rem;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-base);
+  resize: vertical;
+}
+
+.arcInput:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.arcSteps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.arcSteps li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-base);
+}
+
+.arcScene {
+  flex: none;
+  min-width: 4.5rem;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.arcScene:hover {
+  color: var(--color-accent);
+}

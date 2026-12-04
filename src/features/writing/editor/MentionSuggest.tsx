@@ -5,6 +5,7 @@
  */
 import type { Editor } from '@tiptap/core'
 import { useEditorState } from '@tiptap/react'
+import { ArrowUpRight } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useMentions } from '../../mentions/MentionContext'
 import { MentionPopup, mentionOptions, type MentionOption } from '../../mentions/MentionTextarea'
@@ -118,5 +119,66 @@ export function MentionSuggest({ editor }: { editor: Editor }) {
       onHover={setActive}
       onChoose={choose}
     />
+  )
+}
+
+/**
+ * Clicking a mention in the text shows a small "Open …" button under it, so
+ * the entry is one click away without knowing about ⌘-click. It goes away on
+ * the next click elsewhere, typing, scrolling or Escape.
+ */
+export function MentionCard({ editor }: { editor: Editor }) {
+  const api = useMentions()
+  const [shown, setShown] = useState<{ id: string; left: number; top: number } | null>(null)
+
+  useEffect(() => {
+    const s = storageOf(editor)
+    if (!s) return
+    s.reveal = (id, el) => {
+      const r = el.getBoundingClientRect()
+      setShown({ id, left: Math.min(r.left, window.innerWidth - 260), top: r.bottom + 6 })
+    }
+    return () => {
+      s.reveal = null
+    }
+  }, [editor])
+
+  useEffect(() => {
+    if (!shown) return
+    const close = () => setShown(null)
+    const onDown = (e: MouseEvent) => {
+      if (!(e.target as Element | null)?.closest?.('[data-mention-card], [data-mention]')) close()
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || e.key.length === 1 || e.key === 'Backspace') close()
+    }
+    document.addEventListener('mousedown', onDown, true)
+    document.addEventListener('keydown', onKey, true)
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    return () => {
+      document.removeEventListener('mousedown', onDown, true)
+      document.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+    }
+  }, [shown])
+
+  if (!shown || !api.isLive(shown.id)) return null
+  const name = api.titleOf(shown.id) ?? 'entry'
+  return (
+    <button
+      type="button"
+      data-mention-card=""
+      className="doc-mention-card"
+      style={{ left: shown.left, top: shown.top }}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => {
+        setShown(null)
+        api.open(shown.id)
+      }}
+    >
+      Open {name} <ArrowUpRight size={14} aria-hidden="true" />
+    </button>
   )
 }

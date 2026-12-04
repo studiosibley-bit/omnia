@@ -15,6 +15,7 @@ import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
 import { plural } from '../../ui/format'
 import { Menu } from '../../ui/Menu'
+import { wordsAdded } from '../../core/writingStats'
 import styles from './Sprint.module.css'
 
 const LENGTHS = [10, 15, 25, 45, 60]
@@ -26,7 +27,10 @@ interface Running {
   /** When it ends (ms); while paused, how much time was left instead. */
   endsAt: number
   pausedLeft?: number
+  /** Net words when it started (sprints from before D79). */
   startWords: number
+  /** Words added so far in the space when it started (D79): sprints count words added. */
+  startAdded?: number
 }
 
 interface SprintState {
@@ -95,10 +99,16 @@ export function SprintButton() {
   }, [getSetting])
 
   // Count the words written in the sprint's space.
-  const count = useMemo(() => (doc ? spaceWords(doc) : 0), [doc])
+  // Words added, like Today and Progress (D79); cutting doesn't take any away.
+  const added = doc ? wordsAdded(doc) : 0
+  const net = useMemo(() => (doc ? spaceWords(doc) : 0), [doc])
   useEffect(() => {
-    if (running && doc?.space.id === running.spaceId) set({ words: count - running.startWords })
-  }, [count, running, doc?.space.id, set])
+    if (running && doc?.space.id === running.spaceId)
+      set({
+        words:
+          running.startAdded !== undefined ? added - running.startAdded : net - running.startWords,
+      })
+  }, [added, net, running, doc?.space.id, set])
 
   // Tick every second while running; finish when time's up.
   useEffect(() => {
@@ -127,6 +137,7 @@ export function SprintButton() {
       ...(g ? { goal: g } : {}),
       endsAt: Date.now() + minutes * 60_000,
       startWords: spaceWords(doc),
+      startAdded: wordsAdded(doc),
     })
     set({ words: 0, finished: null })
     setOpen(false)
@@ -142,6 +153,7 @@ export function SprintButton() {
       minutes: spent,
       words: Math.max(0, useSprint.getState().words),
       ...(r.goal ? { goal: r.goal } : {}),
+      spaceId: r.spaceId,
     }
     await save(null)
     const next = [result, ...history].slice(0, 30)
@@ -229,7 +241,7 @@ export function SprintButton() {
         open={open}
         onOpenChange={setOpen}
         title="Writing sprint"
-        description="Write for a set time and see how much you get down. Words written in the Manuscript count."
+        description="Write for a set time and see how much you get down. Every word you add to a document in this space counts — the same as Today and Progress, and cutting never takes any away."
         onSubmit={start}
         footer={
           <>

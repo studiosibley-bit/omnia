@@ -56,7 +56,7 @@ import { isScriptElement, toProseContent, toScriptContent } from '../../core/scr
 import { FindBar } from './editor/FindBar'
 import { exportDocument, exportFormats } from './exchange'
 import { StatusBar } from './editor/StatusBar'
-import { MentionSuggest } from './editor/MentionSuggest'
+import { MentionCard, MentionSuggest } from './editor/MentionSuggest'
 import { Toolbar } from './editor/Toolbar'
 import { SidePanel, type PanelTab } from './Panels'
 import type { CommentDraft } from './CommentsPanel'
@@ -457,6 +457,7 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
           />
           {script && editor && <ScriptSuggest editor={editor} />}
           {editor && <MentionSuggest editor={editor} />}
+          {editor && <MentionCard editor={editor} />}
         </div>
         {showPanel && !focus && (
           <SidePanel

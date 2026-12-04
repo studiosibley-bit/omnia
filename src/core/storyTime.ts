@@ -14,7 +14,9 @@
  *  - flashbacks: scenes told after something that happens later;
  *  - gaps: "6 days later" when the time jumps.
  */
-import type { PlanNode, StoryPlan } from './model/types'
+import { isLive, type SpaceDoc } from './doc'
+import { valueByKey } from './fields'
+import type { Entity, ID, PlanNode, StoryPlan } from './model/types'
 import { scenesInOrder, type SceneRef } from './plans'
 
 const DAY_PARTS: Array<[RegExp, number]> = [
@@ -155,4 +157,95 @@ export function storyTimeline(plan: Pick<StoryPlan, 'outline'>): StoryTimeline {
 export function sameTimeAs(timeline: StoryTimeline, scene: PlanNode): SceneRef[] {
   const m = timeline.moments.find((x) => x.scenes.some((s) => s.ref.scene.id === scene.id))
   return m ? m.scenes.filter((s) => s.ref.scene.id !== scene.id).map((s) => s.ref) : []
+}
+
+/* ------------------------------------------------------------------ */
+/* World events on the story's timeline (audit L7, D79)               */
+/* ------------------------------------------------------------------ */
+
+/** An event in the world, with the date it was given ("Autumn 1998"). */
+export interface WorldEvent {
+  id: string
+  title: string
+  when: string
+}
+
+export type ChronologyItem =
+  /** Scenes at one time, and the world events at that time (or that they show). */
+  | { kind: 'moment'; moment: StoryMoment; events: WorldEvent[] }
+  /** A world event no scene shows, placed by its date. */
+  | { kind: 'event'; event: WorldEvent; key: number[] }
+
+/**
+ * The chronological line with the world's events woven in: an event sits with
+ * the scenes that show it (a scene's "Event"), or with scenes at the same
+ * time, or on its own between them by its date. Events with no date to order
+ * by are left off.
+ */
+export function chronology(timeline: StoryTimeline, events: WorldEvent[]): ChronologyItem[] {
+  const shownIn = new Map<string, StoryMoment>()
+  for (const m of timeline.moments)
+    for (const s of m.scenes) if (s.ref.scene.eventId) shownIn.set(s.ref.scene.eventId, m)
+  const items: ChronologyItem[] = timeline.moments.map((moment) => ({
+    kind: 'moment',
+    moment,
+    events: [],
+  }))
+  const loose: Array<{ event: WorldEvent; key: number[] }> = []
+  for (const event of events) {
+    const linked = shownIn.get(event.id)
+    const key = timeKey(event.when)
+    const at = linked ?? (key ? timeline.moments.find((m) => sameKey(m.key, key)) : undefined)
+    if (at) {
+      const item = items.find((i) => i.kind === 'moment' && i.moment === at)
+      if (item?.kind === 'moment') item.events.push(event)
+    } else if (key) loose.push({ event, key })
+  }
+  loose.sort((a, b) => compareKeys(a.key, b.key))
+  // Merge the loose events into the moments by time.
+  const out: ChronologyItem[] = []
+  let i = 0
+  for (const item of items) {
+    const mKey = item.kind === 'moment' ? item.moment.key : item.key
+    while (i < loose.length && compareKeys(loose[i]!.key, mKey) < 0) {
+      out.push({ kind: 'event', ...loose[i]! })
+      i++
+    }
+    out.push(item)
+  }
+  for (; i < loose.length; i++) out.push({ kind: 'event', ...loose[i]! })
+  return out
+}
+
+/** The space's dated world events (entries of the Event type), for `chronology`. */
+export function worldEvents(doc: Pick<SpaceDoc, 'entities' | 'entityTypes'>): WorldEvent[] {
+  const types = new Set(
+    Object.values(doc.entityTypes)
+      .filter((t) => isLive(t) && t.presetKey === 'event')
+      .map((t) => t.id),
+  )
+  return Object.values(doc.entities)
+    .filter((e) => isLive(e) && types.has(e.typeId))
+    .map((e) => ({ id: e.id, title: e.title || 'Untitled event', when: eventWhen(e) }))
+}
+
+/** What an event's "When" says ('' when unset). */
+export function eventWhen(e: Entity): string {
+  const v = valueByKey(e, 'date')
+  if (typeof v === 'string') return v.trim()
+  return v && typeof v === 'object' && 'label' in v ? String(v.label).trim() : ''
+}
+
+/**
+ * A scene that shows a world event (audit L7): it sits with the event on the
+ * timeline, and takes the event's date if it has no time of its own yet.
+ */
+export function pickEvent(
+  doc: Pick<SpaceDoc, 'entities'>,
+  scene: PlanNode,
+  eventId: ID,
+): Partial<PlanNode> {
+  const e = doc.entities[eventId]
+  const when = e ? eventWhen(e) : ''
+  return scene.when?.trim() || !when ? { eventId } : { eventId, when }
 }

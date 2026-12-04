@@ -3,7 +3,9 @@
  * the week, the last 30 days, and word targets for projects.
  */
 import { Flame, Target } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { wordsPerHour, type SprintResult } from '../../core/manuscript'
+import { writingProjects } from '../../core/projectLinks'
 import type { SpaceDoc } from '../../core/doc'
 import type { ID } from '../../core/model/types'
 import {
@@ -55,13 +57,21 @@ export function TodayCard({ doc, onOpen }: { doc: SpaceDoc; onOpen: () => void }
 }
 
 export function ProgressView({ doc }: { doc: SpaceDoc }) {
-  const { perform } = useActions()
-  const now = Date.now()
+  const { perform, getSetting } = useActions()
+  const [now] = useState(() => Date.now())
+  // Sprints in this space (and older ones that didn't record a space) — D79.
+  const [sprints, setSprints] = useState<SprintResult[]>([])
+  useEffect(() => {
+    void getSetting<SprintResult[]>('sprints').then((all) =>
+      setSprints((all ?? []).filter((r) => !r.spaceId || r.spaceId === doc.space.id)),
+    )
+  }, [getSetting, doc.space.id])
+  const bestPace = sprints.reduce((b, r) => Math.max(b, wordsPerHour(r)), 0)
   const s = writingStats(doc, now, 30)
   const targets = projectTargets(doc, now)
   const [editingGoal, setEditingGoal] = useState(false)
   const [targetFor, setTargetFor] = useState<ID | null>(null)
-  const projects = Object.values(doc.projects).filter((p) => !p.deletedAt)
+  const projects = writingProjects(doc)
   const untargeted = projects.filter((p) => !p.wordTarget)
   const top = Math.max(s.goal ?? 0, ...s.recent.map((r) => r.words), 1)
   const pct = s.goal ? Math.min(100, Math.round((s.today / s.goal) * 100)) : null
@@ -226,6 +236,41 @@ export function ProgressView({ doc }: { doc: SpaceDoc }) {
               ))}
             </select>
           </label>
+        )}
+      </section>
+
+      <section className={styles.targets} aria-label="Sprints">
+        <h2 className={styles.railHead}>Sprints</h2>
+        {sprints.length === 0 ? (
+          <p className={styles.panelHint}>
+            Start a sprint from the timer at the top: write for 10–60 minutes and see how many words
+            you get down. They count the same way as here — words added.
+          </p>
+        ) : (
+          <>
+            <ul className={styles.sprintList}>
+              {sprints.slice(0, 8).map((r) => (
+                <li key={r.at}>
+                  <span>
+                    {new Date(r.at).toLocaleDateString(undefined, {
+                      weekday: 'short',
+                      month: 'short',
+                      day: 'numeric',
+                    })}
+                  </span>
+                  <strong>{n(r.words)} words</strong>
+                  <span>in {r.minutes} min</span>
+                  <span className={styles.targetNote}>
+                    {n(wordsPerHour(r))} an hour
+                    {r.goal ? (r.words >= r.goal ? ' · goal met' : ` · goal ${n(r.goal)}`) : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {bestPace > 0 && (
+              <p className={styles.panelHint}>Your best pace: {n(bestPace)} words an hour.</p>
+            )}
+          </>
         )}
       </section>
 

@@ -2123,3 +2123,68 @@ li:hover > .openElement,
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+/* World events on the chronological line (audit L7, D79). */
+.tlGroup:has(> .tlEvents) {
+  grid-template-rows: auto auto 1fr;
+}
+
+.tlEvents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  max-width: 11.5rem;
+}
+
+.tlEventChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  padding: 1px var(--space-2);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-cat-rose) 14%, transparent);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.tlEventChip:hover {
+  background: color-mix(in srgb, var(--color-cat-rose) 24%, transparent);
+}
+
+/* An event no scene shows: a slim marker between the scenes, by its date. */
+.tlEvent {
+  flex: none;
+  width: 9rem;
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  border: 1px dashed color-mix(in srgb, var(--color-cat-rose) 55%, var(--color-border-strong));
+  background: color-mix(in srgb, var(--color-cat-rose) 6%, transparent);
+}
+
+.tlEventWhen {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.tlEventTitle {
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.tlEventTitle:hover {
+  color: var(--color-accent);
+}

@@ -13,6 +13,7 @@ import {
   projectTargets,
   setDailyGoal,
   setProjectTarget,
+  wordsAdded,
   writingStats,
 } from './writingStats'
 
@@ -39,6 +40,16 @@ describe('writing goals and progress (D72)', () => {
     s.apply(logWords(s.doc(), 30, s.ctx))
     expect(s.doc().space.writing?.days).toEqual({ [dayKey(THU)]: 150 })
     expect(logWords(s.doc(), 0, s.ctx)).toEqual([])
+  })
+
+  it('counts a sprint the same way: words added, never less for cutting (L10)', () => {
+    const s = setup()
+    s.apply(logWords(s.doc(), 200, s.ctx))
+    const start = wordsAdded(s.doc())
+    s.apply(logWords(s.doc(), 90, s.ctx))
+    s.apply(logWords(s.doc(), -400, s.ctx))
+    s.apply(logWords(s.doc(), 10, s.ctx))
+    expect(wordsAdded(s.doc()) - start).toBe(100)
   })
 
   it('works out today, the streak, the week and the recent days', () => {

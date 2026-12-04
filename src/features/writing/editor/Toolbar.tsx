@@ -454,7 +454,9 @@ export function Toolbar({
 }
 
 /** The footnote the cursor has selected (clicking its number selects it). */
-function footnoteAt(e: Editor): { pos: number; note: string; number: number } | null {
+function footnoteAt(
+  e: Editor,
+): { pos: number; note: string; number: number; sourceId: string | null } | null {
   const sel = e.state.selection
   if (!(sel instanceof NodeSelection) || sel.node.type.name !== 'footnote') return null
   let number = 0
@@ -462,7 +464,8 @@ function footnoteAt(e: Editor): { pos: number; note: string; number: number } | 
     if (n.type.name === 'footnote') number++
     return true
   })
-  return { pos: sel.from, note: String(sel.node.attrs.note ?? ''), number }
+  const sourceId = sel.node.attrs.sourceId ? String(sel.node.attrs.sourceId) : null
+  return { pos: sel.from, note: String(sel.node.attrs.note ?? ''), number, sourceId }
 }
 
 /** Write or change a footnote's note (D72). */
@@ -471,12 +474,17 @@ function FootnoteBar({
   pos,
   note,
   number,
+  sourceId,
 }: {
   editor: Editor
   pos: number
   note: string
   number: number
+  /** A citation (L6): the source it names. */
+  sourceId: string | null
 }) {
+  const mentions = useMentions()
+  const source = sourceId && mentions.isLive(sourceId) ? sourceId : null
   const [text, setText] = useState(note)
   const input = useRef<HTMLInputElement>(null)
   // A new (empty) footnote: straight into writing its note, once the editor has settled.
@@ -496,7 +504,10 @@ function FootnoteBar({
   const save = () => {
     const node = editor.state.doc.nodeAt(pos)
     if (node?.type.name === 'footnote' && node.attrs.note !== text.trim())
-      editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, { note: text.trim() }))
+      editor.view.dispatch(
+        // Keep what it cites (sourceId) — only the words change.
+        editor.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, note: text.trim() }),
+      )
     done()
   }
   return (
@@ -507,7 +518,9 @@ function FootnoteBar({
         save()
       }}
     >
-      <span className={styles.footnoteLabel}>Footnote {number}</span>
+      <span className={styles.footnoteLabel}>
+        {source ? `Citation ${number}` : `Footnote ${number}`}
+      </span>
       <input
         ref={input}
         className={styles.linkInput}
@@ -523,6 +536,16 @@ function FootnoteBar({
       <button type="submit" className={styles.linkApply}>
         Save
       </button>
+      {source && (
+        <button
+          type="button"
+          className={styles.linkApply}
+          title={`Open ${mentions.titleOf(source) ?? 'the source'}`}
+          onClick={() => mentions.open(source)}
+        >
+          Open source
+        </button>
+      )}
       <button
         type="button"
         className={styles.linkApply}

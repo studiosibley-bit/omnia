@@ -477,6 +477,8 @@ export interface PlanNode extends OutlineNode {
   summary?: string
   povId?: ID | null
   placeId?: ID | null
+  /** The world event this scene shows (audit L7, D79), e.g. “The Wrenfield fire”. */
+  eventId?: ID | null
   /** Entries in the scene (as well as anyone @-mentioned). */
   cast?: ID[]
   /** Thread ids (subplots) this scene belongs to. */

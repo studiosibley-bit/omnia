@@ -8,6 +8,7 @@ import { currentPlan, newArc, plansOf, scenesInOrder, updatePlan } from '../../c
 import { ensureSceneDocument } from '../../core/manuscript'
 import { fromProse } from '../../core/richText'
 import { setContent } from '../../core/writing'
+import { logWords } from '../../core/writingStats'
 import { WorkspaceProvider } from '../../state/react'
 import { createWorkspaceStore } from '../../state/workspace'
 import { createMemoryAdapter } from '../../storage/memory'
@@ -146,9 +147,11 @@ describe('Story planner', () => {
     const sceneId = scenesInOrder(plan()!.outline)[0]!.scene.id
     act(() => {
       const r = s().perform('Write', (ctx, d) => ensureSceneDocument(d!, project.id, sceneId, ctx))!
-      s().perform('Write', (ctx, d) =>
-        setContent(d!, r.document.id, fromProse('Four words right here'), ctx),
-      )
+      // As the editor saves: the content, and the words added today (L10).
+      s().perform('Write', (ctx, d) => [
+        ...setContent(d!, r.document.id, fromProse('Four words right here'), ctx),
+        ...logWords(d!, 4, ctx),
+      ])
     })
     const pill = await screen.findByRole('button', { name: /Sprint: .* left, 4 words written/ })
     await user.click(pill)
