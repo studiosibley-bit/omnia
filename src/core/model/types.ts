@@ -87,6 +87,11 @@ export interface Project extends Meta {
   /** A word target for all its writing (D72), and the day to reach it by. */
   wordTarget?: number
   targetDate?: string
+  /**
+   * The story's page setup (audit R3, D77): paper, type, margins, header and footer for all
+   * its writing. Unset until first changed; until then it's what most of its scenes use.
+   */
+  writing?: WritingSettings
 }
 
 /** One thing pinned to a mood board (D59). */

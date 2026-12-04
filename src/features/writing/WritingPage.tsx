@@ -37,7 +37,7 @@ import {
   trashDocument,
   updateDocument,
   isScript,
-  settingsOf,
+  pageSetupOf,
 } from '../../core/writing'
 import { useActions, useWorkspace } from '../../state/react'
 import { AutoTextarea } from '../../ui/AutoTextarea'
@@ -149,6 +149,8 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
   const [find, setFind] = useState(false)
   const [focus, setFocus] = useState(false)
   const script = isScript(d.kind)
+  // Paper, type, header and footer come from the story when it has one (D77).
+  const setup = pageSetupOf(doc, d)
   const [titlePage, setTitlePage] = useState(false)
   // Character names for script suggestions: the space's Characters (and People), read when asked.
   const docRef = useRef(doc)
@@ -200,7 +202,7 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
     setFocus(false)
     openPanel()
     setTab('comments')
-  }, [editor, openPanel, setTab])
+  }, [editor, openPanel, setTab, setDraft])
 
   // Focus mode hides the app around the page too.
   useEffect(() => {
@@ -316,7 +318,7 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
                 { value: 'continuous', label: 'Continuous' },
                 { value: 'page', label: 'Page layout' },
               ]}
-              value={settingsOf(d).view ?? 'continuous'}
+              value={setup.view ?? 'continuous'}
               onChange={(view) =>
                 perform(
                   'Change view',
@@ -368,7 +370,11 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
               onSelect: () => {
                 // The words as they are on screen, even if the last save is a moment away.
                 const content = (editor?.getJSON() as RichContent | undefined) ?? d.content
-                void exportDocument({ ...d, title, content }, f.format, loadImage).catch(() =>
+                void exportDocument(
+                  { ...d, title, content, settings: setup },
+                  f.format,
+                  loadImage,
+                ).catch(() =>
                   toast('That export didn’t work. Please try again.', { tone: 'error' }),
                 )
               },
@@ -407,6 +413,7 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
           <ScriptToolbar
             editor={editor}
             document={d}
+            settings={setup}
             onFind={() => setFind(true)}
             onTitlePage={() => setTitlePage(true)}
             onComment={startComment}
@@ -438,9 +445,12 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
           className={styles.scroller}
           onClick={(e) => e.target === e.currentTarget && editor?.commands.focus('end')}
         >
-          {script && !focus && <TitlePageCard document={d} onEdit={() => setTitlePage(true)} />}
+          {script && !focus && (
+            <TitlePageCard document={d} settings={setup} onEdit={() => setTitlePage(true)} />
+          )}
           <DocumentEditor
             document={d}
+            settings={setup}
             extensions={extensions}
             onReady={onReady}
             prepare={prepare}
@@ -462,9 +472,11 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
       </div>
 
       {editor && (
-        <StatusBar editor={editor} goal={d.goal} paged={!script && settingsOf(d).view === 'page'} />
+        <StatusBar editor={editor} goal={d.goal} paged={!script && setup.view === 'page'} />
       )}
-      {titlePage && <TitlePageDialog document={d} onClose={() => setTitlePage(false)} />}
+      {titlePage && (
+        <TitlePageDialog document={d} settings={setup} onClose={() => setTitlePage(false)} />
+      )}
     </div>
   )
 }

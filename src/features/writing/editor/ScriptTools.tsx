@@ -17,10 +17,14 @@ import {
   Undo2,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import type { TitlePage as TitlePageData, WritingDoc } from '../../../core/model/types'
+import type {
+  TitlePage as TitlePageData,
+  WritingDoc,
+  WritingSettings,
+} from '../../../core/model/types'
 import { elementInfo, SCRIPT_ELEMENTS, type ScriptElement } from '../../../core/screenplay'
-import { settingsOf, updateDocument } from '../../../core/writing'
-import { useActions } from '../../../state/react'
+import { setPageSetup, settingsOf, setupStoryOf } from '../../../core/writing'
+import { useActions, useWorkspace } from '../../../state/react'
 import { Button } from '../../../ui/Button'
 import { Dialog } from '../../../ui/Dialog'
 import { TextField } from '../../../ui/TextField'
@@ -62,12 +66,15 @@ function Tool({
 export function ScriptToolbar({
   editor,
   document: d,
+  settings,
   onFind,
   onTitlePage,
   onComment,
 }: {
   editor: Editor
   document: WritingDoc
+  /** With its story's page setup filled in (D77). */
+  settings?: WritingSettings
   onFind: () => void
   onTitlePage: () => void
   onComment: () => void
@@ -85,7 +92,7 @@ export function ScriptToolbar({
       pages: pagesKey.getState(e.state)?.pages ?? 0,
     }),
   })
-  const sceneNumbers = !!settingsOf(d).sceneNumbers
+  const sceneNumbers = !!(settings ?? settingsOf(d)).sceneNumbers
   const run = () => editor.chain().focus()
   return (
     <div className={styles.toolbar} role="toolbar" aria-label="Screenplay">
@@ -142,12 +149,7 @@ export function ScriptToolbar({
           active={sceneNumbers}
           onRun={() =>
             perform('Scene numbers', (ctx, x) =>
-              updateDocument(
-                x!,
-                d.id,
-                { settings: { ...d.settings, sceneNumbers: !sceneNumbers } },
-                ctx,
-              ),
+              setPageSetup(x!, d.id, { sceneNumbers: !sceneNumbers }, ctx),
             )
           }
         >
@@ -222,13 +224,18 @@ export function ScriptSuggest({ editor }: { editor: Editor }) {
 /** The title page, as it will print: shown above the script. */
 export function TitlePageCard({
   document: d,
+  settings,
   onEdit,
 }: {
   document: WritingDoc
+  settings?: WritingSettings
   onEdit: () => void
 }) {
-  const t = settingsOf(d).titlePage ?? {}
-  const title = t.title || d.title || 'Untitled'
+  const doc = useWorkspace((s) => s.doc)
+  const t = (settings ?? settingsOf(d)).titlePage ?? {}
+  // A scene of a screenplay shares its story's title page.
+  const story = doc && setupStoryOf(doc, d)
+  const title = t.title || story?.title || d.title || 'Untitled'
   return (
     <button type="button" className={styles.titlePage} onClick={onEdit} title="Edit the title page">
       <span className={styles.tpTitle}>{title.toUpperCase()}</span>
@@ -245,16 +252,20 @@ export function TitlePageCard({
 
 export function TitlePageDialog({
   document: d,
+  settings,
   onClose,
 }: {
   document: WritingDoc
+  settings?: WritingSettings
   onClose: () => void
 }) {
   const { perform } = useActions()
+  const doc = useWorkspace((s) => s.doc)
+  const story = doc && setupStoryOf(doc, d)
   const [t, setT] = useState<TitlePageData>(() => ({
-    title: d.title,
+    title: story?.title ?? d.title,
     credit: 'Written by',
-    ...settingsOf(d).titlePage,
+    ...(settings ?? settingsOf(d)).titlePage,
   }))
   const field = (key: keyof TitlePageData, label: string, placeholder: string) => (
     <TextField
@@ -269,11 +280,13 @@ export function TitlePageDialog({
       open
       onOpenChange={(o) => !o && onClose()}
       title="Title page"
-      description="The front page of the script, as it prints."
+      description={
+        story
+          ? `The front page of “${story.title || 'the story'}”, as it prints — shared by all its scenes.`
+          : 'The front page of the script, as it prints.'
+      }
       onSubmit={() => {
-        perform('Title page', (ctx, x) =>
-          updateDocument(x!, d.id, { settings: { ...d.settings, titlePage: t } }, ctx),
-        )
+        perform('Title page', (ctx, x) => setPageSetup(x!, d.id, { titlePage: t }, ctx))
         onClose()
       }}
       footer={

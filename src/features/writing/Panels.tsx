@@ -14,7 +14,15 @@ import type {
   WritingSettings,
 } from '../../core/model/types'
 import { countWords, toPlainText } from '../../core/richText'
-import { changeKind, isScript, settingsOf, updateDocument, WRITING_KINDS } from '../../core/writing'
+import {
+  changeKind,
+  isScript,
+  pageSetupOf,
+  setPageSetup,
+  setupStoryOf,
+  updateDocument,
+  WRITING_KINDS,
+} from '../../core/writing'
 import { isScriptElement, speakersOf } from '../../core/screenplay'
 import { linesOf } from './editor/screenplay'
 import { useActions } from '../../state/react'
@@ -80,7 +88,7 @@ export function SidePanel({
             projectId={d.projectId!}
           />
         )}
-        {shown === 'details' && <DetailsPanel document={d} />}
+        {shown === 'details' && <DetailsPanel doc={doc} document={d} />}
         {shown === 'comments' && editor && (
           <CommentsPanel editor={editor} document={d} draft={draft} onDraftDone={onDraftDone} />
         )}
@@ -199,18 +207,19 @@ function OutlinePanel({ editor }: { editor: Editor }) {
 }
 
 /** What kind of document it is, how it looks, and its goal. */
-function DetailsPanel({ document: d }: { document: WritingDoc }) {
+function DetailsPanel({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) {
   const { perform } = useActions()
-  const s = settingsOf(d)
+  // A story's writing shares one page setup (D77): changing it here changes every scene.
+  const story = setupStoryOf(doc, d)
+  const s = pageSetupOf(doc, d)
   const set = (changes: WritingSettings) =>
     perform(
-      'Document settings',
-      (ctx, doc) => {
-        const now = doc!.documents[d.id]
-        return updateDocument(doc!, d.id, { settings: { ...now?.settings, ...changes } }, ctx)
-      },
+      story ? 'Story page setup' : 'Document settings',
+      (ctx, x) => setPageSetup(x!, d.id, changes, ctx),
       // Typing in a field (a header, a margin) is one change, not one per key.
-      { coalesceKey: `settings:${d.id}:${Object.keys(changes).join()}` },
+      {
+        coalesceKey: `settings:${story?.id ?? d.id}:${Object.keys(changes).join()}`,
+      },
     )
   return (
     <div className={styles.details}>
@@ -251,6 +260,12 @@ function DetailsPanel({ document: d }: { document: WritingDoc }) {
               : 'How long the lines are in Continuous view. A column shows best with this panel closed.'}
           </span>
         </label>
+      )}
+      {story && (
+        <p className={styles.panelHint}>
+          Paper, type, margins, header and footer are shared by all the writing in “
+          {story.title || 'Untitled story'}” — changing them here changes every scene.
+        </p>
       )}
       <PageSetupFields settings={s} onChange={set} script={isScript(d.kind)} />
       <label className={styles.field}>

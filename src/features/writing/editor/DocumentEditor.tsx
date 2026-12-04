@@ -11,7 +11,7 @@
 import type { AnyExtension, Editor } from '@tiptap/core'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import type { ID, RichContent, WritingDoc } from '../../../core/model/types'
+import type { ID, RichContent, WritingDoc, WritingSettings } from '../../../core/model/types'
 import { markSceneDrafted } from '../../../core/manuscript'
 import { logWords } from '../../../core/writingStats'
 import { isScript, markOpened, setContent, settingsOf } from '../../../core/writing'
@@ -47,8 +47,11 @@ export function DocumentEditor({
   className,
   style,
   prepare,
+  settings,
 }: {
   document: WritingDoc
+  /** How it's set up, with its story's page setup filled in (D77); its own otherwise. */
+  settings?: WritingSettings
   extensions: AnyExtension[]
   /** Adjust stored words to fit this editor (prose opened as a script becomes script lines). */
   prepare?: (content: RichContent | null) => RichContent | null
@@ -74,7 +77,7 @@ export function DocumentEditor({
   const recovered = rescue.current.at > 0
 
   // The page layout view (D71): the pages' size and margins, read by the Paged extension.
-  const s = settingsOf(d)
+  const s = settings ?? settingsOf(d)
   const script = isScript(d.kind)
   const paged = !script && s.view === 'page'
   const page = pageSize(s)

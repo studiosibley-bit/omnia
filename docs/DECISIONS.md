@@ -1453,5 +1453,22 @@ From the whole-app audit (docs/AUDIT.md).
   documents list and the side panel don't both open: opening one hides the other, so the text
   column keeps its room. Wider windows show both as before. Nothing is saved differently — each
   still remembers whether it was open.
-- **R3 (one page setup per story)** is a change to how stories store their setup; it waits for
-  a yes.
+- **R3** (one page setup per story) became D77.
+
+## D77 — One page setup per story (audit R3, 2026-12-04)
+
+- A story (`Project.writing`) owns the page setup for all its writing: paper, orientation,
+  margins, font, text size, line and paragraph spacing, indent, header, footer, page numbers,
+  scene numbers and a script's title page (`STORY_SETUP_KEYS`). Each document keeps only how it's
+  shown: Continuous or Page layout, and the width while writing.
+- Which documents follow: any in a story or project (not a planning project) of the same sort of
+  writing as the story — prose in a novel or short story, scripts in a screenplay, film or series.
+  Stand-alone documents, planning projects and, say, a script inside a novel set up their own.
+- **Nothing is migrated or removed.** A story never set up uses the setup most of its scenes have
+  (`commonSetup`; scenes with no settings count too). The first change saves that setup plus
+  the change on the story. Scenes' old settings stay where they were, unused, so moving a
+  document out of the story brings its own setup back.
+- Details shows "shared by all the writing in “…”"; changes are one undoable step on the story
+  (`setPageSetup`). The title page of a scene in a screenplay is the story's, titled after it.
+  New documents going into a story skip "Page setup…" and say they use the story's.
+- Exports of one scene and of the whole story print with the story's setup.

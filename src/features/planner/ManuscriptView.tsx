@@ -29,7 +29,7 @@ import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { saveFile } from '../../ui/download'
 import { toast } from '../../ui/toast'
-import { isScript } from '../../core/writing'
+import { isScript, storySetup } from '../../core/writing'
 import { exportDocument, type ExportFormat as WholeFormat } from '../writing/exchange'
 import { plural } from '../../ui/format'
 import { Menu } from '../../ui/Menu'
@@ -89,7 +89,7 @@ export function ManuscriptView({
       plan,
       story.title,
       storyWritingKind(story.kind),
-      { sceneTitles },
+      { sceneTitles, setup: storySetup(doc, story) },
       docs,
     )
     void exportDocument(whole, format, loadImage).catch(() =>

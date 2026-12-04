@@ -47,6 +47,7 @@ import {
   liveDocuments,
   moveDocumentTo,
   saveAsTemplate,
+  setupStoryOf,
   searchDocuments,
   tagsInUse,
   trashDocument,
@@ -1100,6 +1101,11 @@ export function NewDocumentDialog({
   const projects = Object.values(doc.projects).filter((p) => !p.deletedAt)
   const templates = liveDocuments(doc).filter((d) => d.template && d.role === 'document')
   const parentId = place && (place.projectId ?? '') === projectId ? place.parentId : null
+  // Writing in a story uses the story's page setup (D77).
+  const story =
+    'kind' in choice
+      ? setupStoryOf(doc, { projectId: projectId || null, kind: choice.kind })
+      : undefined
 
   function submit() {
     const where = { projectId: projectId || null, parentId }
@@ -1156,7 +1162,7 @@ export function NewDocumentDialog({
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            {'kind' in choice && (
+            {'kind' in choice && !story && (
               <Button variant="secondary" onClick={() => setStep('setup')}>
                 Page setup…
               </Button>
@@ -1262,6 +1268,11 @@ export function NewDocumentDialog({
                   </option>
                 ))}
               </select>
+              {story && (
+                <span className={styles.panelHint}>
+                  Uses “{story.title || 'Untitled'}”’s page setup, like the rest of its writing.
+                </span>
+              )}
             </label>
           )}
         </>

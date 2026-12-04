@@ -9,6 +9,8 @@ import { isLive } from './doc'
 import type {
   DocRevision,
   ID,
+  Project,
+  ProjectKind,
   RichContent,
   WritingDoc,
   WritingKind,
@@ -190,6 +192,131 @@ export const isScript = (kind: WritingKind) => kind === 'screenplay' || kind ===
 /** A document's settings: its own, over its kind's defaults. */
 export function settingsOf(d: Pick<WritingDoc, 'kind' | 'settings'>): WritingSettings {
   return { ...kindInfo(d.kind).settings, ...d.settings }
+}
+
+/* ------------------------------------------------------------------ */
+/* One page setup per story (audit R3, D77)                            */
+/* ------------------------------------------------------------------ */
+
+/** What a story decides for all its writing; the rest (view, width) is each document's own. */
+export const STORY_SETUP_KEYS = [
+  'font',
+  'size',
+  'lineHeight',
+  'indent',
+  'paragraphSpacing',
+  'page',
+  'pageWidth',
+  'pageHeight',
+  'orientation',
+  'margin',
+  'margins',
+  'header',
+  'footer',
+  'pageNumbers',
+  'sceneNumbers',
+  'titlePage',
+] as const satisfies ReadonlyArray<keyof WritingSettings>
+
+const STORY_KEYS = new Set<string>(STORY_SETUP_KEYS)
+
+function pick(s: WritingSettings | undefined, story: boolean): WritingSettings {
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(s ?? {}))
+    if (STORY_KEYS.has(k) === story && v !== undefined) out[k] = v
+  return out as WritingSettings
+}
+
+const SCRIPT_STORIES = new Set<ProjectKind>(['screenplay', 'film', 'series'])
+
+/**
+ * The story whose page setup this document follows: any story or project
+ * (not a planning project) holding it, when the document is the same sort of
+ * writing (prose in a novel, a script in a screenplay). Others set up their own.
+ */
+export function setupStoryOf(
+  doc: Pick<SpaceDoc, 'projects'>,
+  d: Pick<WritingDoc, 'projectId' | 'kind'>,
+): Project | undefined {
+  const p = d.projectId ? doc.projects[d.projectId] : undefined
+  if (!p || !isLive(p) || p.kind === 'plan') return undefined
+  return SCRIPT_STORIES.has(p.kind) === isScript(d.kind) ? p : undefined
+}
+
+/**
+ * The page setup most of these documents use, or the first one's if they all
+ * differ. A story that has never been set up starts from this (audit B1).
+ */
+export function commonSetup(
+  docs: Array<Pick<WritingDoc, 'settings'> | undefined>,
+): WritingSettings {
+  const counts = new Map<string, { n: number; settings: WritingSettings }>()
+  for (const d of docs) {
+    if (!d) continue
+    const settings = pick(d.settings, true)
+    const key = JSON.stringify(settings)
+    const had = counts.get(key)
+    counts.set(key, { n: (had?.n ?? 0) + 1, settings })
+  }
+  let best: { n: number; settings: WritingSettings } | undefined
+  for (const c of counts.values()) if (!best || c.n > best.n) best = c
+  return best?.settings ?? {}
+}
+
+/** A story's page setup: its own, or (never set) the one most of its writing uses. */
+export function storySetup(doc: Pick<SpaceDoc, 'projects' | 'documents'>, story: Project) {
+  if (story.writing) return story.writing
+  const docs = Object.values(doc.documents).filter(
+    (d) =>
+      isLive(d) &&
+      d.role === 'document' &&
+      !d.template &&
+      d.projectId === story.id &&
+      setupStoryOf(doc, d)?.id === story.id,
+  )
+  docs.sort((a, b) => a.createdAt - b.createdAt)
+  return commonSetup(docs)
+}
+
+/**
+ * How a document looks and prints: its kind's defaults, then its story's page
+ * setup (or its own, when it stands alone), then its own view and width.
+ */
+export function pageSetupOf(
+  doc: Pick<SpaceDoc, 'projects' | 'documents'>,
+  d: Pick<WritingDoc, 'kind' | 'settings' | 'projectId'>,
+): WritingSettings {
+  const story = setupStoryOf(doc, d)
+  if (!story) return settingsOf(d)
+  return { ...kindInfo(d.kind).settings, ...storySetup(doc, story), ...pick(d.settings, false) }
+}
+
+/**
+ * Change how a document is set up. Paper, type and the rest go to its story
+ * when it has one (so every scene changes together); view and width stay its own.
+ */
+export function setPageSetup(
+  doc: SpaceDoc,
+  id: ID,
+  changes: WritingSettings,
+  ctx: OpContext,
+): Patch[] {
+  const d = must(doc.documents[id], 'Document')
+  const story = setupStoryOf(doc, d)
+  const own = story ? pick(changes, false) : changes
+  const shared = story ? pick(changes, true) : {}
+  const patches: Patch[] = []
+  if (story && Object.keys(shared).length) {
+    const after: Project = {
+      ...story,
+      writing: { ...storySetup(doc, story), ...shared },
+      updatedAt: ctx.now(),
+    }
+    patches.push({ table: 'projects', id: story.id, before: story, after })
+  }
+  if (Object.keys(own).length)
+    patches.push(...updateDocument(doc, id, { settings: { ...d.settings, ...own } }, ctx))
+  return patches
 }
 
 const must = <T>(v: T | undefined, what: string): T => {
