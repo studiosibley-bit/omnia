@@ -40,6 +40,16 @@ export interface Space extends Meta {
   coverImageId?: ID | null
   /** Story structures saved from this space's plans, to start new stories from (D48). */
   frameworks?: SavedFramework[]
+  /** Writing goals and the daily log (D72). */
+  writing?: WritingLog
+}
+
+/** Words written each day in a space, and the daily goal (D72). */
+export interface WritingLog {
+  /** Words a day to aim for. */
+  dailyGoal?: number
+  /** Words written on each day, by local date ("2026-12-03"). Only additions count. */
+  days?: Record<string, number>
 }
 
 /**
@@ -74,6 +84,9 @@ export interface Project extends Meta {
   songs?: Song[]
   /** The story's mood board (D59): pictures, colours and words. */
   moodboard?: MoodItem[]
+  /** A word target for all its writing (D72), and the day to reach it by. */
+  wordTarget?: number
+  targetDate?: string
 }
 
 /** One thing pinned to a mood board (D59). */
@@ -705,6 +718,19 @@ export interface WritingDoc extends Meta {
   template?: boolean
   /** When you last had it open (for Recent). */
   openedAt?: number
+  /** Comments on its words (D72); the words carry a `comment` mark with the same id. */
+  comments?: DocComment[]
+}
+
+/** A comment on part of a document (D72). */
+export interface DocComment {
+  id: ID
+  text: string
+  /** The words it was made on, as they were then. */
+  quote: string
+  createdAt: number
+  resolved?: boolean
+  replies?: Array<{ id: ID; text: string; createdAt: number }>
 }
 
 /** A saved version of a document's words (D67), kept apart and loaded when asked for. */

@@ -16,7 +16,7 @@ import type {
 } from './model/types'
 import { OpError, type OpContext } from './ops'
 import type { Patch } from './patch'
-import { countWords, emptyContent, toPlainText } from './richText'
+import { countWords, emptyContent, toPlainText, withoutComments } from './richText'
 import { toProseContent, toScriptContent } from './screenplay'
 
 export interface KindInfo {
@@ -270,6 +270,7 @@ export type DocChanges = Partial<
     | 'template'
     | 'planNodeId'
     | 'openedAt'
+    | 'comments'
   >
 >
 
@@ -514,6 +515,9 @@ export function saveAsTemplate(
     createdAt: at,
     updatedAt: at,
     openedAt: undefined,
+    // Comments are about this draft, not the template (D72).
+    comments: undefined,
+    content: source.content ? withoutComments(source.content) : source.content,
   }
   return {
     document,
@@ -536,7 +540,7 @@ export function createFromTemplate(
       kind: t.kind,
       projectId: input.projectId ?? null,
       parentId: input.parentId ?? null,
-      content: t.content ?? undefined,
+      content: t.content ? withoutComments(t.content) : undefined,
     },
     ctx,
   )

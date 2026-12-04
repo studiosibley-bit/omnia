@@ -1290,3 +1290,51 @@ dependencies.
 - **Exports**: the paper size, margins, font and header/footer are stored with each document,
   ready for PDF and DOCX export in phase 6. Export doesn't exist yet, so nothing uses them there
   today.
+
+## D72 — Writing Studio, phase 5: footnotes, comments, goals and progress (2026-12-03)
+
+Headers, footers, page numbers and the page layout came in D71, and Focus mode was already in
+place. This phase adds the rest of phase 5, with no new dependencies.
+
+- **Footnotes**:
+  - Toolbar ⁽¹⁾ or ⌥⌘F puts a numbered marker at the cursor, and a bar under the toolbar
+    opens to write the note (Enter saves; Remove deletes it).
+  - Numbers follow the order in the text. Clicking a marker, or a note in the list, opens the
+    same bar to edit it.
+  - Notes are listed at the end of the document in both views. In page layout they flow onto
+    the last pages like any text. They are listed at the end (endnote style) rather than at
+    the foot of each page.
+  - They're stored in the marker (`footnote` node, `note` attribute) and left out of the word
+    count. Markdown and HTML output include them (`[^1]`, numbered list), ready for phase 6.
+- **Comments**:
+  - Select words, then toolbar 💬 or ⌥⌘M (also in the screenplay toolbar): the side panel
+    opens on a new Comments tab to write it (⌘Enter saves).
+  - The words get a soft highlight: a `comment` mark carrying the id. Comments may overlap.
+  - Each comment keeps its text, the words it was made on, the time, replies, and resolved or
+    not, on the document (`WritingDoc.comments`, ops in `core/comments.ts`).
+  - Clicking a comment selects its words; with the cursor in commented words, that comment
+    lights up.
+  - Resolve hides the highlight and the comment goes under "Show N resolved"; Reopen brings it
+    back. Delete removes the comment and its highlight.
+  - If the words are deleted, the comment stays with its quote, marked "words deleted".
+  - Templates don't carry comments (their marks are stripped too). A copy of a document does.
+- **Goals and progress** (`core/writingStats.ts`):
+  - Every save notes the words it added in the space's daily log
+    (`Space.writing.days`, keyed by local date).
+  - Only additions count, so cutting while revising never lowers a day. Pasting counts as
+    written.
+  - Daily goal: set on the new **Progress** page in Writing. The status bar shows
+    "Today 340 / 500" (✓ once met). A Today card sits at the foot of the Writing rail.
+  - Progress page tiles:
+    - Today, against the goal.
+    - Streak (days in a row; a today with nothing yet doesn't break it).
+    - This week, from Monday.
+    - All words in the space, average per writing day, best day.
+  - A 30-day bar chart: one series, with a goal line, a hover label per day, and a table for
+    screen readers.
+  - Project targets: words and an optional date, per project. Each shows a progress bar and
+    the words a day still needed to make the date.
+  - Days before this change have no record, so the history starts now.
+- The panel's four tabs (Outline, Details, Comments, History) are tightened to fit.
+- Not yet: footnotes at the foot of each page in page layout and in print/PDF (phase 6), and
+  comments by name (there are no accounts; whoever opens the file writes them).

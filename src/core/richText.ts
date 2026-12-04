@@ -48,6 +48,32 @@ const BLOCKS = new Set([
   'shot',
 ])
 
+/** The same words without comment marks (a template or export shouldn't carry comments, D72). */
+export function withoutComments(content: RichContent): RichContent {
+  const walk = (n: RichContent): RichContent => {
+    const marks = n.marks?.filter((m) => m.type !== 'comment')
+    const out: RichContent = { ...n }
+    if (n.marks) {
+      if (marks?.length) out.marks = marks
+      else delete out.marks
+    }
+    if (n.content) out.content = n.content.map(walk)
+    return out
+  }
+  return walk(content)
+}
+
+/** Footnotes in a body, in order (D72). */
+export function footnotesOf(content: RichContent | null | undefined): string[] {
+  const out: string[] = []
+  const walk = (n: RichContent) => {
+    if (n.type === 'footnote') out.push(String(n.attrs?.note ?? ''))
+    for (const c of n.content ?? []) walk(c)
+  }
+  if (content) walk(content)
+  return out
+}
+
 /** The words as plain text, one block per line. */
 export function toPlainText(content: RichContent | null | undefined): string {
   if (!content) return ''
@@ -150,11 +176,16 @@ const esc = (s: string) =>
 
 /** Simple, faithful HTML for a body: headings, paragraphs, emphasis, lists, quotes, breaks. */
 export function toHtml(content: RichContent | null | undefined): string {
+  let fn = 0
   const inline = (nodes: RichContent[] = []): string =>
     nodes
       .map((n) => {
         if (n.type === 'hardBreak') return '<br>'
         if (n.type === 'mention') return esc(String(n.attrs?.label ?? ''))
+        if (n.type === 'footnote') {
+          fn++
+          return `<sup><a href="#fn${fn}" id="ref${fn}">${fn}</a></sup>`
+        }
         if (n.type !== 'text') return inline(n.content)
         let t = esc(n.text ?? '')
         for (const m of n.marks ?? []) {
@@ -210,16 +241,23 @@ export function toHtml(content: RichContent | null | undefined): string {
         return n.content ? `<p>${inline(n.content)}</p>` : ''
     }
   }
-  return (content?.content ?? []).map(block).join('\n')
+  const body = (content?.content ?? []).map(block).join('\n')
+  const notes = footnotesOf(content)
+  if (!notes.length) return body
+  return `${body}\n<hr>\n<ol class="footnotes">${notes
+    .map((t, i) => `<li id="fn${i + 1}">${esc(t)}</li>`)
+    .join('')}</ol>`
 }
 
 /** Simple Markdown for a body. */
 export function toMarkdown(content: RichContent | null | undefined): string {
+  let fn = 0
   const inline = (nodes: RichContent[] = []): string =>
     nodes
       .map((n) => {
         if (n.type === 'hardBreak') return '  \n'
         if (n.type === 'mention') return String(n.attrs?.label ?? '')
+        if (n.type === 'footnote') return `[^${++fn}]`
         if (n.type !== 'text') return inline(n.content)
         let t = n.text ?? ''
         for (const m of n.marks ?? []) {
@@ -259,9 +297,13 @@ export function toMarkdown(content: RichContent | null | undefined): string {
         return n.content ? inline(n.content) : ''
     }
   }
-  return (content?.content ?? [])
+  const body = (content?.content ?? [])
     .map((n) => block(n))
     .filter((s, i, a) => s || a[i - 1])
     .join('\n\n')
     .trim()
+  const notes = footnotesOf(content)
+  return notes.length
+    ? `${body}\n\n${notes.map((t, i) => `[^${i + 1}]: ${t.replace(/\n+/g, ' ')}`).join('\n')}`
+    : body
 }

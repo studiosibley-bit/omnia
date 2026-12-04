@@ -127,7 +127,7 @@ export function createSpace(
 
 export function updateSpace(
   space: Space,
-  changes: Partial<Pick<Space, 'title' | 'description' | 'color' | 'coverImageId'>>,
+  changes: Partial<Pick<Space, 'title' | 'description' | 'color' | 'coverImageId' | 'writing'>>,
   ctx: OpContext,
 ): Patch[] {
   const after: Space = {
@@ -188,7 +188,15 @@ export function updateProject(
   changes: Partial<
     Pick<
       Project,
-      'title' | 'kind' | 'description' | 'planId' | 'coverImageId' | 'songs' | 'moodboard'
+      | 'title'
+      | 'kind'
+      | 'description'
+      | 'planId'
+      | 'coverImageId'
+      | 'songs'
+      | 'moodboard'
+      | 'wordTarget'
+      | 'targetDate'
     >
   >,
   ctx: OpContext,

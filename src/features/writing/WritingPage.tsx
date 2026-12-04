@@ -56,6 +56,7 @@ import { FindBar } from './editor/FindBar'
 import { StatusBar } from './editor/StatusBar'
 import { Toolbar } from './editor/Toolbar'
 import { SidePanel, type PanelTab } from './Panels'
+import type { CommentDraft } from './CommentsPanel'
 import { StoryOrganizer } from './StoryOrganizer'
 import { renameSceneDocument, sceneOf, titleOf } from '../../core/manuscript'
 import { scenesInOrder, unitLabel } from '../../core/plans'
@@ -151,6 +152,21 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
   )
   const onReady = useCallback((e: Editor | null) => setEditor(e), [])
 
+  // A comment being written on the selected words (D72), shown in the panel.
+  const [draft, setDraft] = useState<CommentDraft | null>(null)
+  const startComment = useCallback(() => {
+    if (!editor) return
+    const { from, to, empty } = editor.state.selection
+    if (empty) {
+      toast('Select the words you want to comment on first.')
+      return
+    }
+    setDraft({ from, to, quote: editor.state.doc.textBetween(from, to, ' ', ' ').slice(0, 300) })
+    setFocus(false)
+    setPanelOpen(true)
+    setTab('comments')
+  }, [editor, setPanelOpen, setTab])
+
   // Focus mode hides the app around the page too.
   useEffect(() => {
     const root = document.documentElement
@@ -170,13 +186,16 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
       } else if (mod && e.shiftKey && e.key.toLowerCase() === 'f') {
         e.preventDefault()
         setFocus((f) => !f)
+      } else if (mod && e.altKey && e.code === 'KeyM') {
+        e.preventDefault()
+        startComment()
       } else if (e.key === 'Escape' && focus && !find) {
         setFocus(false)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [focus, find])
+  }, [focus, find, startComment])
 
   const info = kindInfo(d.kind)
   const project = d.projectId ? doc.projects[d.projectId] : undefined
@@ -344,9 +363,15 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
             document={d}
             onFind={() => setFind(true)}
             onTitlePage={() => setTitlePage(true)}
+            onComment={startComment}
           />
         ) : (
-          <Toolbar editor={editor} spaceId={doc.space.id} onFind={() => setFind(true)} />
+          <Toolbar
+            editor={editor}
+            spaceId={doc.space.id}
+            onFind={() => setFind(true)}
+            onComment={startComment}
+          />
         ))}
       {editor && find && <FindBar editor={editor} onClose={() => setFind(false)} />}
 
@@ -376,7 +401,16 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
           />
           {script && editor && <ScriptSuggest editor={editor} />}
         </div>
-        {panelOpen && !focus && <SidePanel tab={tab} onTab={setTab} editor={editor} document={d} />}
+        {panelOpen && !focus && (
+          <SidePanel
+            tab={tab}
+            onTab={setTab}
+            editor={editor}
+            document={d}
+            draft={draft}
+            onDraftDone={() => setDraft(null)}
+          />
+        )}
       </div>
 
       {editor && <StatusBar editor={editor} goal={d.goal} />}

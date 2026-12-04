@@ -7,6 +7,7 @@ import { useEditorState } from '@tiptap/react'
 import { Check, CircleAlert, LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useWorkspace } from '../../../state/react'
+import { dayKey } from '../../../core/writingStats'
 import { pagesKey } from './screenplay'
 import styles from '../Writing.module.css'
 
@@ -82,6 +83,7 @@ export function StatusBar({ editor, goal }: { editor: Editor; goal?: number }) {
           {Math.min(100, Math.round((st.words / goal) * 100))}% of {goal.toLocaleString()}
         </span>
       ) : null}
+      <TodayWords />
       <span className={styles.saved} data-status={save.status} aria-live="polite">
         {save.status === 'saving' ? (
           <>
@@ -98,5 +100,25 @@ export function StatusBar({ editor, goal }: { editor: Editor; goal?: number }) {
         )}
       </span>
     </footer>
+  )
+}
+
+/** Words written today in this space, against the daily goal (D72). */
+function TodayWords() {
+  const log = useWorkspace((s) => s.doc?.space.writing)
+  const today = log?.days?.[dayKey(Date.now())] ?? 0
+  const goal = log?.dailyGoal
+  if (!goal && !today) return null
+  const met = !!goal && today >= goal
+  return (
+    <span
+      className={styles.today}
+      data-met={met || undefined}
+      title="Words written today in this space (set a daily goal on the Writing page)"
+    >
+      Today {today.toLocaleString()}
+      {goal ? ` / ${goal.toLocaleString()}` : ''}
+      {met ? ' ✓' : ''}
+    </span>
   )
 }

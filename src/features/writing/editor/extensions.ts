@@ -6,6 +6,7 @@
  * so they never change how ordinary documents behave.
  */
 import { Extension, Node, mergeAttributes, type AnyExtension } from '@tiptap/core'
+import { Comment, Footnote } from './annotations'
 import Image from '@tiptap/extension-image'
 import { TableKit } from '@tiptap/extension-table'
 import TextAlign from '@tiptap/extension-text-align'
@@ -158,6 +159,7 @@ export function sharedExtensions(placeholder: string): AnyExtension[] {
   return [
     CharacterCount,
     SearchReplace,
+    Comment,
     Placeholder.configure({ placeholder, includeChildren: false }),
   ]
 }
@@ -176,6 +178,7 @@ export function documentExtensions(placeholder = 'Start writing…'): AnyExtensi
     StoredImage,
     PageBreak,
     Indent,
+    Footnote,
     ...sharedExtensions(placeholder),
   ]
 }

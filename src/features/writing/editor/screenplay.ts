@@ -43,6 +43,7 @@ import {
 } from '../../../core/screenplay'
 import { PageBreak } from './extensions'
 import { SearchReplace } from './searchReplace'
+import { Comment } from './annotations'
 
 /** One node per element. Each is a line of text (bold, italic and underline allowed). */
 const elementNodes = SCRIPT_ELEMENTS.map((el, i) =>
@@ -390,6 +391,7 @@ export function scriptExtensions(names: () => string[]): AnyExtension[] {
     Gapcursor,
     CharacterCount,
     SearchReplace,
+    Comment,
     Placeholder.configure({
       placeholder: ({ node }) => elementInfo(node.type.name)?.hint ?? '',
       showOnlyCurrent: true,

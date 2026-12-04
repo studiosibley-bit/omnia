@@ -71,7 +71,11 @@ export default function MapPage() {
           </Link>
         ) : (
           <span className={styles.kind}>
-            {map.style === 'branches' ? 'Branches' : map.style === 'atlas' ? 'Drawn map' : 'Whiteboard'}
+            {map.style === 'branches'
+              ? 'Branches'
+              : map.style === 'atlas'
+                ? 'Drawn map'
+                : 'Whiteboard'}
           </span>
         )}
         <Menu

@@ -429,7 +429,7 @@ function usePaletteShortcut() {
         return
       }
       const target = e.target as HTMLElement | null
-      const typing = target?.closest('input, textarea, select, [contenteditable="true"]')
+      const typing = target?.closest?.('input, textarea, select, [contenteditable="true"]')
       if (e.key === '?' && !typing && !e.metaKey && !e.ctrlKey) {
         e.preventDefault()
         useShortcutsHelp.getState().setOpen(true)
@@ -567,7 +567,7 @@ function useUndoShortcuts() {
     function onKey(e: KeyboardEvent) {
       if (!(e.metaKey || e.ctrlKey) || e.altKey) return
       const target = e.target as HTMLElement | null
-      if (target?.closest('input, textarea, [contenteditable="true"]')) return
+      if (target?.closest?.('input, textarea, [contenteditable="true"]')) return
       const key = e.key.toLowerCase()
       if (key === 'z' && !e.shiftKey) {
         e.preventDefault()

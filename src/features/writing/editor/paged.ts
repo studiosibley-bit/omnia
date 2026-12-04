@@ -133,7 +133,8 @@ function build(doc: PMNode, layout: PageLayout | null, p: Pagination) {
       },
       opts(
         `end-${pages}-${Math.round(p.tail)}-${p.tailPull}-${footerText(layout, pages)}-${layout.bottom}`,
-        1,
+        // After the footnotes listed at the end.
+        2,
       ),
     ),
   )
@@ -177,16 +178,19 @@ export function paginateBlocks(
 function measure(view: EditorView, layout: PageLayout): Pagination {
   const positions: number[] = []
   view.state.doc.forEach((_n, offset) => positions.push(offset))
-  const els = (Array.from(view.dom.children) as HTMLElement[]).filter(
-    (el) => !el.className.toString().includes('paged-'),
-  )
   const blocks: Array<Measured & { pos: number }> = []
   // Exact heights (offsetHeight rounds, and the error adds up over a page); the page may be
   // drawn scaled down, so undo that.
   const scale = view.dom.getBoundingClientRect().width / (view.dom.offsetWidth || 1) || 1
-  els.forEach((el, i) => {
-    const pos = positions[i]
-    if (pos === undefined) return
+  let i = 0
+  for (const el of Array.from(view.dom.children) as HTMLElement[]) {
+    const cls = el.className.toString()
+    let pos: number | undefined
+    // The footnotes listed at the end (D72) take room on the last pages like any block.
+    if (cls.includes('doc-footnotes')) pos = view.state.doc.content.size
+    else if (cls.includes('ProseMirror-widget') || cls.includes('paged-')) continue
+    else pos = positions[i++]
+    if (pos === undefined) continue
     const cs = getComputedStyle(el)
     blocks.push({
       pos,
@@ -195,7 +199,7 @@ function measure(view: EditorView, layout: PageLayout): Pagination {
       marginBottom: parseFloat(cs.marginBottom) || 0,
       forced: el.hasAttribute('data-page-break'),
     })
-  })
+  }
   return paginateBlocks(blocks, layout.height - layout.top - layout.bottom)
 }
 
@@ -230,7 +234,7 @@ export const Paged = Extension.create<{ layout: () => PageLayout | null }>({
                 ...prev,
                 breaks: prev.breaks
                   .map((b) => ({ ...b, pos: tr.mapping.map(b.pos) }))
-                  .filter((b) => b.pos > 0 && b.pos < state.doc.content.size),
+                  .filter((b) => b.pos > 0 && b.pos <= state.doc.content.size),
               }
               return { ...p, decorations: build(state.doc, layoutOf(), p) }
             }

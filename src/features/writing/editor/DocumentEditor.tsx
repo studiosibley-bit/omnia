@@ -13,6 +13,7 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { ID, RichContent, WritingDoc } from '../../../core/model/types'
 import { markSceneDrafted } from '../../../core/manuscript'
+import { logWords } from '../../../core/writingStats'
 import { isScript, markOpened, setContent, settingsOf } from '../../../core/writing'
 import { useActions, useWorkspaceStore } from '../../../state/react'
 import { toast } from '../../../ui/toast'
@@ -139,10 +140,16 @@ export function DocumentEditor({
     perform(
       'Write',
       (ctx, doc) => {
+        const before = doc!.documents[id]?.words ?? 0
         const patches = setContent(doc!, id, content, ctx)
         // A scene's writing (D69): an idea scene with words becomes "drafted".
         const words = (patches[0]?.after as { words?: number } | null)?.words ?? 0
-        return [...patches, ...markSceneDrafted(doc!, id, words, ctx)]
+        return [
+          ...patches,
+          ...markSceneDrafted(doc!, id, words, ctx),
+          // Today's words (D72): what this save added.
+          ...(d.template ? [] : logWords(doc!, words - before, ctx)),
+        ]
       },
       { record: false },
     )

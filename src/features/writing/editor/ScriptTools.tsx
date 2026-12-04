@@ -5,7 +5,17 @@
  */
 import type { Editor } from '@tiptap/core'
 import { useEditorState } from '@tiptap/react'
-import { Bold, FileText, Hash, Italic, Redo2, Search, Underline, Undo2 } from 'lucide-react'
+import {
+  Bold,
+  FileText,
+  Hash,
+  Italic,
+  MessageSquarePlus,
+  Redo2,
+  Search,
+  Underline,
+  Undo2,
+} from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { TitlePage as TitlePageData, WritingDoc } from '../../../core/model/types'
 import { elementInfo, SCRIPT_ELEMENTS, type ScriptElement } from '../../../core/screenplay'
@@ -54,11 +64,13 @@ export function ScriptToolbar({
   document: d,
   onFind,
   onTitlePage,
+  onComment,
 }: {
   editor: Editor
   document: WritingDoc
   onFind: () => void
   onTitlePage: () => void
+  onComment: () => void
 }) {
   const { perform } = useActions()
   const st = useEditorState({
@@ -143,6 +155,9 @@ export function ScriptToolbar({
         </Tool>
         <Tool label="Title page" onRun={onTitlePage}>
           <FileText size={15} />
+        </Tool>
+        <Tool label={`Comment on the selected words (⌥${mod}M)`} onRun={onComment}>
+          <MessageSquarePlus size={15} />
         </Tool>
         <Tool label={`Find and replace (${mod}F)`} onRun={onFind}>
           <Search size={15} />

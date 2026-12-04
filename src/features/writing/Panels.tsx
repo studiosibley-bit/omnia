@@ -21,22 +21,28 @@ import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import { PageSetupFields } from './PageSetup'
+import { CommentsPanel, type CommentDraft } from './CommentsPanel'
 import { toast } from '../../ui/toast'
 import styles from './Writing.module.css'
 
-export type PanelTab = 'outline' | 'details' | 'history'
+export type PanelTab = 'outline' | 'details' | 'comments' | 'history'
 
 export function SidePanel({
   tab,
   onTab,
   editor,
   document: d,
+  draft,
+  onDraftDone,
 }: {
   tab: PanelTab
   onTab: (t: PanelTab) => void
   editor: Editor | null
   document: WritingDoc
+  draft: CommentDraft | null
+  onDraftDone: () => void
 }) {
+  const open = (d.comments ?? []).filter((c) => !c.resolved).length
   return (
     <aside className={styles.panel} aria-label="Document panel">
       <Segmented
@@ -44,6 +50,7 @@ export function SidePanel({
         options={[
           { value: 'outline', label: 'Outline' },
           { value: 'details', label: 'Details' },
+          { value: 'comments', label: open ? `Comments ${open}` : 'Comments' },
           { value: 'history', label: 'History' },
         ]}
         value={tab}
@@ -52,6 +59,9 @@ export function SidePanel({
       <div className={styles.panelBody}>
         {tab === 'outline' && editor && <OutlinePanel editor={editor} />}
         {tab === 'details' && <DetailsPanel document={d} />}
+        {tab === 'comments' && editor && (
+          <CommentsPanel editor={editor} document={d} draft={draft} onDraftDone={onDraftDone} />
+        )}
         {tab === 'history' && editor && <HistoryPanel editor={editor} document={d} />}
       </div>
     </aside>

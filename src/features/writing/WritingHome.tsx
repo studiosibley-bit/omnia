@@ -6,6 +6,7 @@
  */
 import {
   Archive,
+  ChartColumn,
   ArchiveRestore,
   BookOpen,
   ChevronRight,
@@ -62,11 +63,13 @@ import { Segmented } from '../../ui/Segmented'
 import { TextField } from '../../ui/TextField'
 import { toast } from '../../ui/toast'
 import { KindIcon } from './KindIcon'
+import { ProgressView, TodayCard } from './Progress'
 import { PageSetupFields } from './PageSetup'
 import { toPlainText } from '../../core/richText'
 import styles from './Writing.module.css'
 
-type View = 'recent' | 'all' | 'favourites' | 'drafts' | 'archived' | 'templates' | 'place'
+type View =
+  'recent' | 'all' | 'favourites' | 'drafts' | 'archived' | 'templates' | 'place' | 'progress'
 type Sort = 'recent' | 'edited' | 'title' | 'words'
 const DRAG = 'text/x-writing-doc'
 const STANDALONE = 'own'
@@ -387,7 +390,7 @@ export function WritingHome() {
     </li>
   )
 
-  const counts: Record<Exclude<View, 'place'>, number> = {
+  const counts: Record<Exclude<View, 'place' | 'progress'>, number> = {
     recent: Math.min(24, normal.length),
     all: normal.length,
     favourites: normal.filter((d) => d.favorite).length,
@@ -409,7 +412,7 @@ export function WritingHome() {
               view === v.view && !tag,
               <v.icon size={15} aria-hidden="true" />,
               v.label,
-              counts[v.view as Exclude<View, 'place'>],
+              counts[v.view as Exclude<View, 'place' | 'progress'>],
               () =>
                 go({
                   view: v.view === 'recent' ? null : v.view,
@@ -418,6 +421,14 @@ export function WritingHome() {
                   tag: null,
                 }),
             ),
+          )}
+          {railItem(
+            'progress',
+            view === 'progress',
+            <ChartColumn size={15} aria-hidden="true" />,
+            'Progress',
+            null,
+            () => go({ view: 'progress', place: null, folder: null, tag: null }),
           )}
         </ul>
         <h2 className={styles.railHead}>Places</h2>
@@ -469,248 +480,258 @@ export function WritingHome() {
             </div>
           </>
         )}
+        <TodayCard
+          doc={doc}
+          onOpen={() => go({ view: 'progress', place: null, folder: null, tag: null })}
+        />
       </aside>
 
-      <section className={styles.dashMain} aria-label={heading}>
-        <header className={styles.dashHead}>
-          <div className={styles.dashTitleRow}>
-            <nav className={styles.crumbs} aria-label="Where you are">
-              <h1 className={styles.homeTitle}>
-                {trail.length ? (
-                  <button
-                    type="button"
-                    className={styles.crumb}
-                    onClick={() => go({ folder: null })}
-                    {...dropTarget({ projectId: place.projectId, parentId: null })}
-                  >
-                    {heading}
-                  </button>
-                ) : (
-                  heading
-                )}
-              </h1>
-              {trail.map((f, i) => (
-                <span key={f.id} className={styles.crumbStep}>
-                  <ChevronRight size={16} aria-hidden="true" />
-                  {i < trail.length - 1 ? (
+      {view === 'progress' ? (
+        <ProgressView doc={doc} />
+      ) : (
+        <section className={styles.dashMain} aria-label={heading}>
+          <header className={styles.dashHead}>
+            <div className={styles.dashTitleRow}>
+              <nav className={styles.crumbs} aria-label="Where you are">
+                <h1 className={styles.homeTitle}>
+                  {trail.length ? (
                     <button
                       type="button"
                       className={styles.crumb}
-                      onClick={() => go({ folder: f.id })}
-                      {...dropTarget({ projectId: place.projectId, parentId: f.id })}
+                      onClick={() => go({ folder: null })}
+                      {...dropTarget({ projectId: place.projectId, parentId: null })}
                     >
-                      {f.title || 'Untitled folder'}
+                      {heading}
                     </button>
                   ) : (
-                    <span className={styles.crumbHere}>{f.title || 'Untitled folder'}</span>
+                    heading
                   )}
-                </span>
-              ))}
-              {tag && (
-                <span className={styles.crumbStep}>
-                  <ChevronRight size={16} aria-hidden="true" />
-                  <span className={styles.crumbHere}>
-                    <Tag size={14} aria-hidden="true" /> {tag}
+                </h1>
+                {trail.map((f, i) => (
+                  <span key={f.id} className={styles.crumbStep}>
+                    <ChevronRight size={16} aria-hidden="true" />
+                    {i < trail.length - 1 ? (
+                      <button
+                        type="button"
+                        className={styles.crumb}
+                        onClick={() => go({ folder: f.id })}
+                        {...dropTarget({ projectId: place.projectId, parentId: f.id })}
+                      >
+                        {f.title || 'Untitled folder'}
+                      </button>
+                    ) : (
+                      <span className={styles.crumbHere}>{f.title || 'Untitled folder'}</span>
+                    )}
                   </span>
+                ))}
+                {tag && (
+                  <span className={styles.crumbStep}>
+                    <ChevronRight size={16} aria-hidden="true" />
+                    <span className={styles.crumbHere}>
+                      <Tag size={14} aria-hidden="true" /> {tag}
+                    </span>
+                  </span>
+                )}
+              </nav>
+              <div className={styles.dashActions}>
+                {view === 'place' && (
+                  <Button variant="secondary" size="sm" onClick={newFolder}>
+                    <FolderPlus size={15} aria-hidden="true" /> New folder
+                  </Button>
+                )}
+              </div>
+            </div>
+            <p className={styles.homeLede}>
+              {view === 'place'
+                ? place.projectId
+                  ? 'Writing that belongs to this project. Drag a document onto a folder to file it.'
+                  : 'Writing that isn’t part of a project. Drag a document onto a folder to file it.'
+                : (VIEWS.find((v) => v.view === view)?.hint ?? '')}{' '}
+              {list.length > 0 && view !== 'templates' && (
+                <span className={styles.dashTotal}>
+                  {list.length} {list.length === 1 ? 'document' : 'documents'} ·{' '}
+                  {totalWords.toLocaleString()} words
                 </span>
               )}
-            </nav>
-            <div className={styles.dashActions}>
-              {view === 'place' && (
-                <Button variant="secondary" size="sm" onClick={newFolder}>
-                  <FolderPlus size={15} aria-hidden="true" /> New folder
-                </Button>
-              )}
+            </p>
+          </header>
+
+          <div className={styles.dashTools}>
+            <label className={styles.homeSearch}>
+              <Search size={15} aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                placeholder="Search titles, tags and words…"
+                aria-label="Search your writing"
+                onChange={(e) => go({ q: e.target.value || null })}
+              />
+            </label>
+            <select
+              className={styles.input}
+              aria-label="Sort"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as Sort)}
+            >
+              <option value="recent">{view === 'place' ? 'Your order' : 'Recently opened'}</option>
+              <option value="edited">Last written</option>
+              <option value="title">Title</option>
+              <option value="words">Longest</option>
+            </select>
+            <div className={styles.layoutToggle} role="radiogroup" aria-label="Show as">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={layout === 'grid'}
+                aria-label="Cards"
+                title="Cards"
+                onClick={() => setLayout('grid')}
+              >
+                <LayoutGrid size={15} />
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={layout === 'list'}
+                aria-label="List"
+                title="List"
+                onClick={() => setLayout('list')}
+              >
+                <List size={15} />
+              </button>
             </div>
           </div>
-          <p className={styles.homeLede}>
-            {view === 'place'
-              ? place.projectId
-                ? 'Writing that belongs to this project. Drag a document onto a folder to file it.'
-                : 'Writing that isn’t part of a project. Drag a document onto a folder to file it.'
-              : (VIEWS.find((v) => v.view === view)?.hint ?? '')}{' '}
-            {list.length > 0 && view !== 'templates' && (
-              <span className={styles.dashTotal}>
-                {list.length} {list.length === 1 ? 'document' : 'documents'} ·{' '}
-                {totalWords.toLocaleString()} words
-              </span>
-            )}
-          </p>
-        </header>
 
-        <div className={styles.dashTools}>
-          <label className={styles.homeSearch}>
-            <Search size={15} aria-hidden="true" />
-            <input
-              type="search"
-              value={query}
-              placeholder="Search titles, tags and words…"
-              aria-label="Search your writing"
-              onChange={(e) => go({ q: e.target.value || null })}
+          {view === 'place' && !place.parentId && !query.trim() && manuscript && (
+            <Link to={manuscript.to} className={styles.manuscriptCard}>
+              <BookOpen size={20} aria-hidden="true" />
+              <span>
+                <span className={styles.docTitle}>Manuscript</span>
+                <span className={styles.docMeta}>
+                  {manuscript.written} of {manuscript.scenes} scenes written ·{' '}
+                  {manuscript.words.toLocaleString()} words — organised by the story’s outline
+                </span>
+              </span>
+            </Link>
+          )}
+          {folders.length > 0 && !query.trim() && (
+            <ul className={styles.folderRow} aria-label="Folders">
+              {folders.map((f) => {
+                const inside = live.filter((d) => d.parentId === f.id).length
+                return (
+                  <li
+                    key={f.id}
+                    className={styles.folderCard}
+                    {...dropTarget({ projectId: f.projectId, parentId: f.id })}
+                  >
+                    <button
+                      type="button"
+                      className={styles.folderOpen}
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData(DRAG, f.id)
+                        e.dataTransfer.effectAllowed = 'move'
+                      }}
+                      onClick={() => go({ folder: f.id })}
+                    >
+                      <Folder size={18} aria-hidden="true" />
+                      <span className={styles.docTitle}>{f.title || 'Untitled folder'}</span>
+                      <span className={styles.docMeta}>
+                        {inside ? `${inside} inside` : 'Empty'}
+                      </span>
+                    </button>
+                    <CardMenu items={actionsFor(f)} name={f.title || 'Untitled folder'} />
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+
+          {list.length === 0 ? (
+            <Empty
+              hasManuscript={!!manuscript}
+              view={view}
+              query={query}
+              hasAny={normal.length > 0}
+              onNew={() => setCreating(true)}
+              onFolder={view === 'place' ? newFolder : undefined}
+              folders={folders.length}
             />
-          </label>
-          <select
-            className={styles.input}
-            aria-label="Sort"
-            value={sort}
-            onChange={(e) => setSort(e.target.value as Sort)}
-          >
-            <option value="recent">{view === 'place' ? 'Your order' : 'Recently opened'}</option>
-            <option value="edited">Last written</option>
-            <option value="title">Title</option>
-            <option value="words">Longest</option>
-          </select>
-          <div className={styles.layoutToggle} role="radiogroup" aria-label="Show as">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={layout === 'grid'}
-              aria-label="Cards"
-              title="Cards"
-              onClick={() => setLayout('grid')}
-            >
-              <LayoutGrid size={15} />
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={layout === 'list'}
-              aria-label="List"
-              title="List"
-              onClick={() => setLayout('list')}
-            >
-              <List size={15} />
-            </button>
-          </div>
-        </div>
-
-        {view === 'place' && !place.parentId && !query.trim() && manuscript && (
-          <Link to={manuscript.to} className={styles.manuscriptCard}>
-            <BookOpen size={20} aria-hidden="true" />
-            <span>
-              <span className={styles.docTitle}>Manuscript</span>
-              <span className={styles.docMeta}>
-                {manuscript.written} of {manuscript.scenes} scenes written ·{' '}
-                {manuscript.words.toLocaleString()} words — organised by the story’s outline
-              </span>
-            </span>
-          </Link>
-        )}
-        {folders.length > 0 && !query.trim() && (
-          <ul className={styles.folderRow} aria-label="Folders">
-            {folders.map((f) => {
-              const inside = live.filter((d) => d.parentId === f.id).length
-              return (
-                <li
-                  key={f.id}
-                  className={styles.folderCard}
-                  {...dropTarget({ projectId: f.projectId, parentId: f.id })}
-                >
-                  <button
-                    type="button"
-                    className={styles.folderOpen}
+          ) : layout === 'grid' ? (
+            <ul className={styles.docGrid} aria-label="Documents">
+              {list.map((d) => (
+                <li key={d.id} className={styles.cardWrap}>
+                  <DocCard
+                    d={d}
+                    doc={doc}
+                    base={base}
+                    snippet={snippets.get(d.id) ?? null}
+                    showPlace={view !== 'place'}
+                  />
+                  <CardMenu items={actionsFor(d)} name={titleOf(doc, d) || 'Untitled'} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <table className={styles.docTable}>
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Kind</th>
+                  <th className={styles.num}>Words</th>
+                  <th>Status</th>
+                  <th>Written</th>
+                  {view !== 'place' && <th>Where</th>}
+                  <th aria-label="Actions" />
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((d) => (
+                  <tr
+                    key={d.id}
                     draggable
                     onDragStart={(e) => {
-                      e.dataTransfer.setData(DRAG, f.id)
+                      e.dataTransfer.setData(DRAG, d.id)
                       e.dataTransfer.effectAllowed = 'move'
                     }}
-                    onClick={() => go({ folder: f.id })}
                   >
-                    <Folder size={18} aria-hidden="true" />
-                    <span className={styles.docTitle}>{f.title || 'Untitled folder'}</span>
-                    <span className={styles.docMeta}>{inside ? `${inside} inside` : 'Empty'}</span>
-                  </button>
-                  <CardMenu items={actionsFor(f)} name={f.title || 'Untitled folder'} />
-                </li>
-              )
-            })}
-          </ul>
-        )}
-
-        {list.length === 0 ? (
-          <Empty
-            hasManuscript={!!manuscript}
-            view={view}
-            query={query}
-            hasAny={normal.length > 0}
-            onNew={() => setCreating(true)}
-            onFolder={view === 'place' ? newFolder : undefined}
-            folders={folders.length}
-          />
-        ) : layout === 'grid' ? (
-          <ul className={styles.docGrid} aria-label="Documents">
-            {list.map((d) => (
-              <li key={d.id} className={styles.cardWrap}>
-                <DocCard
-                  d={d}
-                  doc={doc}
-                  base={base}
-                  snippet={snippets.get(d.id) ?? null}
-                  showPlace={view !== 'place'}
-                />
-                <CardMenu items={actionsFor(d)} name={titleOf(doc, d) || 'Untitled'} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <table className={styles.docTable}>
-            <thead>
-              <tr>
-                <th>Title</th>
-                <th>Kind</th>
-                <th className={styles.num}>Words</th>
-                <th>Status</th>
-                <th>Written</th>
-                {view !== 'place' && <th>Where</th>}
-                <th aria-label="Actions" />
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((d) => (
-                <tr
-                  key={d.id}
-                  draggable
-                  onDragStart={(e) => {
-                    e.dataTransfer.setData(DRAG, d.id)
-                    e.dataTransfer.effectAllowed = 'move'
-                  }}
-                >
-                  <td>
-                    <Link to={`${base}/write/${d.id}`} className={styles.rowTitle}>
-                      {d.favorite && (
-                        <Star size={12} className={styles.starOn} aria-label="Favourite" />
+                    <td>
+                      <Link to={`${base}/write/${d.id}`} className={styles.rowTitle}>
+                        {d.favorite && (
+                          <Star size={12} className={styles.starOn} aria-label="Favourite" />
+                        )}
+                        {titleOf(doc, d) || 'Untitled'}
+                      </Link>
+                      {snippets.get(d.id) && (
+                        <span className={styles.rowSnippet}>{snippets.get(d.id)}</span>
                       )}
-                      {titleOf(doc, d) || 'Untitled'}
-                    </Link>
-                    {snippets.get(d.id) && (
-                      <span className={styles.rowSnippet}>{snippets.get(d.id)}</span>
-                    )}
-                  </td>
-                  <td>
-                    <span className={styles.rowKind}>
-                      <KindIcon kind={d.kind} size={13} aria-hidden="true" />{' '}
-                      {kindInfo(d.kind).label}
-                    </span>
-                  </td>
-                  <td className={styles.num}>{d.words.toLocaleString()}</td>
-                  <td>
-                    {d.status === 'done'
-                      ? 'Done'
-                      : d.status === 'revising'
-                        ? 'Revising'
-                        : 'Drafting'}
-                  </td>
-                  <td>{ago(d.updatedAt)}</td>
-                  {view !== 'place' && <td>{placeName(d.projectId)}</td>}
-                  <td>
-                    <CardMenu items={actionsFor(d)} name={d.title || 'Untitled'} inline />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
+                    </td>
+                    <td>
+                      <span className={styles.rowKind}>
+                        <KindIcon kind={d.kind} size={13} aria-hidden="true" />{' '}
+                        {kindInfo(d.kind).label}
+                      </span>
+                    </td>
+                    <td className={styles.num}>{d.words.toLocaleString()}</td>
+                    <td>
+                      {d.status === 'done'
+                        ? 'Done'
+                        : d.status === 'revising'
+                          ? 'Revising'
+                          : 'Drafting'}
+                    </td>
+                    <td>{ago(d.updatedAt)}</td>
+                    {view !== 'place' && <td>{placeName(d.projectId)}</td>}
+                    <td>
+                      <CardMenu items={actionsFor(d)} name={d.title || 'Untitled'} inline />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
 
       <NewDocumentDialog
         open={creating}
@@ -851,6 +872,7 @@ function Empty({
       'Archive finished or old documents to keep the other lists tidy. They stay searchable here.',
     templates: 'Save any document as a template (its ⋯ menu) to start new ones from it.',
     place: 'Nothing here yet.',
+    progress: '',
   }
   return (
     <div className={styles.homeEmpty}>

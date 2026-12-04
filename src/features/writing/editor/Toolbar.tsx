@@ -3,6 +3,7 @@
  * reflects where the cursor is (bold on, heading 2, centred…).
  */
 import type { Editor } from '@tiptap/core'
+import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import { useEditorState } from '@tiptap/react'
 import {
   AlignCenter,
@@ -17,6 +18,7 @@ import {
   Link2,
   List,
   ListOrdered,
+  MessageSquarePlus,
   Minus,
   Quote,
   Redo2,
@@ -24,6 +26,7 @@ import {
   Search,
   SeparatorHorizontal,
   Strikethrough,
+  Superscript,
   Table,
   Underline,
   Undo2,
@@ -80,10 +83,13 @@ export function Toolbar({
   editor,
   spaceId,
   onFind,
+  onComment,
 }: {
   editor: Editor
   spaceId: string
   onFind: () => void
+  /** Comment on the selected words (D72). */
+  onComment: () => void
 }) {
   const { saveImage } = useActions()
   const file = useRef<HTMLInputElement>(null)
@@ -117,6 +123,8 @@ export function Toolbar({
       table: e.isActive('table'),
       canUndo: e.can().undo(),
       canRedo: e.can().redo(),
+      hasSelection: !e.state.selection.empty,
+      footnote: footnoteAt(e),
     }),
   })
   const run = () => editor.chain().focus()
@@ -379,6 +387,16 @@ export function Toolbar({
                 ]
           }
         />
+        <Tool label="Footnote" shortcut="⌥⌘F" onRun={() => run().insertFootnote().run()}>
+          <Superscript size={15} />
+        </Tool>
+        <Tool
+          label={st.hasSelection ? 'Comment on these words' : 'Comment (select some words first)'}
+          shortcut="⌥⌘M"
+          onRun={onComment}
+        >
+          <MessageSquarePlus size={15} />
+        </Tool>
         <Tool label="Page break" shortcut="⌘Enter" onRun={() => run().setPageBreak().run()}>
           <SeparatorHorizontal size={15} />
         </Tool>
@@ -426,6 +444,96 @@ export function Toolbar({
           </button>
         </form>
       )}
+      {st.footnote && linking === null && (
+        <FootnoteBar key={st.footnote.pos} editor={editor} {...st.footnote} />
+      )}
     </div>
+  )
+}
+
+/** The footnote the cursor has selected (clicking its number selects it). */
+function footnoteAt(e: Editor): { pos: number; note: string; number: number } | null {
+  const sel = e.state.selection
+  if (!(sel instanceof NodeSelection) || sel.node.type.name !== 'footnote') return null
+  let number = 0
+  e.state.doc.nodesBetween(0, sel.from + 1, (n) => {
+    if (n.type.name === 'footnote') number++
+    return true
+  })
+  return { pos: sel.from, note: String(sel.node.attrs.note ?? ''), number }
+}
+
+/** Write or change a footnote's note (D72). */
+function FootnoteBar({
+  editor,
+  pos,
+  note,
+  number,
+}: {
+  editor: Editor
+  pos: number
+  note: string
+  number: number
+}) {
+  const [text, setText] = useState(note)
+  const input = useRef<HTMLInputElement>(null)
+  // A new (empty) footnote: straight into writing its note, once the editor has settled.
+  useEffect(() => {
+    if (note) return
+    const t = setTimeout(() => input.current?.focus(), 30)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const done = () => {
+    const after = Math.min(pos + 1, editor.state.doc.content.size)
+    editor.view.dispatch(
+      editor.state.tr.setSelection(TextSelection.create(editor.state.doc, after)),
+    )
+    editor.view.focus()
+  }
+  const save = () => {
+    const node = editor.state.doc.nodeAt(pos)
+    if (node?.type.name === 'footnote' && node.attrs.note !== text.trim())
+      editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, { note: text.trim() }))
+    done()
+  }
+  return (
+    <form
+      className={styles.linkBar}
+      onSubmit={(e) => {
+        e.preventDefault()
+        save()
+      }}
+    >
+      <span className={styles.footnoteLabel}>Footnote {number}</span>
+      <input
+        ref={input}
+        className={styles.linkInput}
+        value={text}
+        maxLength={2000}
+        placeholder="Write the note — Enter to save"
+        aria-label={`Footnote ${number}`}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') done()
+        }}
+      />
+      <button type="submit" className={styles.linkApply}>
+        Save
+      </button>
+      <button
+        type="button"
+        className={styles.linkApply}
+        onClick={() => {
+          editor
+            .chain()
+            .focus()
+            .deleteRange({ from: pos, to: pos + 1 })
+            .run()
+        }}
+      >
+        Remove
+      </button>
+    </form>
   )
 }
