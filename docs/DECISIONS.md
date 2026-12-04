@@ -1152,3 +1152,141 @@ The Writing home is now a dashboard for every document in the space.
   (`saveAsTemplate`). **New document** offers your templates beside the kinds
   (`createFromTemplate`), and starts in the place and folder you're looking at.
 - Where you are (view, place, folder, tag, search) is in the address, so Back works.
+
+## D69 — Writing Studio, phase 3: the story's manuscript, connected to the planner (2026-12-03)
+
+**One story structure.** The story's outline in the Story Planner stays the only structure. A
+scene's writing is its own document in the Writing Studio, linked to the scene
+(`WritingDoc.planNodeId`), never a second copy of the scene. Chapters and other parts can have
+their own writing too (an opening, an epigraph).
+- **Old drafts moved, nothing lost.** Scene drafts used to be plain text kept on the plan, with
+  versions. Database upgrade v13 moves them into documents, with every version, its name and
+  when it was written, and takes them off the plan (`liftDrafts`). Older backup files are
+  converted the same way when imported, and so is the "Full example story".
+- **Backups carry version history.** Space files and backups now include every document's
+  saved versions, restored on import.
+- **Planning → writing.** A scene's details (in the Outline view and on the Overview) have
+  **Write this scene** / **Write · 1,240 words**. The Manuscript tab has **Write** / **Start
+  writing** on every scene. The scene's document is made the first time (`ensureSceneDocument`).
+- **Writing → planning.** Writing a scene, the header says "Scene 3 · The Glass Orchard" with a
+  **Plan** link to the scene in the outline (summary, POV, place, cast, threads stay there).
+  The title is the scene's: renaming it renames the scene (`renameSceneDocument`, `titleOf`).
+- **The manuscript organizer.** Writing a scene, the left column is the story's outline:
+  - parts and acts, chapters and numbered scenes, each with word counts (a part counts its
+    scenes) and a progress dot (idea, drafted, done);
+  - click a scene or part to write it, or add a scene to a part or the end;
+  - **drag to reorder the story itself**: onto a smaller-to-larger part it goes inside, onto
+    a scene it goes just before;
+  - **duplicate a scene** with a copy of its writing (`duplicateScene`).
+- **What's written.** A scene with words moves from idea to drafted, as before
+  (`markSceneDrafted`). The organizer, Manuscript tab, story analytics and the dashboard's
+  **Manuscript** card ("6 of 18 scenes written · 499 words") all read the documents.
+- **The Manuscript tab** reads the story as one book: each scene's formatted writing in outline
+  order, with word goal, contents, continuity checks and export (Markdown, plain text or web
+  page, now with the formatting). Writing happens in the Writing Studio.
+- Writing sprints count every word in the space's documents.
+- References: a scene's POV, place and cast stay on the scene in the planner, linked to the
+  entries, so nothing about characters or places is copied into the writing.
+
+## D70 — Writing Studio, phase 4: the screenplay and TV editor (2026-12-03)
+
+Screenplays and TV scripts get their own editor mode, built from Tiptap's pieces with its own
+document schema, so it never changes how prose documents behave. It shares find and replace,
+undo, counting and autosave. The rules are in `core/screenplay.ts`, with no editor code in
+them, so exports (phase 6) will use the same page model.
+- **Elements**: scene heading, action, character, parenthetical, dialogue, transition, shot,
+  act heading (for TV). Each is its own node, laid out in 12-point Courier at industry margins:
+  - text from 1.5" to 7.5";
+  - character cues at 3.7";
+  - dialogue from 2.5" to 6";
+  - parentheticals from 3.1" to 5.5";
+  - transitions to the right.
+
+  Caps where scripts use them. Pick one from the toolbar's element menu or with ⌘1–⌘8.
+- **As you type**:
+  - Enter goes to what usually comes next: heading → action, character → dialogue, dialogue →
+    action, transition → heading. Enter on an empty line goes back to action, and Enter
+    mid-line splits it keeping the element.
+  - Tab and ⇧Tab step an empty line through action → character → transition → heading. Tab on
+    a speech adds a parenthetical "( )".
+  - Typing "INT." or "EXT." makes a scene heading, "CUT TO:" (any "… TO:") a transition, and
+    "(" on an empty dialogue line a parenthetical.
+- **Suggestions**:
+  - Scene heading prefixes, places used before and times of day.
+  - Character names, from speakers so far and the space's Character and Person entries.
+    Extensions such as (V.O.) and (O.S.) only after "(".
+  - Transitions.
+
+  ↑↓ choose, Tab or Enter take one, Esc dismisses. A name typed in full gets no suggestion, so
+  Enter goes straight on to dialogue (a bug found in testing, fixed).
+- **(CONT'D)** is shown automatically when a speaker continues after action in the same scene.
+  It's shown, not stored.
+- **Pages, by the industry line rule** (55 lines a page, each element wrapped at its width): live
+  page breaks with the page number top right. A scene heading or character cue is never left at
+  the foot of a page, and a speech moves over whole. Page count and "about N min on screen"
+  show in the toolbar and status bar.
+- **The page scales to fit.** When the column is narrower than a full page (side panel open,
+  smaller screen), the whole page shrinks: text and margins together, so the layout stays true.
+  It's 12pt when it fits. Before this fix, the page was squeezed while the indents kept full
+  size, so action wrapped early and dialogue looked out of line (reported after the first try).
+- **Scene numbers** in both margins (toolbar #), and a **title page** (title, credit, writers,
+  based on, draft, contact) shown above the script, as it prints.
+- The **Outline** tab lists the numbered scenes (click to jump) and **Who speaks**, with each
+  character's number of speeches. Details hides the look settings, which screenplay format
+  fixes.
+- **Switching kind** between prose and script converts the words: headings ↔ scene headings,
+  paragraphs ↔ action (`changeKind`). Prose opened in the script editor (for example a scene of
+  a screenplay story written before this) becomes script lines.
+- New screenplays start on an empty scene heading with its hint.
+- Not yet: dual dialogue, (MORE)/(CONT'D) splitting a long speech across pages (it moves whole
+  instead), revision colours, and exports (phase 6: PDF, Final Draft-style DOCX, Fountain).
+
+## D71 — Full-width writing, page setup, and two views (2026-12-03)
+
+The Writing Studio was a centred card with lots of empty space, and new documents couldn't be
+set up before writing. This change refines the existing pages; nothing new to learn, and no new
+dependencies.
+
+- **Full width by default, for every kind.** The continuous view no longer draws a card: the
+  writing fills the area, with margins that grow with the window. "Width while writing" in
+  Details can still pick a Wide, Medium or Narrow reading column. Side columns still fold
+  away, and Focus works as before.
+- **Page setup** (`core/pageSetup.ts`, `PageSetup.tsx`), the same fields in two places:
+  - New document → **Page setup…** (an optional second step; Start writing skips it). It is
+    filled from the kind's defaults and resets when the kind changes. It also has "Open in"
+    Continuous or Page layout.
+  - **Details** in the side panel, applied as you change them.
+
+  Fields:
+  - Paper: Letter, A4, Legal, A5 or a custom size (2–48 in).
+  - Portrait or landscape.
+  - Four margins.
+  - Font: Georgia, Times New Roman, Garamond, Palatino, Inter, Helvetica/Arial or Courier.
+  - Size, line spacing, space between paragraphs, and book-style indents.
+  - Header, footer, page numbers.
+
+  Changes made by typing (a header, a margin) count as one undo step.
+- **Kind defaults** (all full width, Letter, portrait):
+  - Books: Georgia 12, 1.7 spacing, indents, numbered.
+  - Essays and academic papers: Times 12, double spaced, indents, numbered.
+  - Journal: A5, 0.75 in margins.
+  - Notes, research and custom: Inter 11.
+  - Business: as notes, plus numbered pages.
+  - Screenplays: Courier 12, 1.5 in left margin.
+
+  A document stores only what you change; the rest comes from its kind.
+- **Two views**, switched in the header and remembered per document:
+  - **Continuous** (the default).
+  - **Page layout**: real paper at 96 px to the inch, pages one under another, margins,
+    header and footer on each page, numbers, and inserted page breaks starting a new page.
+
+  Pages are worked out by measuring the blocks (`editor/paged.ts`, `paginateBlocks`, tested):
+  - The gaps between pages are decorations, so switching views never changes the words.
+  - A paragraph isn't split across pages; one taller than a page runs on.
+  - A page wider than the column is drawn smaller (scaled), so it never reflows.
+- **Screenplays keep their own format** (D70): Courier, industry margins and the 55-line page
+  rule, which is already a page layout. Their page setup offers Letter or A4 and page numbers;
+  the view switch isn't shown for scripts. The novel organizer (D69) is unchanged.
+- **Exports**: the paper size, margins, font and header/footer are stored with each document,
+  ready for PDF and DOCX export in phase 6. Export doesn't exist yet, so nothing uses them there
+  today.

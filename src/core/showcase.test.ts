@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyPatches, emptyDoc, type SpaceDoc } from './doc'
 import { continuityIssues } from './continuity'
-import { manuscriptWords } from './manuscript'
+import { sceneDocuments, manuscriptWords } from './manuscript'
 import { currentPlan, scenesInOrder, storyStats } from './plans'
 import { buildShowcaseWorld } from './showcase'
 import { storyMapOf } from './storyMap'
@@ -23,7 +23,9 @@ describe('the full example story', () => {
     expect(plan.threads).toHaveLength(3)
     expect(plan.arcs).toHaveLength(3)
     expect(plan.clues).toHaveLength(4)
-    expect(manuscriptWords(plan)).toBeGreaterThan(400)
+    // The drafted scenes are documents in the Writing Studio (D69).
+    expect(manuscriptWords(plan, sceneDocuments(doc))).toBeGreaterThan(400)
+    expect(r.revisions.length).toBe(2)
     expect(storyMapOf(doc, story.id)).toBeDefined()
 
     const t = storyTimeline(plan)

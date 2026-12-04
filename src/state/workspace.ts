@@ -80,6 +80,8 @@ export interface WorkspaceState {
     options?: { label?: string; auto?: boolean },
   ): Promise<DocRevision | null>
   deleteRevision(id: ID): Promise<void>
+  /** Store versions made elsewhere (an example story's earlier drafts). */
+  putRevisions(revisions: readonly DocRevision[]): Promise<void>
   /* ---------- Safety net ---------- */
   /** A space as a `.storyworld` file. */
   exportSpaceFile(spaceId: ID): Promise<Uint8Array>
@@ -282,6 +284,10 @@ export function createWorkspaceStore({
         await adapter.deleteRevision(id)
       },
 
+      async putRevisions(revisions) {
+        for (const r of revisions) await adapter.putRevision(r)
+      },
+
       async saveImage(spaceId, image) {
         const id = newId()
         await adapter.putImage({ id, spaceId, ...image, createdAt: now() })
@@ -302,7 +308,11 @@ export function createWorkspaceStore({
           const img = await adapter.getImage(imageId)
           if (img) images.push(img)
         }
-        return exportSpace(doc, images, now())
+        // Every document's saved versions travel with it (D69).
+        const revisions: DocRevision[] = []
+        for (const d of Object.values(doc.documents ?? {}))
+          if (d.role === 'document') revisions.push(...(await adapter.listRevisions(d.id)))
+        return exportSpace(doc, images, now(), revisions)
       },
 
       async importSpaceFile(bytes) {
@@ -336,6 +346,7 @@ export function createWorkspaceStore({
           ]
           for (const img of data.images) await adapter.putImage(img)
           await adapter.write(changes)
+          for (const r of data.revisions) await adapter.putRevision(r)
           added.push(space)
           set((s) => ({ spaces: [...s.spaces, space] }))
         }

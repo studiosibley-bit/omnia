@@ -28,6 +28,7 @@ import { EntityPicker } from '../entries/EntityPicker'
 import { EntryLink } from '../entries/parts'
 import { MentionTextarea } from '../mentions/MentionTextarea'
 import type { PlanEdit } from './usePlanEdit'
+import { WriteSceneButton } from './WriteSceneButton'
 import styles from './Planner.module.css'
 
 const STATUS: Array<{ value: SceneStatus; label: string }> = [
@@ -104,10 +105,15 @@ export function SceneDetails({
           </Button>
         </header>
       )}
-      {!embedded && onOpen && (
-        <Button variant="secondary" size="sm" onClick={onOpen} className={styles.openWorkspace}>
-          <Maximize2 size={13} aria-hidden="true" /> Open workspace
-        </Button>
+      {!embedded && (
+        <div className={styles.sceneActions}>
+          <WriteSceneButton doc={doc} plan={plan} sceneId={scene.id} />
+          {onOpen && (
+            <Button variant="secondary" size="sm" onClick={onOpen}>
+              <Maximize2 size={13} aria-hidden="true" /> Open workspace
+            </Button>
+          )}
+        </div>
       )}
 
       {!embedded && (

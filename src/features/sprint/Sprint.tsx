@@ -2,7 +2,7 @@
  * Writing sprints (D56): a timer in the top bar. Pick a length (and a word
  * goal if you like), write, and see how many words you wrote. It keeps running
  * while you move around the app, survives a reload, and remembers your recent
- * sprints. Words are counted from the manuscript (every scene's draft) in the
+ * sprints. Words are counted from everything written in the Writing Studio (D69) in the
  * space you're writing in.
  */
 import { Pause, Play, Plus, Square, Timer } from 'lucide-react'

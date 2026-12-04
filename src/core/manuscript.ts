@@ -1,77 +1,227 @@
 /**
- * The manuscript (D55): every scene's draft, read in order as one book.
+ * The manuscript (D55 → D69): every scene's writing, read in order as one book.
  *
- * - Drafts save as you type. A scene keeps earlier versions: one is kept
- *   automatically each time you come back to a scene after a while (a new
- *   writing session), and you can keep one yourself at any time. Restoring
- *   one keeps what was there as a version too, so nothing is ever lost.
+ * Since the Writing Studio (D69), a scene's words live in its own document
+ * (`WritingDoc.planNodeId` = the scene), edited in the Writing Studio, with
+ * version history there. The outline stays the one story structure: the
+ * document is the scene's writing, never a second copy of the scene.
  * - Word counts for each scene, each part and the whole, with optional goals.
  * - Export as Markdown, plain text or a web page (opens in Word and Pages).
+ * - `liftDrafts` moves drafts written before D69 (plain text kept on the
+ *   scene, with versions) into documents — on upgrade, import and samples.
  */
+import type { SpaceDoc } from './doc'
+import { isLive } from './doc'
 import { readText } from './mentions'
-import type { DraftRevision, ID, PlanNode, StoryPlan } from './model/types'
-import { scenesInOrder, wordCount, type SceneRef } from './plans'
+import type {
+  DocRevision,
+  ID,
+  PlanNode,
+  Project,
+  ProjectKind,
+  StoryPlan,
+  WritingDoc,
+  WritingKind,
+} from './model/types'
+import { OpError, type OpContext } from './ops'
+import type { Patch } from './patch'
+import {
+  currentPlan,
+  findInPlan,
+  scenesInOrder,
+  setPlanNodeFields,
+  updatePlan,
+  type SceneRef,
+} from './plans'
+import { countWords, fromProse, toHtml, toMarkdown, toPlainText } from './richText'
 
-/** A gap this long between edits starts a new writing session (and keeps a version). */
-export const SESSION_GAP = 30 * 60_000
-/** Versions kept per scene; the oldest go first. */
-export const MAX_REVISIONS = 30
+/** Each scene's writing: scene id → its (live) document. */
+export type SceneDocs = ReadonlyMap<ID, WritingDoc>
 
-const keep = (list: DraftRevision[]) => list.slice(-MAX_REVISIONS)
+export function sceneDocuments(doc: Pick<SpaceDoc, 'documents'>): Map<ID, WritingDoc> {
+  const out = new Map<ID, WritingDoc>()
+  for (const d of Object.values(doc.documents ?? {}))
+    if (d.planNodeId && isLive(d) && d.role === 'document' && !d.template) {
+      const had = out.get(d.planNodeId)
+      // If there were ever two, the one written to most recently wins.
+      if (!had || had.updatedAt < d.updatedAt) out.set(d.planNodeId, d)
+    }
+  return out
+}
+
+/** What kind of writing a story's scenes are. */
+export function storyWritingKind(kind: ProjectKind | undefined): WritingKind {
+  if (kind === 'screenplay' || kind === 'film') return 'screenplay'
+  if (kind === 'series') return 'tv'
+  if (kind === 'short-story') return 'short-story'
+  return 'novel'
+}
 
 /**
- * The changes to a scene when its draft is edited: the new text, the version
- * kept if this starts a new session, and "drafted" once an idea has words.
+ * The document for a scene (or chapter, or any part), made when it's first
+ * opened. It belongs to the story, and its title is the scene's.
  */
-export function writeDraft(
-  scene: PlanNode,
-  text: string,
-  now: number,
-  newId: () => ID,
-): Partial<PlanNode> {
-  const before = scene.draft ?? ''
-  const revisions = scene.revisions ?? []
-  const last = revisions[revisions.length - 1]
-  const lastEdit = scene.draftAt ?? 0
-  const changes: Partial<PlanNode> = { draft: text, draftAt: now }
-  if (before.trim() && now - lastEdit > SESSION_GAP && last?.text !== before) {
-    changes.revisions = keep([...revisions, { id: newId(), at: lastEdit || now, text: before }])
+export function ensureSceneDocument(
+  doc: SpaceDoc,
+  storyId: ID,
+  nodeId: ID,
+  ctx: OpContext,
+): { document: WritingDoc; patches: Patch[] } {
+  const existing = sceneDocuments(doc).get(nodeId)
+  if (existing) return { document: existing, patches: [] }
+  const story = doc.projects[storyId]
+  if (!story) throw new OpError('Story not found')
+  const plan = currentPlan(doc, storyId)
+  const node = plan ? findInPlan(plan, nodeId) : undefined
+  if (!node) throw new OpError('That part of the story couldn’t be found')
+  const at = ctx.now()
+  const document: WritingDoc = {
+    id: ctx.newId(),
+    spaceId: doc.space.id,
+    projectId: storyId,
+    parentId: null,
+    order: 0,
+    role: 'document',
+    title: readText(node.text),
+    kind: storyWritingKind(story.kind),
+    content: { type: 'doc', content: [{ type: 'paragraph' }] },
+    words: 0,
+    planNodeId: nodeId,
+    createdAt: at,
+    updatedAt: at,
+    openedAt: at,
   }
-  if ((scene.status ?? 'idea') === 'idea' && wordCount(text) > 0) changes.status = 'drafted'
-  return changes
+  return {
+    document,
+    patches: [{ table: 'documents', id: document.id, before: null, after: document }],
+  }
 }
 
-/** Keep the current draft as a version now. */
-export function keepVersion(
-  scene: PlanNode,
-  now: number,
-  newId: () => ID,
-  note?: string,
-): Partial<PlanNode> {
-  const text = scene.draft ?? ''
-  if (!text.trim()) return {}
-  const revisions = scene.revisions ?? []
-  if (revisions[revisions.length - 1]?.text === text && !note) return {}
-  return {
-    revisions: keep([...revisions, { id: newId(), at: now, text, ...(note ? { note } : {}) }]),
-  }
+/** The scene (or part) a document is the writing of, in its story's current plan. */
+export function sceneOf(doc: SpaceDoc, d: Pick<WritingDoc, 'projectId' | 'planNodeId'>) {
+  if (!d.planNodeId || !d.projectId) return undefined
+  const plan = currentPlan(doc, d.projectId)
+  const node = plan ? findInPlan(plan, d.planNodeId) : undefined
+  return plan && node ? { plan, node } : undefined
 }
 
-/** Bring back an earlier version; what's there now is kept as a version first. */
-export function restoreVersion(
-  scene: PlanNode,
-  revisionId: ID,
-  now: number,
+/** A document's title: a scene's writing is called what the scene is called. */
+export function titleOf(doc: SpaceDoc, d: WritingDoc): string {
+  const s = sceneOf(doc, d)
+  return s ? readText(s.node.text) : d.title
+}
+
+/** Rename a scene's writing: it's the scene that's renamed (and the document follows). */
+export function renameSceneDocument(
+  doc: SpaceDoc,
+  documentId: ID,
+  title: string,
+  ctx: OpContext,
+): Patch[] {
+  const d = doc.documents[documentId]
+  const s = d && sceneOf(doc, d)
+  if (!d || !s) return []
+  const text = title.replace(/[\r\n]+/g, ' ')
+  return [
+    ...updatePlan(doc, s.plan.id, setPlanNodeFields(s.plan, s.node.id, { text }), ctx),
+    { table: 'documents', id: d.id, before: d, after: { ...d, title: text, updatedAt: ctx.now() } },
+  ]
+}
+
+/** Once a scene has words, an idea becomes "drafted" (as it did before the Writing Studio). */
+export function markSceneDrafted(
+  doc: SpaceDoc,
+  documentId: ID,
+  words: number,
+  ctx: OpContext,
+): Patch[] {
+  const d = doc.documents[documentId]
+  const s = d && sceneOf(doc, d)
+  if (!s || words === 0 || (s.node.status ?? 'idea') !== 'idea' || s.node.kind !== 'scene')
+    return []
+  return updatePlan(
+    doc,
+    s.plan.id,
+    setPlanNodeFields(s.plan, s.node.id, { status: 'drafted' }),
+    ctx,
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Drafts from before the Writing Studio                               */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Move scene drafts kept on plans (plain text, with versions) into documents
+ * and their version history, and take them off the plans. Nothing is lost:
+ * the words, when they were written, every version and its name. Scenes that
+ * already have a document keep theirs.
+ */
+export function liftDrafts(
+  spaceId: ID,
+  plans: readonly StoryPlan[],
+  projects: Readonly<Record<ID, Pick<Project, 'kind'>>>,
+  existing: readonly WritingDoc[],
   newId: () => ID,
-): Partial<PlanNode> {
-  const rev = scene.revisions?.find((r) => r.id === revisionId)
-  if (!rev) return {}
-  const kept = keepVersion(scene, now, newId, 'Before restoring')
-  return {
-    revisions: kept.revisions ?? scene.revisions,
-    draft: rev.text,
-    draftAt: now,
+  now: number,
+): { plans: StoryPlan[]; documents: WritingDoc[]; revisions: DocRevision[] } {
+  const taken = new Set(
+    existing.filter((d) => d.planNodeId && !d.deletedAt).map((d) => d.planNodeId!),
+  )
+  const documents: WritingDoc[] = []
+  const revisions: DocRevision[] = []
+  const changed: StoryPlan[] = []
+  for (const plan of plans) {
+    let order = existing.filter((d) => d.projectId === plan.projectId).length
+    let touched = false
+    const lift = (nodes: PlanNode[]): PlanNode[] =>
+      nodes.map((n) => {
+        const children = n.children?.length ? lift(n.children) : n.children
+        if (n.draft === undefined && n.revisions === undefined && n.draftAt === undefined)
+          return children === n.children ? n : { ...n, children }
+        touched = true
+        const { draft, draftAt, revisions: revs, ...rest } = n
+        const text = readText(draft ?? '')
+        if ((text.trim() || revs?.length) && !taken.has(n.id)) {
+          taken.add(n.id)
+          const content = fromProse(text)
+          const id = newId()
+          const at = draftAt ?? now
+          documents.push({
+            id,
+            spaceId,
+            projectId: plan.projectId,
+            parentId: null,
+            order: ++order,
+            role: 'document',
+            title: readText(n.text),
+            kind: storyWritingKind(projects[plan.projectId]?.kind),
+            content,
+            words: countWords(content),
+            planNodeId: n.id,
+            createdAt: Math.min(at, ...(revs ?? []).map((r) => r.at)),
+            updatedAt: at,
+          })
+          for (const r of revs ?? []) {
+            const c = fromProse(readText(r.text ?? ''))
+            revisions.push({
+              id: newId(),
+              spaceId,
+              documentId: id,
+              content: c,
+              words: countWords(c),
+              createdAt: r.at,
+              ...(r.note ? { label: r.note } : { auto: true }),
+            })
+          }
+        }
+        return { ...rest, children }
+      })
+    const outline = { nodes: lift(plan.outline?.nodes ?? []) }
+    const unplaced = plan.unplaced ? lift(plan.unplaced) : undefined
+    if (touched) changed.push({ ...plan, outline, ...(unplaced ? { unplaced } : {}) })
   }
+  return { plans: changed, documents, revisions }
 }
 
 export interface ManuscriptSection {
@@ -82,7 +232,10 @@ export interface ManuscriptSection {
 }
 
 /** The manuscript in reading order, with the headings between scenes. */
-export function manuscriptSections(plan: Pick<StoryPlan, 'outline'>): ManuscriptSection[] {
+export function manuscriptSections(
+  plan: Pick<StoryPlan, 'outline'>,
+  docs: SceneDocs = new Map(),
+): ManuscriptSection[] {
   let act: ID | null | undefined
   let group: ID | null | undefined
   return scenesInOrder(plan.outline).map((ref) => {
@@ -95,12 +248,15 @@ export function manuscriptSections(plan: Pick<StoryPlan, 'outline'>): Manuscript
       headings.push({ level: 2, text: readText(ref.group.text) || 'Untitled' })
     act = a
     group = g
-    return { ref, headings, words: wordCount(ref.scene.draft) }
+    return { ref, headings, words: docs.get(ref.scene.id)?.words ?? 0 }
   })
 }
 
-export function manuscriptWords(plan: Pick<StoryPlan, 'outline'>): number {
-  return scenesInOrder(plan.outline).reduce((n, r) => n + wordCount(r.scene.draft), 0)
+export function manuscriptWords(
+  plan: Pick<StoryPlan, 'outline'>,
+  docs: SceneDocs = new Map(),
+): number {
+  return scenesInOrder(plan.outline).reduce((n, r) => n + (docs.get(r.scene.id)?.words ?? 0), 0)
 }
 
 export type ExportFormat = 'md' | 'txt' | 'html'
@@ -117,31 +273,28 @@ export function exportManuscript(
   storyTitle: string,
   format: ExportFormat,
   opts: { sceneTitles?: boolean } = {},
+  docs: SceneDocs = new Map(),
 ): string {
-  const sections = manuscriptSections(plan)
+  const sections = manuscriptSections(plan, docs)
   const title = storyTitle || 'Untitled story'
-  const paragraphs = (text: string) =>
-    readText(text)
-      .split(/\n\s*\n/)
-      .map((p) => p.trim())
-      .filter(Boolean)
+  const body = (s: ManuscriptSection) => docs.get(s.ref.scene.id)?.content ?? null
 
   if (format === 'html') {
-    const body: string[] = [`<h1>${esc(title)}</h1>`]
+    const out: string[] = [`<h1>${esc(title)}</h1>`]
     sections.forEach((s, i) => {
-      for (const h of s.headings) body.push(`<h${h.level + 1}>${esc(h.text)}</h${h.level + 1}>`)
-      if (i > 0 && s.headings.length === 0) body.push('<p class="break">* * *</p>')
+      for (const h of s.headings) out.push(`<h${h.level + 1}>${esc(h.text)}</h${h.level + 1}>`)
+      if (i > 0 && s.headings.length === 0) out.push('<p class="break">* * *</p>')
       if (opts.sceneTitles)
-        body.push(`<h4>${esc(readText(s.ref.scene.text) || 'Untitled scene')}</h4>`)
-      for (const p of paragraphs(s.ref.scene.draft ?? ''))
-        body.push(`<p>${esc(p).replace(/\n/g, '<br>')}</p>`)
+        out.push(`<h4>${esc(readText(s.ref.scene.text) || 'Untitled scene')}</h4>`)
+      const html = toHtml(body(s))
+      if (html) out.push(html)
     })
     return `<!doctype html>
 <html><head><meta charset="utf-8"><title>${esc(title)}</title>
 <style>body{font-family:Georgia,serif;max-width:38em;margin:3em auto;line-height:1.7;font-size:12pt}
 h1{text-align:center}h2,h3{margin-top:2.5em}p{margin:0 0 1em;text-indent:0}.break{text-align:center}</style>
 </head><body>
-${body.join('\n')}
+${out.join('\n')}
 </body></html>
 `
   }
@@ -158,7 +311,8 @@ ${body.join('\n')}
     if (i > 0 && s.headings.length === 0) out.push(md ? '\\* \\* \\*' : '* * *', '')
     if (opts.sceneTitles)
       out.push(md ? `#### ${readText(s.ref.scene.text)}` : readText(s.ref.scene.text), '')
-    for (const p of paragraphs(s.ref.scene.draft ?? '')) out.push(p, '')
+    const text = md ? toMarkdown(body(s)) : toPlainText(body(s)).replace(/\n/g, '\n\n')
+    if (text.trim()) out.push(text, '')
   })
   return (
     out
@@ -168,17 +322,11 @@ ${body.join('\n')}
   )
 }
 
-/** Every word drafted in a space — all its stories' current plans (for writing sprints). */
-export function spaceWords(doc: {
-  plans: Record<string, StoryPlan>
-  projects: Record<string, { planId?: string | null; deletedAt?: number }>
-}): number {
+/** Every word written in a space: all its documents (for writing sprints). */
+export function spaceWords(doc: Pick<SpaceDoc, 'documents'>): number {
   let n = 0
-  for (const p of Object.values(doc.projects)) {
-    if (p.deletedAt !== undefined || !p.planId) continue
-    const plan = doc.plans[p.planId]
-    if (plan) n += manuscriptWords(plan)
-  }
+  for (const d of Object.values(doc.documents ?? {}))
+    if (isLive(d) && d.role === 'document' && !d.template) n += d.words
   return n
 }
 
@@ -192,3 +340,57 @@ export interface SprintResult {
 /** Words per hour for a finished sprint (rounded). */
 export const wordsPerHour = (r: Pick<SprintResult, 'minutes' | 'words'>) =>
   r.minutes > 0 ? Math.round((r.words / r.minutes) * 60) : 0
+
+/** Where a line sits in the outline: its parent (null = top) and position. */
+export function placeInOutline(
+  nodes: readonly PlanNode[],
+  id: ID,
+  parent: ID | null = null,
+): { parentId: ID | null; index: number } | null {
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i]!
+    if (n.id === id) return { parentId: parent, index: i }
+    const inside = placeInOutline(n.children ?? [], id, n.id)
+    if (inside) return inside
+  }
+  return null
+}
+
+/**
+ * Duplicate a scene: a copy right after it in the outline ("… copy"), with a
+ * copy of its writing. Undoable as one step.
+ */
+export function duplicateScene(
+  doc: SpaceDoc,
+  storyId: ID,
+  sceneId: ID,
+  ctx: OpContext,
+): { sceneId: ID; patches: Patch[] } {
+  const plan = currentPlan(doc, storyId)
+  const node = plan ? findInPlan(plan, sceneId) : undefined
+  const at = plan && placeInOutline(plan.outline.nodes, sceneId)
+  if (!plan || !node || !at) throw new OpError('That scene couldn’t be found')
+  const copyId = ctx.newId()
+  const copy: PlanNode = { ...node, id: copyId, text: `${readText(node.text)} copy`, children: [] }
+  const insert = (nodes: PlanNode[], parentId: ID | null): PlanNode[] =>
+    parentId === at.parentId
+      ? [...nodes.slice(0, at.index + 1), copy, ...nodes.slice(at.index + 1)]
+      : nodes.map((n) => (n.children?.length ? { ...n, children: insert(n.children, n.id) } : n))
+  const patches: Patch[] = [
+    ...updatePlan(doc, plan.id, { outline: { nodes: insert(plan.outline.nodes, null) } }, ctx),
+  ]
+  const written = sceneDocuments(doc).get(sceneId)
+  if (written) {
+    const now = ctx.now()
+    const d: WritingDoc = {
+      ...written,
+      id: ctx.newId(),
+      title: copy.text,
+      planNodeId: copyId,
+      createdAt: now,
+      updatedAt: now,
+    }
+    patches.push({ table: 'documents', id: d.id, before: null, after: d })
+  }
+  return { sceneId: copyId, patches }
+}

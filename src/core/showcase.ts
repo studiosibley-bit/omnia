@@ -14,11 +14,13 @@
  *
  * Built entirely through ordinary operations — no special data.
  */
+import { liftDrafts } from './manuscript'
 import { applyPatches, emptyDoc, type SpaceDoc } from './doc'
 import { addNode, connectNodes, nodesOf } from './maps'
 import { mentionToken } from './mentions'
 import type {
   ArcMoment,
+  DocRevision,
   DraftRevision,
   Entity,
   FieldKey,
@@ -37,7 +39,12 @@ import { startStoryMap } from './storyMap'
 
 const DAY = 86_400_000
 
-export function buildShowcaseWorld(ctx: OpContext): { space: Space; patches: Patch[] } {
+export function buildShowcaseWorld(ctx: OpContext): {
+  space: Space
+  patches: Patch[]
+  /** Earlier versions of the drafted scenes, stored apart (see the workspace's putRevisions). */
+  revisions: DocRevision[]
+} {
   const all: Patch[] = []
   const created = ops.createSpace(
     {
@@ -774,5 +781,29 @@ export function buildShowcaseWorld(ctx: OpContext): { space: Space; patches: Pat
   line(cardFor(s8).id, cardFor(s13).id, 'causes')
   line(cardFor(s12).id, cardFor(s14).id, 'leads to')
   idea('Maybe: the new tree’s first apple holds Ottilie’s voice', 1680, 520)
-  return { space: created.space, patches: all }
+
+  /* ---------- The drafted scenes as documents in the Writing Studio (D69) ---------- */
+  const lifted = liftDrafts(
+    doc.space.id,
+    Object.values(doc.plans),
+    doc.projects,
+    Object.values(doc.documents),
+    ctx.newId,
+    ctx.now(),
+  )
+  apply([
+    ...lifted.plans.map((p) => ({
+      table: 'plans' as const,
+      id: p.id,
+      before: doc.plans[p.id]!,
+      after: p,
+    })),
+    ...lifted.documents.map((d) => ({
+      table: 'documents' as const,
+      id: d.id,
+      before: null,
+      after: d,
+    })),
+  ])
+  return { space: created.space, patches: all, revisions: lifted.revisions }
 }

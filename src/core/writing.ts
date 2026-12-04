@@ -17,6 +17,7 @@ import type {
 import { OpError, type OpContext } from './ops'
 import type { Patch } from './patch'
 import { countWords, emptyContent, toPlainText } from './richText'
+import { toProseContent, toScriptContent } from './screenplay'
 
 export interface KindInfo {
   kind: WritingKind
@@ -31,34 +32,48 @@ export interface KindInfo {
   starter: () => RichContent
 }
 
+// Every kind writes full width by default (D71); paper and margins are for the page view and exports.
+const PAGE: WritingSettings = {
+  width: 'full',
+  page: 'letter',
+  orientation: 'portrait',
+  margins: { top: 1, right: 1, bottom: 1, left: 1 },
+}
 const BOOK: WritingSettings = {
+  ...PAGE,
   font: 'serif',
   size: 12,
   lineHeight: 1.7,
-  width: 'medium',
   indent: true,
+  pageNumbers: true,
 }
 const PAPER: WritingSettings = {
-  font: 'serif',
+  ...PAGE,
+  font: 'times',
   size: 12,
   lineHeight: 2,
-  width: 'medium',
-  page: 'letter',
-  margin: 1,
+  paragraphSpacing: 0,
+  indent: true,
   pageNumbers: true,
 }
 const SCRIPT: WritingSettings = {
+  ...PAGE,
   font: 'courier',
   size: 12,
   lineHeight: 1,
-  width: 'medium',
-  page: 'letter',
+  margins: { top: 1, right: 1, bottom: 1, left: 1.5 },
   pageNumbers: true,
 }
-const PLAIN: WritingSettings = { font: 'sans', size: 11, lineHeight: 1.6, width: 'medium' }
+const PLAIN: WritingSettings = {
+  ...PAGE,
+  font: 'sans',
+  size: 11,
+  lineHeight: 1.6,
+  paragraphSpacing: 0.8,
+}
 
-/** Scripts start on an empty line too, until the screenplay editor (phase 4) gives them elements. */
-const scriptStart = emptyContent
+/** A script starts on an empty scene heading (with its hint, "INT. LOCATION — DAY"). */
+const scriptStart = (): RichContent => ({ type: 'doc', content: [{ type: 'sceneHeading' }] })
 
 export const WRITING_KINDS: KindInfo[] = [
   {
@@ -120,7 +135,13 @@ export const WRITING_KINDS: KindInfo[] = [
     label: 'Journal',
     description: 'Dated entries, as many as you like.',
     icon: 'NotebookPen',
-    settings: { ...BOOK, indent: false },
+    settings: {
+      ...BOOK,
+      indent: false,
+      paragraphSpacing: 0.8,
+      page: 'a5',
+      margins: { top: 0.75, right: 0.75, bottom: 0.75, left: 0.75 },
+    },
     placeholder: 'What’s on your mind today?',
     starter: emptyContent,
   },
@@ -147,7 +168,7 @@ export const WRITING_KINDS: KindInfo[] = [
     label: 'Business document',
     description: 'Reports, letters and proposals, ready to print.',
     icon: 'Briefcase',
-    settings: { ...PLAIN, page: 'letter', margin: 1, pageNumbers: true },
+    settings: { ...PLAIN, pageNumbers: true },
     placeholder: 'Start your report, letter or proposal…',
     starter: emptyContent,
   },
@@ -198,6 +219,8 @@ export function createDocument(
     content?: RichContent
     planNodeId?: ID | null
     template?: boolean
+    /** Set up when the document is made (New document's page setup, D71). */
+    settings?: WritingSettings
   },
   ctx: OpContext,
 ): { document: WritingDoc; patches: Patch[] } {
@@ -222,6 +245,7 @@ export function createDocument(
     words: countWords(content),
     ...(input.planNodeId ? { planNodeId: input.planNodeId } : {}),
     ...(input.template ? { template: true } : {}),
+    ...(input.settings ? { settings: input.settings } : {}),
     createdAt: at,
     updatedAt: at,
     openedAt: at,
@@ -594,4 +618,28 @@ export function searchDocuments(
   return out
     .sort((a, b) => b.score - a.score)
     .map(({ document, snippet }) => ({ document, snippet }))
+}
+
+/**
+ * Change what kind of document it is. Going between prose and script turns
+ * the words over too (headings ↔ scene headings, paragraphs ↔ action), so
+ * nothing is lost; it's one undo step.
+ */
+export function changeKind(doc: SpaceDoc, id: ID, kind: WritingKind, ctx: OpContext): Patch[] {
+  const before = must(doc.documents[id], 'Document')
+  const crossing = isScript(before.kind) !== isScript(kind)
+  const content =
+    crossing && before.content
+      ? isScript(kind)
+        ? toScriptContent(before.content)
+        : toProseContent(before.content)
+      : before.content
+  const after: WritingDoc = {
+    ...before,
+    kind,
+    content,
+    words: countWords(content),
+    updatedAt: ctx.now(),
+  }
+  return [{ table: 'documents', id, before, after }]
 }

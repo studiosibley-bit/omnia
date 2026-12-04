@@ -32,6 +32,7 @@ import { EntryLink, entryPath } from '../entries/parts'
 import { MentionTextarea } from '../mentions/MentionTextarea'
 import { Pick } from './SceneDetails'
 import type { PlanEdit } from './usePlanEdit'
+import { WriteSceneButton } from './WriteSceneButton'
 import styles from './Hub.module.css'
 
 const STATUS: Array<{ value: SceneStatus; label: string }> = [
@@ -219,8 +220,15 @@ export function HubSceneDetails({
       </Field>
 
       <div className={styles.detailsFoot}>
-        <Button variant="primary" onClick={() => onOpen(scene.id)} className={styles.grow}>
-          <Maximize2 size={14} aria-hidden="true" /> Open full scene
+        <WriteSceneButton doc={doc} plan={plan} sceneId={scene.id} className={styles.grow} />
+        <Button
+          variant="secondary"
+          iconOnly
+          aria-label="Open the full scene plan"
+          title="Open the full scene plan"
+          onClick={() => onOpen(scene.id)}
+        >
+          <Maximize2 size={14} />
         </Button>
         <Menu
           align="end"

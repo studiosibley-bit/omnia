@@ -1,0 +1,285 @@
+/**
+ * The screenplay editor's tools (D70): the toolbar (element picker, page
+ * count, scene numbers, title page), the suggestions list under the cursor,
+ * and the title page.
+ */
+import type { Editor } from '@tiptap/core'
+import { useEditorState } from '@tiptap/react'
+import { Bold, FileText, Hash, Italic, Redo2, Search, Underline, Undo2 } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import type { TitlePage as TitlePageData, WritingDoc } from '../../../core/model/types'
+import { elementInfo, SCRIPT_ELEMENTS, type ScriptElement } from '../../../core/screenplay'
+import { settingsOf, updateDocument } from '../../../core/writing'
+import { useActions } from '../../../state/react'
+import { Button } from '../../../ui/Button'
+import { Dialog } from '../../../ui/Dialog'
+import { TextField } from '../../../ui/TextField'
+import { pagesKey, suggestKey, takeSuggestion } from './screenplay'
+import styles from '../Writing.module.css'
+
+const mod =
+  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+'
+
+function Tool({
+  label,
+  active,
+  disabled,
+  onRun,
+  children,
+}: {
+  label: string
+  active?: boolean
+  disabled?: boolean
+  onRun: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      className={styles.tool}
+      aria-label={label}
+      title={label}
+      aria-pressed={active}
+      disabled={disabled}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onRun}
+    >
+      {children}
+    </button>
+  )
+}
+
+export function ScriptToolbar({
+  editor,
+  document: d,
+  onFind,
+  onTitlePage,
+}: {
+  editor: Editor
+  document: WritingDoc
+  onFind: () => void
+  onTitlePage: () => void
+}) {
+  const { perform } = useActions()
+  const st = useEditorState({
+    editor,
+    selector: ({ editor: e }) => ({
+      element: e.state.selection.$from.parent.type.name,
+      bold: e.isActive('bold'),
+      italic: e.isActive('italic'),
+      underline: e.isActive('underline'),
+      canUndo: e.can().undo(),
+      canRedo: e.can().redo(),
+      pages: pagesKey.getState(e.state)?.pages ?? 0,
+    }),
+  })
+  const sceneNumbers = !!settingsOf(d).sceneNumbers
+  const run = () => editor.chain().focus()
+  return (
+    <div className={styles.toolbar} role="toolbar" aria-label="Screenplay">
+      <div className={styles.toolGroup}>
+        <Tool label={`Undo (${mod}Z)`} disabled={!st.canUndo} onRun={() => run().undo().run()}>
+          <Undo2 size={15} />
+        </Tool>
+        <Tool label={`Redo (⇧${mod}Z)`} disabled={!st.canRedo} onRun={() => run().redo().run()}>
+          <Redo2 size={15} />
+        </Tool>
+      </div>
+      <div className={styles.toolGroup}>
+        <select
+          className={`${styles.toolSelect} ${styles.elementSelect}`}
+          aria-label="Element"
+          title="The kind of line (Enter and Tab change it as you write)"
+          value={elementInfo(st.element) ? st.element : 'action'}
+          onChange={(e) =>
+            run()
+              .setElement(e.target.value as ScriptElement)
+              .run()
+          }
+        >
+          {SCRIPT_ELEMENTS.map((el) => (
+            <option key={el.type} value={el.type}>
+              {el.label} ({mod}
+              {el.key})
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className={styles.toolGroup}>
+        <Tool label={`Bold (${mod}B)`} active={st.bold} onRun={() => run().toggleBold().run()}>
+          <Bold size={15} />
+        </Tool>
+        <Tool
+          label={`Italic (${mod}I)`}
+          active={st.italic}
+          onRun={() => run().toggleItalic().run()}
+        >
+          <Italic size={15} />
+        </Tool>
+        <Tool
+          label={`Underline (${mod}U)`}
+          active={st.underline}
+          onRun={() => run().toggleUnderline().run()}
+        >
+          <Underline size={15} />
+        </Tool>
+      </div>
+      <div className={styles.toolGroup}>
+        <Tool
+          label={sceneNumbers ? 'Hide scene numbers' : 'Number the scenes'}
+          active={sceneNumbers}
+          onRun={() =>
+            perform('Scene numbers', (ctx, x) =>
+              updateDocument(
+                x!,
+                d.id,
+                { settings: { ...d.settings, sceneNumbers: !sceneNumbers } },
+                ctx,
+              ),
+            )
+          }
+        >
+          <Hash size={15} />
+        </Tool>
+        <Tool label="Title page" onRun={onTitlePage}>
+          <FileText size={15} />
+        </Tool>
+        <Tool label={`Find and replace (${mod}F)`} onRun={onFind}>
+          <Search size={15} />
+        </Tool>
+      </div>
+      <span
+        className={styles.scriptPages}
+        title="Pages by the industry rule (about a minute of screen time each)"
+      >
+        {st.pages} {st.pages === 1 ? 'page' : 'pages'}
+      </span>
+    </div>
+  )
+}
+
+/** Suggestions under the cursor: characters, places, times of day, transitions. */
+export function ScriptSuggest({ editor }: { editor: Editor }) {
+  const s = useEditorState({
+    editor,
+    selector: ({ editor: e }) => {
+      const st = suggestKey.getState(e.state)
+      if (!st?.items.length || !e.isFocused) return null
+      let box: { left: number; top: number } | null = null
+      try {
+        const c = e.view.coordsAtPos(st.to)
+        box = { left: c.left, top: c.bottom + 4 }
+      } catch {
+        box = null
+      }
+      return box ? { items: st.items, index: st.index, ...box } : null
+    },
+    equalityFn: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  })
+  if (!s) return null
+  return (
+    <ul
+      className={styles.suggest}
+      style={{ left: s.left, top: s.top }}
+      role="listbox"
+      aria-label="Suggestions"
+    >
+      {s.items.map((item, i) => (
+        <li key={item} role="option" aria-selected={i === s.index}>
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault()
+              takeSuggestion(editor.view, i)
+            }}
+          >
+            {item}
+          </button>
+        </li>
+      ))}
+      <li className={styles.suggestHint} aria-hidden="true">
+        Tab or Enter to take · Esc to dismiss
+      </li>
+    </ul>
+  )
+}
+
+/** The title page, as it will print: shown above the script. */
+export function TitlePageCard({
+  document: d,
+  onEdit,
+}: {
+  document: WritingDoc
+  onEdit: () => void
+}) {
+  const t = settingsOf(d).titlePage ?? {}
+  const title = t.title || d.title || 'Untitled'
+  return (
+    <button type="button" className={styles.titlePage} onClick={onEdit} title="Edit the title page">
+      <span className={styles.tpTitle}>{title.toUpperCase()}</span>
+      <span className={styles.tpCredit}>{t.credit || 'Written by'}</span>
+      <span className={styles.tpAuthors}>{t.authors || 'Your name'}</span>
+      {t.source && <span className={styles.tpSource}>{t.source}</span>}
+      <span className={styles.tpFoot}>
+        <span>{t.contact}</span>
+        <span>{t.draft}</span>
+      </span>
+    </button>
+  )
+}
+
+export function TitlePageDialog({
+  document: d,
+  onClose,
+}: {
+  document: WritingDoc
+  onClose: () => void
+}) {
+  const { perform } = useActions()
+  const [t, setT] = useState<TitlePageData>(() => ({
+    title: d.title,
+    credit: 'Written by',
+    ...settingsOf(d).titlePage,
+  }))
+  const field = (key: keyof TitlePageData, label: string, placeholder: string) => (
+    <TextField
+      label={label}
+      value={t[key] ?? ''}
+      placeholder={placeholder}
+      onChange={(e) => setT({ ...t, [key]: e.target.value })}
+    />
+  )
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title="Title page"
+      description="The front page of the script, as it prints."
+      onSubmit={() => {
+        perform('Title page', (ctx, x) =>
+          updateDocument(x!, d.id, { settings: { ...d.settings, titlePage: t } }, ctx),
+        )
+        onClose()
+      }}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit">
+            Save
+          </Button>
+        </>
+      }
+    >
+      <div className={styles.tpFields}>
+        {field('title', 'Title', 'THE GLASS ORCHARD')}
+        {field('credit', 'Credit', 'Written by')}
+        {field('authors', 'Writer(s)', 'Your name')}
+        {field('source', 'Based on (optional)', 'Based on the novel by…')}
+        {field('draft', 'Draft (optional)', 'First draft — December 2026')}
+        {field('contact', 'Contact (optional)', 'Email, phone or agent')}
+      </div>
+    </Dialog>
+  )
+}

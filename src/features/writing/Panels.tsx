@@ -14,10 +14,13 @@ import type {
   WritingSettings,
 } from '../../core/model/types'
 import { countWords, toPlainText } from '../../core/richText'
-import { settingsOf, updateDocument, WRITING_KINDS } from '../../core/writing'
+import { changeKind, isScript, settingsOf, updateDocument, WRITING_KINDS } from '../../core/writing'
+import { isScriptElement, speakersOf } from '../../core/screenplay'
+import { linesOf } from './editor/screenplay'
 import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
+import { PageSetupFields } from './PageSetup'
 import { toast } from '../../ui/toast'
 import styles from './Writing.module.css'
 
@@ -73,33 +76,61 @@ function OutlinePanel({ editor }: { editor: Editor }) {
     },
     equalityFn: (a, b) => JSON.stringify(a) === JSON.stringify(b),
   })
-  if (!heads.length)
+  const speakers = useEditorState({
+    editor,
+    selector: ({ editor: e }) =>
+      (e.state.doc.firstChild && isScriptElement(e.state.doc.firstChild.type.name)) ||
+      e.state.doc.content.content.some((n) => n.type.name === 'character')
+        ? speakersOf(linesOf(e.state.doc))
+        : null,
+    equalityFn: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  })
+  if (!heads.length && !speakers)
     return (
       <p className={styles.panelHint}>
         Headings you add (Title, Heading, Subheading) show here, so you can jump between sections.
       </p>
     )
   return (
-    <ol className={styles.outline}>
-      {heads.map((h) => (
-        <li key={h.pos} data-level={h.level}>
-          <button
-            type="button"
-            onClick={() => {
-              editor
-                .chain()
-                .focus()
-                .setTextSelection(h.pos + 1)
-                .scrollIntoView()
-                .run()
-              editor.view.domAtPos(h.pos + 1)
-            }}
-          >
-            {h.text}
-          </button>
-        </li>
-      ))}
-    </ol>
+    <>
+      {speakers && <h3 className={styles.panelHead}>Scenes</h3>}
+      {speakers && !heads.length && <p className={styles.panelHint}>Scene headings show here.</p>}
+      <ol className={styles.outline}>
+        {heads.map((h, n) => (
+          <li key={h.pos} data-level={h.level}>
+            <button
+              type="button"
+              onClick={() => {
+                editor
+                  .chain()
+                  .focus()
+                  .setTextSelection(h.pos + 1)
+                  .scrollIntoView()
+                  .run()
+                editor.view.domAtPos(h.pos + 1)
+              }}
+            >
+              {speakers ? `${n + 1}. ${h.text}` : h.text}
+            </button>
+          </li>
+        ))}
+      </ol>
+      {speakers && speakers.length > 0 && (
+        <>
+          <h3 className={styles.panelHead}>Who speaks</h3>
+          <ul className={styles.speakers}>
+            {speakers.map((sp) => (
+              <li key={sp.name}>
+                <span>{sp.name}</span>
+                <span className={styles.navWords}>
+                  {sp.speeches} {sp.speeches === 1 ? 'speech' : 'speeches'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
   )
 }
 
@@ -108,8 +139,14 @@ function DetailsPanel({ document: d }: { document: WritingDoc }) {
   const { perform } = useActions()
   const s = settingsOf(d)
   const set = (changes: WritingSettings) =>
-    perform('Document settings', (ctx, doc) =>
-      updateDocument(doc!, d.id, { settings: { ...d.settings, ...changes } }, ctx),
+    perform(
+      'Document settings',
+      (ctx, doc) => {
+        const now = doc!.documents[d.id]
+        return updateDocument(doc!, d.id, { settings: { ...now?.settings, ...changes } }, ctx)
+      },
+      // Typing in a field (a header, a margin) is one change, not one per key.
+      { coalesceKey: `settings:${d.id}:${Object.keys(changes).join()}` },
     )
   return (
     <div className={styles.details}>
@@ -120,7 +157,7 @@ function DetailsPanel({ document: d }: { document: WritingDoc }) {
           value={d.kind}
           onChange={(e) =>
             perform('Change kind', (ctx, doc) =>
-              updateDocument(doc!, d.id, { kind: e.target.value as WritingKind }, ctx),
+              changeKind(doc!, d.id, e.target.value as WritingKind, ctx),
             )
           }
         >
@@ -131,69 +168,22 @@ function DetailsPanel({ document: d }: { document: WritingDoc }) {
           ))}
         </select>
       </label>
-      <label className={styles.field}>
-        <span>Typeface</span>
-        <select
-          className={styles.input}
-          value={s.font}
-          onChange={(e) => set({ font: e.target.value })}
-        >
-          <option value="serif">Serif — for books and essays</option>
-          <option value="sans">Sans — clean and modern</option>
-          <option value="courier">Courier — typewriter, scripts</option>
-        </select>
-      </label>
-      <div className={styles.fieldRow}>
+      {!isScript(d.kind) && (
         <label className={styles.field}>
-          <span>Size</span>
+          <span>Width while writing</span>
           <select
             className={styles.input}
-            value={s.size}
-            onChange={(e) => set({ size: Number(e.target.value) })}
+            value={s.width ?? 'full'}
+            onChange={(e) => set({ width: e.target.value as WritingSettings['width'] })}
           >
-            {[10, 11, 12, 13, 14, 16, 18].map((n) => (
-              <option key={n} value={n}>
-                {n} pt
-              </option>
-            ))}
+            <option value="full">Full — the whole writing area</option>
+            <option value="wide">Wide column</option>
+            <option value="medium">Medium column</option>
+            <option value="narrow">Narrow column</option>
           </select>
         </label>
-        <label className={styles.field}>
-          <span>Line spacing</span>
-          <select
-            className={styles.input}
-            value={s.lineHeight}
-            onChange={(e) => set({ lineHeight: Number(e.target.value) })}
-          >
-            {[1, 1.15, 1.4, 1.6, 1.7, 2].map((n) => (
-              <option key={n} value={n}>
-                {n === 1 ? 'Single' : n === 2 ? 'Double' : n}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div className={styles.field}>
-        <span>Page width</span>
-        <Segmented
-          label="Page width"
-          options={[
-            { value: 'narrow', label: 'Narrow' },
-            { value: 'medium', label: 'Medium' },
-            { value: 'wide', label: 'Wide' },
-          ]}
-          value={s.width ?? 'medium'}
-          onChange={(width) => set({ width })}
-        />
-      </div>
-      <label className={styles.check}>
-        <input
-          type="checkbox"
-          checked={!!s.indent}
-          onChange={(e) => set({ indent: e.target.checked })}
-        />
-        Indent paragraphs like a book (no space between them)
-      </label>
+      )}
+      <PageSetupFields settings={s} onChange={set} script={isScript(d.kind)} />
       <label className={styles.field}>
         <span>Word goal</span>
         <input

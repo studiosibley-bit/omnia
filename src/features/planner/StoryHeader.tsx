@@ -11,18 +11,12 @@ import { BarChart3, BookOpen, Ellipsis, Pencil, ShieldAlert, Trash2 } from 'luci
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { continuityIssues } from '../../core/continuity'
+import { manuscriptWords, sceneDocuments } from '../../core/manuscript'
 import type { SpaceDoc } from '../../core/doc'
 import { readText } from '../../core/mentions'
 import type { Project, ProjectKind, StoryPlan } from '../../core/model/types'
 import { updateProject } from '../../core/ops'
-import {
-  partColor,
-  scenesInOrder,
-  scenesWithin,
-  storyProgress,
-  storyStats,
-  wordCount,
-} from '../../core/plans'
+import { partColor, scenesInOrder, scenesWithin, storyProgress, storyStats } from '../../core/plans'
 import { useActions } from '../../state/react'
 import { AutoTextarea } from '../../ui/AutoTextarea'
 import { Button } from '../../ui/Button'
@@ -282,7 +276,8 @@ function AnalyticsDialog({
   if (!open) return null
   const stats = storyStats(plan)
   const refs = scenesInOrder(plan.outline)
-  const words = refs.reduce((n, r) => n + wordCount(r.scene.draft), 0)
+  // Written in the Writing Studio, scene by scene (D69).
+  const words = manuscriptWords(plan, sceneDocuments(doc))
   const parts = plan.outline.nodes.filter((n) => n.kind !== 'note' && n.kind !== 'scene')
   const pov = stats.entries
     .filter((e) => e.pov > 0)

@@ -118,3 +118,150 @@ export function headingsOf(content: RichContent | null | undefined) {
   })
   return out
 }
+
+/**
+ * Prose (paragraphs separated by blank lines) to a body; a single line break
+ * inside a paragraph is kept as a line break. Used for scene drafts written
+ * before the Writing Studio (D69) and plain-text imports.
+ */
+export function fromProse(text: string): RichContent {
+  const paras = text
+    .replace(/\r\n?/g, '\n')
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+  if (!paras.length) return emptyContent()
+  return {
+    type: 'doc',
+    content: paras.map((p) => {
+      const lines = p.split('\n')
+      const content: RichContent[] = []
+      lines.forEach((l, i) => {
+        if (i > 0) content.push({ type: 'hardBreak' })
+        if (l) content.push({ type: 'text', text: l })
+      })
+      return { type: 'paragraph', content }
+    }),
+  }
+}
+
+const esc = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+/** Simple, faithful HTML for a body: headings, paragraphs, emphasis, lists, quotes, breaks. */
+export function toHtml(content: RichContent | null | undefined): string {
+  const inline = (nodes: RichContent[] = []): string =>
+    nodes
+      .map((n) => {
+        if (n.type === 'hardBreak') return '<br>'
+        if (n.type === 'mention') return esc(String(n.attrs?.label ?? ''))
+        if (n.type !== 'text') return inline(n.content)
+        let t = esc(n.text ?? '')
+        for (const m of n.marks ?? []) {
+          if (m.type === 'bold') t = `<strong>${t}</strong>`
+          else if (m.type === 'italic') t = `<em>${t}</em>`
+          else if (m.type === 'underline') t = `<u>${t}</u>`
+          else if (m.type === 'strike') t = `<s>${t}</s>`
+          // Only web and email links (never script: links) make it into HTML.
+          else if (
+            m.type === 'link' &&
+            typeof m.attrs?.href === 'string' &&
+            /^(https?:|mailto:)/i.test(m.attrs.href)
+          )
+            t = `<a href="${esc(m.attrs.href)}">${t}</a>`
+        }
+        return t
+      })
+      .join('')
+  const align = (n: RichContent) =>
+    n.attrs?.textAlign && n.attrs.textAlign !== 'left'
+      ? ` style="text-align:${n.attrs.textAlign}"`
+      : ''
+  const block = (n: RichContent): string => {
+    switch (n.type) {
+      case 'heading': {
+        const l = Math.min(6, Number(n.attrs?.level ?? 2))
+        return `<h${l}${align(n)}>${inline(n.content)}</h${l}>`
+      }
+      case 'paragraph':
+        return `<p${align(n)}>${inline(n.content)}</p>`
+      case 'blockquote':
+        return `<blockquote>${(n.content ?? []).map(block).join('')}</blockquote>`
+      case 'bulletList':
+        return `<ul>${(n.content ?? []).map(block).join('')}</ul>`
+      case 'orderedList':
+        return `<ol>${(n.content ?? []).map(block).join('')}</ol>`
+      case 'listItem':
+        return `<li>${(n.content ?? []).map(block).join('')}</li>`
+      case 'horizontalRule':
+        return '<hr>'
+      case 'pageBreak':
+        return '<div style="page-break-after:always"></div>'
+      case 'table':
+        return `<table>${(n.content ?? []).map(block).join('')}</table>`
+      case 'tableRow':
+        return `<tr>${(n.content ?? []).map(block).join('')}</tr>`
+      case 'tableCell':
+      case 'tableHeader': {
+        const tag = n.type === 'tableHeader' ? 'th' : 'td'
+        return `<${tag}>${(n.content ?? []).map(block).join('')}</${tag}>`
+      }
+      default:
+        return n.content ? `<p>${inline(n.content)}</p>` : ''
+    }
+  }
+  return (content?.content ?? []).map(block).join('\n')
+}
+
+/** Simple Markdown for a body. */
+export function toMarkdown(content: RichContent | null | undefined): string {
+  const inline = (nodes: RichContent[] = []): string =>
+    nodes
+      .map((n) => {
+        if (n.type === 'hardBreak') return '  \n'
+        if (n.type === 'mention') return String(n.attrs?.label ?? '')
+        if (n.type !== 'text') return inline(n.content)
+        let t = n.text ?? ''
+        for (const m of n.marks ?? []) {
+          if (m.type === 'bold') t = `**${t}**`
+          else if (m.type === 'italic') t = `*${t}*`
+          else if (m.type === 'strike') t = `~~${t}~~`
+          else if (m.type === 'link' && typeof m.attrs?.href === 'string')
+            t = `[${t}](${m.attrs.href})`
+        }
+        return t
+      })
+      .join('')
+  const block = (n: RichContent, prefix = ''): string => {
+    switch (n.type) {
+      case 'heading':
+        return `${'#'.repeat(Math.min(6, Number(n.attrs?.level ?? 2)))} ${inline(n.content)}`
+      case 'blockquote':
+        return (n.content ?? []).map((c) => `> ${block(c)}`).join('\n>\n')
+      case 'bulletList':
+        return (n.content ?? [])
+          .map(
+            (c) => `${prefix}- ${(c.content ?? []).map((x) => block(x, prefix + '  ')).join('\n')}`,
+          )
+          .join('\n')
+      case 'orderedList':
+        return (n.content ?? [])
+          .map(
+            (c, i) =>
+              `${prefix}${i + 1}. ${(c.content ?? []).map((x) => block(x, prefix + '   ')).join('\n')}`,
+          )
+          .join('\n')
+      case 'horizontalRule':
+        return '---'
+      case 'pageBreak':
+        return ''
+      default:
+        return n.content ? inline(n.content) : ''
+    }
+  }
+  return (content?.content ?? [])
+    .map((n) => block(n))
+    .filter((s, i, a) => s || a[i - 1])
+    .join('\n\n')
+    .trim()
+}

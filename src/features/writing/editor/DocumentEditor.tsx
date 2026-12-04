@@ -10,11 +10,14 @@
  */
 import type { AnyExtension, Editor } from '@tiptap/core'
 import { EditorContent, useEditor } from '@tiptap/react'
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { ID, RichContent, WritingDoc } from '../../../core/model/types'
-import { markOpened, setContent, settingsOf } from '../../../core/writing'
+import { markSceneDrafted } from '../../../core/manuscript'
+import { isScript, markOpened, setContent, settingsOf } from '../../../core/writing'
 import { useActions, useWorkspaceStore } from '../../../state/react'
 import { toast } from '../../../ui/toast'
+import { fontStack, marginsOf, pageSize, PX_PER_INCH } from '../../../core/pageSetup'
+import { Paged, pagedKey, type PageLayout } from './paged'
 import styles from '../Writing.module.css'
 
 const PAUSE = 500
@@ -41,9 +44,12 @@ export function DocumentEditor({
   onReady,
   className,
   style,
+  prepare,
 }: {
   document: WritingDoc
   extensions: AnyExtension[]
+  /** Adjust stored words to fit this editor (prose opened as a script becomes script lines). */
+  prepare?: (content: RichContent | null) => RichContent | null
   /** The editor, once it exists (and null when it goes). */
   onReady?: (editor: Editor | null) => void
   className?: string
@@ -65,10 +71,40 @@ export function DocumentEditor({
   }
   const recovered = rescue.current.at > 0
 
+  // The page layout view (D71): the pages' size and margins, read by the Paged extension.
+  const s = settingsOf(d)
+  const script = isScript(d.kind)
+  const paged = !script && s.view === 'page'
+  const page = pageSize(s)
+  const margins = marginsOf(s)
+  const px = (inches: number) => Math.round(inches * PX_PER_INCH)
+  const layout: PageLayout | null = paged
+    ? {
+        height: px(page.height),
+        top: px(margins.top),
+        bottom: px(margins.bottom),
+        left: px(margins.left),
+        right: px(margins.right),
+        header: s.header?.trim() ?? '',
+        footer: s.footer?.trim() ?? '',
+        pageNumbers: !!s.pageNumbers,
+      }
+    : null
+  const layoutRef = useRef(layout)
+  layoutRef.current = layout
+  const layoutKey = JSON.stringify(layout)
+
   const editor = useEditor(
     {
-      extensions,
-      content: recovered ? rescue.current.content : (d.content ?? undefined),
+      extensions: script
+        ? extensions
+        : [...extensions, Paged.configure({ layout: () => layoutRef.current })],
+      content:
+        (prepare
+          ? prepare(recovered ? rescue.current.content : d.content)
+          : recovered
+            ? rescue.current.content
+            : d.content) ?? undefined,
       shouldRerenderOnTransaction: false,
       editorProps: {
         attributes: {
@@ -100,7 +136,16 @@ export function DocumentEditor({
     dirty.current = false
     firstChangeAt.current = 0
     const content = editor.getJSON() as RichContent
-    perform('Write', (ctx, doc) => setContent(doc!, id, content, ctx), { record: false })
+    perform(
+      'Write',
+      (ctx, doc) => {
+        const patches = setContent(doc!, id, content, ctx)
+        // A scene's writing (D69): an idea scene with words becomes "drafted".
+        const words = (patches[0]?.after as { words?: number } | null)?.words ?? 0
+        return [...patches, ...markSceneDrafted(doc!, id, words, ctx)]
+      },
+      { record: false },
+    )
     if (Date.now() - lastVersionAt.current > SESSION) {
       lastVersionAt.current = Date.now()
       void keepRevision(id, { auto: true })
@@ -182,21 +227,76 @@ export function DocumentEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor])
 
-  const s = settingsOf(d)
+  // Settings changed (view, paper, margins, header…): lay the pages out again.
+  useEffect(() => {
+    if (!editor || editor.isDestroyed || script) return
+    editor.view.dispatch(
+      editor.state.tr.setMeta(pagedKey, 'refresh').setMeta('addToHistory', false),
+    )
+  }, [editor, layoutKey, script, s.font, s.size, s.lineHeight, s.paragraphSpacing, s.indent])
+
+  // A page wider than the writing area shrinks to fit (it's only drawn smaller; nothing reflows).
+  const frame = useRef<HTMLDivElement>(null)
+  const [fit, setFit] = useState({ scale: 1, height: 0 })
+  const pageWidth = px(page.width)
+  useLayoutEffect(() => {
+    const el = frame.current
+    if (!paged || !el) return
+    const prose = el.querySelector<HTMLElement>('.doc-prose')
+    const update = () => {
+      const room = el.clientWidth - 32
+      const scale = room > 0 && room < pageWidth ? room / pageWidth : 1
+      const height = prose?.offsetHeight ?? 0
+      setFit((f) =>
+        Math.abs(f.scale - scale) < 0.001 && f.height === height ? f : { scale, height },
+      )
+    }
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    if (prose) ro.observe(prose)
+    return () => ro.disconnect()
+  }, [paged, pageWidth, editor])
+
   return (
-    <EditorContent
-      editor={editor}
-      className={[styles.canvas, className].filter(Boolean).join(' ')}
-      data-font={s.font}
-      data-width={s.width}
-      data-indent={s.indent || undefined}
+    <div
+      ref={frame}
+      className={styles.canvasFrame}
+      data-view={paged ? 'page' : 'continuous'}
       style={
-        {
-          '--doc-size': `${s.size ?? 12}pt`,
-          '--doc-leading': s.lineHeight ?? 1.6,
-          ...style,
-        } as CSSProperties
+        paged && fit.scale < 1
+          ? ({ '--page-scale': fit.scale, height: fit.height * fit.scale + 48 } as CSSProperties)
+          : undefined
       }
-    />
+    >
+      <EditorContent
+        editor={editor}
+        className={[styles.canvas, className].filter(Boolean).join(' ')}
+        data-font={s.font}
+        data-width={s.width}
+        data-view={paged ? 'page' : 'continuous'}
+        data-indent={s.indent || undefined}
+        data-script={script || undefined}
+        data-scene-numbers={(script && s.sceneNumbers) || undefined}
+        style={
+          {
+            '--doc-size': `${s.size ?? 12}pt`,
+            '--doc-leading': s.lineHeight ?? 1.6,
+            '--doc-para': s.paragraphSpacing ?? 0.6,
+            ...(script ? {} : { '--doc-font': fontStack(s.font) }),
+            ...(paged
+              ? {
+                  '--page-w': `${pageWidth}px`,
+                  '--page-h': `${px(page.height)}px`,
+                  '--page-mt': `${px(margins.top)}px`,
+                  '--page-mr': `${px(margins.right)}px`,
+                  '--page-ml': `${px(margins.left)}px`,
+                }
+              : {}),
+            ...style,
+          } as CSSProperties
+        }
+      />
+    </div>
   )
 }

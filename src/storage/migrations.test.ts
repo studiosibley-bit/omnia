@@ -178,3 +178,49 @@ describe('v10 → v11 upgrade on a real (fake) IndexedDB', () => {
     db.close()
   })
 })
+
+describe('v12 → v13 upgrade on a real (fake) IndexedDB', () => {
+  it('moves scene drafts and their versions into documents (D69)', async () => {
+    const name = 'v13-upgrade-test'
+    const v12 = openDatabase(name, MIGRATIONS.slice(0, 12))
+    await v12
+      .table('spaces')
+      .put({ id: 's1', kind: 'story', title: 'World', createdAt: 0, updatedAt: 0 })
+    await v12.table('projects').put({ id: 'p1', spaceId: 's1', title: 'Book', kind: 'novel' })
+    await v12.table('plans').put({
+      id: 'v1',
+      spaceId: 's1',
+      projectId: 'p1',
+      outline: {
+        nodes: [
+          {
+            id: 'sc1',
+            text: 'Arrival',
+            kind: 'scene',
+            children: [],
+            draft: 'It was cold.\n\nThe lamp hummed.',
+            draftAt: 50,
+            revisions: [{ id: 'r', at: 10, text: 'It was cold.', note: 'First go' }],
+          },
+        ],
+      },
+    })
+    v12.close()
+
+    const db = openDatabase(name)
+    const docs = await db.table('documents').where('spaceId').equals('s1').toArray()
+    expect(docs).toHaveLength(1)
+    expect(docs[0]).toMatchObject({
+      planNodeId: 'sc1',
+      projectId: 'p1',
+      title: 'Arrival',
+      words: 6,
+    })
+    const revs = await db.table('docRevisions').where('documentId').equals(docs[0].id).toArray()
+    expect(revs.map((r: { label?: string }) => r.label)).toEqual(['First go'])
+    const plan = await db.table('plans').get('v1')
+    expect(plan.outline.nodes[0].draft).toBeUndefined()
+    expect(plan.outline.nodes[0].text).toBe('Arrival')
+    db.close()
+  })
+})

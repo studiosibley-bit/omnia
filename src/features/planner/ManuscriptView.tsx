@@ -1,38 +1,33 @@
 /**
- * The Manuscript tab (D52 → D55): the story, written scene by scene and read
- * as one.
+ * The Manuscript tab (D52 → D55 → D69): the story read as one book, scene by
+ * scene in outline order, with each scene's writing from the Writing Studio.
  *
- *   [words · goal]  [Write | Read]  [Export ▾]  [Continuity (3)]
+ *   [words · goal]  [Export ▾]  [Continuity (3)]
  *   Contents  |  the pages  |  continuity checks (when open)
  *
- * Each scene's words are kept with the scene, so moving a scene in the
- * outline moves its words. Versions: one is kept automatically when you come
- * back to a scene after a while, and you can keep one any time; restoring one
- * keeps what was there too.
+ * "Write" opens a scene in the Writing Studio, where its words, formatting and
+ * version history live. Moving a scene in the outline moves its writing.
  */
-import { Download, History, Maximize2, ShieldCheck } from 'lucide-react'
+import { Download, Maximize2, PenLine, ShieldCheck } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
 import { continuityIssues } from '../../core/continuity'
-import { newId } from '../../core/ids'
 import {
+  ensureSceneDocument,
   exportManuscript,
-  keepVersion,
   manuscriptSections,
-  restoreVersion,
-  writeDraft,
+  sceneDocuments,
   type ExportFormat,
 } from '../../core/manuscript'
 import { readText } from '../../core/mentions'
-import type { ID, PlanNode, Project, StoryPlan } from '../../core/model/types'
-import { findPlanNode, setNodeFields, wordCount } from '../../core/plans'
+import type { ID, Project, StoryPlan } from '../../core/model/types'
+import { toHtml } from '../../core/richText'
 import { useActions } from '../../state/react'
-import { AutoTextarea } from '../../ui/AutoTextarea'
 import { Button } from '../../ui/Button'
 import { saveFile } from '../../ui/download'
 import { plural } from '../../ui/format'
 import { Menu } from '../../ui/Menu'
-import { toast } from '../../ui/toast'
 import { ContinuityPanel } from './ContinuityPanel'
 import type { PlanEdit } from './usePlanEdit'
 import styles from './Manuscript.module.css'
@@ -42,14 +37,6 @@ const FORMATS: Array<{ format: ExportFormat; label: string; mime: string }> = [
   { format: 'md', label: 'Markdown', mime: 'text/markdown' },
   { format: 'txt', label: 'Plain text', mime: 'text/plain' },
 ]
-
-const when = (at: number) =>
-  new Date(at).toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
 
 export function ManuscriptView({
   doc,
@@ -68,29 +55,22 @@ export function ManuscriptView({
   onChecks: (open: boolean) => void
   onOpenElement: (id: ID) => void
 }) {
-  const { undo } = useActions()
-  const [mode, setMode] = useState<'write' | 'read'>('write')
+  const { perform } = useActions()
+  const navigate = useNavigate()
   const [flash, setFlash] = useState<ID | null>(null)
-  const sections = useMemo(() => manuscriptSections(plan), [plan])
+  // Each scene's writing is its document in the Writing Studio (D69).
+  const docs = useMemo(() => sceneDocuments(doc), [doc])
+  const sections = useMemo(() => manuscriptSections(plan, docs), [plan, docs])
   const issues = useMemo(() => continuityIssues(doc, plan), [doc, plan])
   const total = sections.reduce((n, s) => n + s.words, 0)
   const goal = plan.wordGoal ?? 0
   const pct = goal ? Math.min(100, Math.round((total / goal) * 100)) : 0
 
-  const setScene = (
-    id: ID,
-    label: string,
-    change: (n: PlanNode) => Partial<PlanNode>,
-    key?: string,
-  ) =>
-    edit(
-      label,
-      (p) => {
-        const n = findPlanNode(p.outline.nodes, id)
-        return n ? { outline: setNodeFields(p.outline, id, change(n)) } : {}
-      },
-      key,
-    )
+  /** Open a scene's writing in the Writing Studio (making its document the first time). */
+  function write(sceneId: ID) {
+    const r = perform('Write scene', (ctx, d) => ensureSceneDocument(d!, story.id, sceneId, ctx))
+    if (r) navigate(`/space/${doc.space.id}/write/${r.document.id}`)
+  }
 
   const goTo = (id: ID) => {
     document.getElementById(`ms-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -100,7 +80,7 @@ export function ManuscriptView({
 
   function download(format: ExportFormat, sceneTitles: boolean) {
     const f = FORMATS.find((x) => x.format === format)!
-    const text = exportManuscript(plan, story.title, format, { sceneTitles })
+    const text = exportManuscript(plan, story.title, format, { sceneTitles }, docs)
     saveFile(new TextEncoder().encode(text), `${story.title || 'Manuscript'}.${format}`, f.mime)
   }
 
@@ -140,19 +120,6 @@ export function ManuscriptView({
             </span>
           )}
           {goal > 0 && <span className={styles.hint}>{pct}%</span>}
-        </div>
-        <div className={styles.modes} role="radiogroup" aria-label="Manuscript mode">
-          {(['write', 'read'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={mode === m}
-              onClick={() => setMode(m)}
-            >
-              {m === 'write' ? 'Write' : 'Read'}
-            </button>
-          ))}
         </div>
         <Menu
           align="end"
@@ -209,11 +176,12 @@ export function ManuscriptView({
           )}
         </nav>
 
-        <div className={styles.pages} data-mode={mode}>
+        <div className={styles.pages} data-mode="read">
           {sections.map((s, i) => {
             const sc = s.ref.scene
             const title = readText(sc.text) || 'Untitled scene'
-            const versions = [...(sc.revisions ?? [])].reverse()
+            const written = docs.get(sc.id)
+            const html = written && written.words ? toHtml(written.content) : ''
             return (
               <section
                 key={sc.id}
@@ -233,96 +201,39 @@ export function ManuscriptView({
                     </h3>
                   ),
                 )}
-                {mode === 'read' ? (
-                  <>
-                    {i > 0 && s.headings.length === 0 && (
-                      <p className={styles.break} aria-hidden="true">
-                        * * *
-                      </p>
-                    )}
-                    {(sc.draft ?? '').trim() ? (
-                      readText(sc.draft ?? '')
-                        .split(/\n\s*\n/)
-                        .filter((p) => p.trim())
-                        .map((p, k) => (
-                          <p key={k} className={styles.prose}>
-                            {p.trim()}
-                          </p>
-                        ))
-                    ) : (
-                      <p className={styles.unwritten}>
-                        Scene {s.ref.number}, “{title}”, isn’t written yet.
-                      </p>
-                    )}
-                  </>
+                <header className={styles.sceneHead}>
+                  <span className={styles.sceneTitle}>
+                    {s.ref.number}. {title}
+                  </span>
+                  <span className={styles.hint}>
+                    {s.words ? plural(s.words, 'word') : 'Not written yet'}
+                  </span>
+                  <Button variant="secondary" size="sm" onClick={() => write(sc.id)}>
+                    <PenLine size={13} aria-hidden="true" /> {s.words ? 'Write' : 'Start writing'}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    aria-label={`Plan scene ${s.ref.number}`}
+                    title="The scene’s plan"
+                    onClick={() => onOpenElement(sc.id)}
+                  >
+                    <Maximize2 size={13} />
+                  </Button>
+                </header>
+                {i > 0 && s.headings.length === 0 && html && (
+                  <p className={styles.break} aria-hidden="true">
+                    * * *
+                  </p>
+                )}
+                {html ? (
+                  // Our own writing, turned to HTML with every piece of text escaped (core/richText).
+                  <div className={styles.prose} dangerouslySetInnerHTML={{ __html: html }} />
                 ) : (
-                  <>
-                    <header className={styles.sceneHead}>
-                      <span className={styles.sceneTitle}>
-                        {s.ref.number}. {title}
-                      </span>
-                      <span className={styles.hint}>{plural(s.words, 'word')}</span>
-                      <Menu
-                        align="end"
-                        trigger={
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-label={`Versions of scene ${s.ref.number}`}
-                          >
-                            <History size={14} aria-hidden="true" />
-                            {versions.length > 0 && versions.length}
-                          </Button>
-                        }
-                        items={[
-                          {
-                            label: 'Keep this version',
-                            onSelect: () => {
-                              setScene(sc.id, 'Keep version', (n) =>
-                                keepVersion(n, Date.now(), newId),
-                              )
-                              toast(`Kept a version of scene ${s.ref.number}`)
-                            },
-                          },
-                          ...versions.map((v) => ({
-                            label: `Restore ${when(v.at)} · ${plural(wordCount(v.text), 'word')}${v.note ? ` (${v.note.toLowerCase()})` : ''}`,
-                            onSelect: () => {
-                              setScene(sc.id, 'Restore version', (n) =>
-                                restoreVersion(n, v.id, Date.now(), newId),
-                              )
-                              toast('Restored — what was there is kept as a version', {
-                                action: { label: 'Undo', run: () => undo() },
-                              })
-                            },
-                          })),
-                        ]}
-                      />
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        iconOnly
-                        aria-label={`Open scene ${s.ref.number}`}
-                        title="Open the scene"
-                        onClick={() => onOpenElement(sc.id)}
-                      >
-                        <Maximize2 size={13} />
-                      </Button>
-                    </header>
-                    <AutoTextarea
-                      className={styles.text}
-                      value={sc.draft ?? ''}
-                      aria-label={`Scene ${s.ref.number} draft`}
-                      placeholder={sc.summary ? readText(sc.summary) : 'Write the scene…'}
-                      onChange={(draft) =>
-                        setScene(
-                          sc.id,
-                          'Write',
-                          (n) => writeDraft(n, draft, Date.now(), newId),
-                          `draft:${sc.id}`,
-                        )
-                      }
-                    />
-                  </>
+                  <p className={styles.unwritten}>
+                    {sc.summary ? readText(sc.summary) : `“${title}” isn’t written yet.`}
+                  </p>
                 )}
               </section>
             )

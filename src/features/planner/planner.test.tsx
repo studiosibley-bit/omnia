@@ -1,10 +1,13 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { routes } from '../../app/App'
 import { createEntity, createProject, createSpace } from '../../core/ops'
 import { currentPlan, newArc, plansOf, scenesInOrder, updatePlan } from '../../core/plans'
+import { ensureSceneDocument } from '../../core/manuscript'
+import { fromProse } from '../../core/richText'
+import { setContent } from '../../core/writing'
 import { WorkspaceProvider } from '../../state/react'
 import { createWorkspaceStore } from '../../state/workspace'
 import { createMemoryAdapter } from '../../storage/memory'
@@ -132,15 +135,21 @@ describe('Story planner', () => {
   })
 
   it('runs a writing sprint that counts the words written', async () => {
-    const { user } = await setup()
+    const { s, plan, project, user } = await setup()
     await user.click(await screen.findByRole('button', { name: /Start planning/ }))
     await user.click(await screen.findByRole('tab', { name: 'Overview' }))
     await user.click(screen.getByRole('button', { name: 'Add Scene' }))
     await user.click(screen.getByRole('button', { name: /Sprint/ }))
     await user.click(screen.getByRole('radio', { name: '10 min' }))
     await user.click(screen.getByRole('button', { name: 'Start' }))
-    await user.click(screen.getByRole('tab', { name: 'Manuscript' }))
-    await user.type(screen.getByRole('textbox', { name: 'Scene 1 draft' }), 'Four words right here')
+    // Writing the scene in the Writing Studio (D69): its document gets the words.
+    const sceneId = scenesInOrder(plan()!.outline)[0]!.scene.id
+    act(() => {
+      const r = s().perform('Write', (ctx, d) => ensureSceneDocument(d!, project.id, sceneId, ctx))!
+      s().perform('Write', (ctx, d) =>
+        setContent(d!, r.document.id, fromProse('Four words right here'), ctx),
+      )
+    })
     const pill = await screen.findByRole('button', { name: /Sprint: .* left, 4 words written/ })
     await user.click(pill)
     await user.click(await screen.findByRole('menuitem', { name: 'End the sprint now' }))
@@ -149,15 +158,28 @@ describe('Story planner', () => {
     await user.click(within(done).getByRole('button', { name: 'Done' }))
   })
 
-  it('writes scenes in the manuscript, read in order', async () => {
-    const { plan, user } = await setup()
+  it('reads the story as one book; Write opens the scene’s one document', async () => {
+    const { s, plan, project, user } = await setup()
     await user.click(await screen.findByRole('button', { name: /Start planning/ }))
     await user.click(await screen.findByRole('tab', { name: 'Overview' }))
     await user.click(screen.getByRole('button', { name: 'Add Scene' }))
     await user.click(screen.getByRole('tab', { name: 'Manuscript' }))
-    await user.type(screen.getByRole('textbox', { name: 'Scene 1 draft' }), 'It was cold.')
-    await waitFor(() => expect(scenesInOrder(plan()!.outline)[0]!.scene.draft).toBe('It was cold.'))
+    expect(screen.getByText('Not written yet')).toBeInTheDocument()
+    // The scene is written in the Writing Studio (D69); its words read here, in order.
+    const sceneId = scenesInOrder(plan()!.outline)[0]!.scene.id
+    act(() => {
+      const r = s().perform('Write', (ctx, d) => ensureSceneDocument(d!, project.id, sceneId, ctx))!
+      s().perform('Write', (ctx, d) =>
+        setContent(d!, r.document.id, fromProse('It was cold.'), ctx),
+      )
+    })
+    expect(await screen.findByText('It was cold.')).toBeInTheDocument()
     expect(screen.getByText('3 words')).toBeInTheDocument()
+    // Write goes to that same document — never a second one.
+    await user.click(screen.getByRole('button', { name: 'Write' }))
+    expect(Object.values(s().doc!.documents).filter((d) => d.planNodeId === sceneId)).toHaveLength(
+      1,
+    )
   })
 
   it('starts from a chosen structure and shows it as an outline', async () => {

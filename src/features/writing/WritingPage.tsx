@@ -16,6 +16,7 @@ import {
   Ellipsis,
   FileText,
   Focus,
+  ListTree,
   Folder,
   PanelLeft,
   PanelRight,
@@ -23,7 +24,7 @@ import {
   Star,
   Trash2,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate, useParams } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
 import type { ID, WritingDoc } from '../../core/model/types'
@@ -34,19 +35,30 @@ import {
   kindInfo,
   trashDocument,
   updateDocument,
+  isScript,
+  settingsOf,
 } from '../../core/writing'
 import { useActions, useWorkspace } from '../../state/react'
 import { AutoTextarea } from '../../ui/AutoTextarea'
 import { Button } from '../../ui/Button'
 import { Menu } from '../../ui/Menu'
+import { Segmented } from '../../ui/Segmented'
 import { toast } from '../../ui/toast'
 import { NotFound } from '../space/SpaceLayout'
 import { DocumentEditor } from './editor/DocumentEditor'
 import { documentExtensions } from './editor/extensions'
+import { scriptExtensions } from './editor/screenplay'
+import { ScriptSuggest, ScriptToolbar, TitlePageCard, TitlePageDialog } from './editor/ScriptTools'
+import { liveEntities } from '../../core/doc'
+import type { RichContent } from '../../core/model/types'
+import { isScriptElement, toProseContent, toScriptContent } from '../../core/screenplay'
 import { FindBar } from './editor/FindBar'
 import { StatusBar } from './editor/StatusBar'
 import { Toolbar } from './editor/Toolbar'
 import { SidePanel, type PanelTab } from './Panels'
+import { StoryOrganizer } from './StoryOrganizer'
+import { renameSceneDocument, sceneOf, titleOf } from '../../core/manuscript'
+import { scenesInOrder, unitLabel } from '../../core/plans'
 import styles from './Writing.module.css'
 
 /** Panel choices are remembered per computer. */
@@ -86,7 +98,8 @@ export default function WritingPage() {
         back="Back to Writing"
       />
     )
-  return <Writing key={d.id} doc={doc} document={d} />
+  // A script and a prose document use different editors: switching kind starts the right one.
+  return <Writing key={`${d.id}:${isScript(d.kind) ? 'script' : 'prose'}`} doc={doc} document={d} />
 }
 
 function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) {
@@ -99,7 +112,43 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
   const [tab, setTab] = useRemembered<PanelTab>('studio.write.tab', 'outline')
   const [find, setFind] = useState(false)
   const [focus, setFocus] = useState(false)
-  const extensions = useMemo(() => documentExtensions(kindInfo(d.kind).placeholder), [d.kind])
+  const script = isScript(d.kind)
+  const [titlePage, setTitlePage] = useState(false)
+  // Character names for script suggestions: the space's Characters (and People), read when asked.
+  const docRef = useRef(doc)
+  docRef.current = doc
+  const extensions = useMemo(
+    () =>
+      script
+        ? scriptExtensions(() => {
+            const d0 = docRef.current
+            const people = new Set(
+              Object.values(d0.entityTypes)
+                .filter((t) => t.presetKey === 'character' || t.presetKey === 'person')
+                .map((t) => t.id),
+            )
+            return liveEntities(d0)
+              .filter((e) => people.has(e.typeId) && e.title.trim())
+              .map((e) => e.title.trim())
+          })
+        : documentExtensions(kindInfo(d.kind).placeholder),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [script, d.kind],
+  )
+  // Words written as prose open in a script as script lines, and the other way round.
+  const prepare = useCallback(
+    (c: RichContent | null) => {
+      if (!c) return c
+      const scriptNodes = (c.content ?? []).some((n) => isScriptElement(n.type))
+      const proseNodes = (c.content ?? []).some(
+        (n) => !isScriptElement(n.type) && n.type !== 'pageBreak',
+      )
+      if (script && proseNodes) return toScriptContent(c)
+      if (!script && scriptNodes) return toProseContent(c)
+      return c
+    },
+    [script],
+  )
   const onReady = useCallback((e: Editor | null) => setEditor(e), [])
 
   // Focus mode hides the app around the page too.
@@ -131,6 +180,12 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
 
   const info = kindInfo(d.kind)
   const project = d.projectId ? doc.projects[d.projectId] : undefined
+  // The writing of a scene (or part) of a story (D69): the outline is its organizer.
+  const scene = sceneOf(doc, d)
+  const sceneNumber = scene
+    ? scenesInOrder(scene.plan.outline).find((r) => r.scene.id === scene.node.id)?.number
+    : undefined
+  const title = scene ? titleOf(doc, d) : d.title
 
   return (
     <div className={styles.page} data-focus={focus || undefined}>
@@ -153,20 +208,35 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
         <AutoTextarea
           singleLine
           className={styles.title}
-          value={d.title}
-          placeholder="Untitled"
-          aria-label="Document title"
-          onChange={(title) =>
-            perform('Rename document', (ctx, x) => updateDocument(x!, d.id, { title }, ctx), {
-              coalesceKey: `doc-title:${d.id}`,
-            })
+          value={title}
+          placeholder={scene ? 'Untitled scene' : 'Untitled'}
+          aria-label={scene ? 'Scene title' : 'Document title'}
+          onChange={(next) =>
+            perform(
+              'Rename document',
+              (ctx, x) =>
+                scene
+                  ? renameSceneDocument(x!, d.id, next, ctx)
+                  : updateDocument(x!, d.id, { title: next }, ctx),
+              { coalesceKey: `doc-title:${d.id}` },
+            )
           }
           onEnter={() => editor?.commands.focus('start')}
         />
         <span className={styles.kind}>
-          {info.label}
-          {project && ` · ${project.title || 'Untitled'}`}
+          {scene
+            ? `${sceneNumber ? `Scene ${sceneNumber}` : unitLabel(scene.plan, scene.node.kind ?? 'scene')} · ${project?.title || 'Untitled story'}`
+            : `${info.label}${project ? ` · ${project.title || 'Untitled'}` : ''}`}
         </span>
+        {scene && project && (
+          <Link
+            className={styles.planLink}
+            to={`${base}/story/${project.id}?view=outline&scene=${scene.node.id}`}
+            title="This scene in the Story Planner: its summary, who’s in it, where, threads…"
+          >
+            <ListTree size={14} aria-hidden="true" /> Plan
+          </Link>
+        )}
         <Button
           variant="ghost"
           size="sm"
@@ -181,6 +251,34 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
         >
           <Star size={16} className={d.favorite ? styles.starOn : undefined} />
         </Button>
+        {!script && (
+          <span
+            className={styles.viewToggle}
+            title="Continuous: the full-width writing area. Page layout: real pages, with margins, headers, footers and page breaks."
+          >
+            <Segmented
+              label="View"
+              options={[
+                { value: 'continuous', label: 'Continuous' },
+                { value: 'page', label: 'Page layout' },
+              ]}
+              value={settingsOf(d).view ?? 'continuous'}
+              onChange={(view) =>
+                perform(
+                  'Change view',
+                  (ctx, x) =>
+                    updateDocument(
+                      x!,
+                      d.id,
+                      { settings: { ...x!.documents[d.id]?.settings, view } },
+                      ctx,
+                    ),
+                  { record: false },
+                )
+              }
+            />
+          </span>
+        )}
         <Button
           variant={focus ? 'secondary' : 'ghost'}
           size="sm"
@@ -238,23 +336,51 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
         />
       </header>
 
-      {editor && !focus && (
-        <Toolbar editor={editor} spaceId={doc.space.id} onFind={() => setFind(true)} />
-      )}
+      {editor &&
+        !focus &&
+        (script ? (
+          <ScriptToolbar
+            editor={editor}
+            document={d}
+            onFind={() => setFind(true)}
+            onTitlePage={() => setTitlePage(true)}
+          />
+        ) : (
+          <Toolbar editor={editor} spaceId={doc.space.id} onFind={() => setFind(true)} />
+        ))}
       {editor && find && <FindBar editor={editor} onClose={() => setFind(false)} />}
 
       <div className={styles.body}>
-        {navOpen && !focus && <DocNav doc={doc} current={d} />}
+        {navOpen &&
+          !focus &&
+          (scene && project ? (
+            <StoryOrganizer
+              doc={doc}
+              plan={scene.plan}
+              storyId={project.id}
+              currentNodeId={scene.node.id}
+            />
+          ) : (
+            <DocNav doc={doc} current={d} />
+          ))}
         <div
           className={styles.scroller}
           onClick={(e) => e.target === e.currentTarget && editor?.commands.focus('end')}
         >
-          <DocumentEditor document={d} extensions={extensions} onReady={onReady} />
+          {script && !focus && <TitlePageCard document={d} onEdit={() => setTitlePage(true)} />}
+          <DocumentEditor
+            document={d}
+            extensions={extensions}
+            onReady={onReady}
+            prepare={prepare}
+          />
+          {script && editor && <ScriptSuggest editor={editor} />}
         </div>
         {panelOpen && !focus && <SidePanel tab={tab} onTab={setTab} editor={editor} document={d} />}
       </div>
 
       {editor && <StatusBar editor={editor} goal={d.goal} />}
+      {titlePage && <TitlePageDialog document={d} onClose={() => setTitlePage(false)} />}
     </div>
   )
 }

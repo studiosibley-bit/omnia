@@ -35,7 +35,8 @@ import styles from './LibraryPage.module.css'
 export function LibraryPage() {
   const spaces = useWorkspaceShallow(liveSpaces)
   const trashed = useWorkspaceShallow(trashedSpaces)
-  const { closeSpace, importSpaceFile, backupAll, getSetting, setSetting, perform } = useActions()
+  const { closeSpace, importSpaceFile, backupAll, getSetting, setSetting, perform, putRevisions } =
+    useActions()
   const navigate = useNavigate()
 
   // Backup reminder: a week of changes without a backup (D26).
@@ -80,6 +81,7 @@ export function LibraryPage() {
   function openShowcase() {
     const r = perform('Create example story', (ctx) => buildShowcaseWorld(ctx))
     if (r) {
+      void putRevisions(r.revisions)
       toast('Here’s a full example story — every tool filled in. Change anything you like.')
       navigate(`/space/${r.space.id}`)
     }

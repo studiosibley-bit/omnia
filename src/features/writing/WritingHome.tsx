@@ -7,6 +7,7 @@
 import {
   Archive,
   ArchiveRestore,
+  BookOpen,
   ChevronRight,
   Clock,
   Copy,
@@ -31,7 +32,7 @@ import {
 import { useMemo, useState, type DragEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
-import type { ID, WritingDoc, WritingKind } from '../../core/model/types'
+import type { ID, WritingDoc, WritingKind, WritingSettings } from '../../core/model/types'
 import {
   childrenOf,
   createDocument,
@@ -39,6 +40,7 @@ import {
   duplicateDocument,
   folderTrail,
   foldersIn,
+  isScript,
   kindInfo,
   liveDocuments,
   moveDocumentTo,
@@ -51,12 +53,16 @@ import {
   type Place,
 } from '../../core/writing'
 import { useActions, useWorkspace } from '../../state/react'
+import { sceneDocuments, titleOf } from '../../core/manuscript'
+import { currentPlan, scenesInOrder } from '../../core/plans'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
 import { Menu, type MenuItem } from '../../ui/Menu'
+import { Segmented } from '../../ui/Segmented'
 import { TextField } from '../../ui/TextField'
 import { toast } from '../../ui/toast'
 import { KindIcon } from './KindIcon'
+import { PageSetupFields } from './PageSetup'
 import { toPlainText } from '../../core/richText'
 import styles from './Writing.module.css'
 
@@ -153,9 +159,10 @@ export function WritingHome() {
   let shown: WritingDoc[]
   let folders: WritingDoc[] = []
   if (view === 'place') {
-    const here = childrenOf(doc, place.projectId, place.parentId).filter(
-      (d) => !d.archived && !d.template,
-    )
+    // A story's scenes are organised by its outline (D69): they show as one Manuscript card.
+    const here = childrenOf(doc, place.projectId, place.parentId)
+      .filter((d) => !d.planNodeId)
+      .filter((d) => !d.archived && !d.template)
     folders = here.filter((d) => d.role === 'folder')
     shown = here.filter((d) => d.role === 'document')
   } else if (view === 'all') shown = normal
@@ -193,6 +200,24 @@ export function WritingHome() {
   }
   const totalWords = list.reduce((n, d) => n + (d.template ? 0 : d.words), 0)
   const tags = tagsInUse(normal)
+  // A story's manuscript (D69): its scenes' writing, opened at the first scene.
+  const manuscript = (() => {
+    if (view !== 'place' || !place.projectId) return null
+    const plan = currentPlan(doc, place.projectId)
+    if (!plan) return null
+    const refs = scenesInOrder(plan.outline)
+    const docs = sceneDocuments(doc)
+    const first = refs.find((r) => docs.has(r.scene.id)) ?? refs[0]
+    return {
+      scenes: refs.length,
+      written: refs.filter((r) => (docs.get(r.scene.id)?.words ?? 0) > 0).length,
+      words: refs.reduce((n, r) => n + (docs.get(r.scene.id)?.words ?? 0), 0),
+      to:
+        first && docs.get(first.scene.id)
+          ? `${base}/write/${docs.get(first.scene.id)!.id}`
+          : `${base}/story/${place.projectId}?view=manuscript`,
+    }
+  })()
 
   const placeName = (projectId: ID | null) =>
     projectId ? doc.projects[projectId]?.title || 'Untitled project' : 'On their own'
@@ -559,6 +584,18 @@ export function WritingHome() {
           </div>
         </div>
 
+        {view === 'place' && !place.parentId && !query.trim() && manuscript && (
+          <Link to={manuscript.to} className={styles.manuscriptCard}>
+            <BookOpen size={20} aria-hidden="true" />
+            <span>
+              <span className={styles.docTitle}>Manuscript</span>
+              <span className={styles.docMeta}>
+                {manuscript.written} of {manuscript.scenes} scenes written ·{' '}
+                {manuscript.words.toLocaleString()} words — organised by the story’s outline
+              </span>
+            </span>
+          </Link>
+        )}
         {folders.length > 0 && !query.trim() && (
           <ul className={styles.folderRow} aria-label="Folders">
             {folders.map((f) => {
@@ -592,6 +629,7 @@ export function WritingHome() {
 
         {list.length === 0 ? (
           <Empty
+            hasManuscript={!!manuscript}
             view={view}
             query={query}
             hasAny={normal.length > 0}
@@ -610,7 +648,7 @@ export function WritingHome() {
                   snippet={snippets.get(d.id) ?? null}
                   showPlace={view !== 'place'}
                 />
-                <CardMenu items={actionsFor(d)} name={d.title || 'Untitled'} />
+                <CardMenu items={actionsFor(d)} name={titleOf(doc, d) || 'Untitled'} />
               </li>
             ))}
           </ul>
@@ -642,7 +680,7 @@ export function WritingHome() {
                       {d.favorite && (
                         <Star size={12} className={styles.starOn} aria-label="Favourite" />
                       )}
-                      {d.title || 'Untitled'}
+                      {titleOf(doc, d) || 'Untitled'}
                     </Link>
                     {snippets.get(d.id) && (
                       <span className={styles.rowSnippet}>{snippets.get(d.id)}</span>
@@ -750,7 +788,7 @@ function DocCard({
         {d.favorite && <Star size={12} className={styles.starOn} aria-label="Favourite" />}
         {d.status === 'done' && <span className={styles.doneBadge}>Done</span>}
       </span>
-      <span className={styles.docTitle}>{d.title || 'Untitled'}</span>
+      <span className={styles.docTitle}>{titleOf(doc, d) || 'Untitled'}</span>
       <span className={styles.docSnippet} data-match={snippet ? '' : undefined}>
         {text || 'Empty'}
       </span>
@@ -774,6 +812,7 @@ function DocCard({
 }
 
 function Empty({
+  hasManuscript,
   view,
   query,
   hasAny,
@@ -781,6 +820,7 @@ function Empty({
   onFolder,
   folders,
 }: {
+  hasManuscript?: boolean
   view: View
   query: string
   hasAny: boolean
@@ -790,6 +830,16 @@ function Empty({
 }) {
   if (query.trim()) return <p className={styles.homeLede}>Nothing matches “{query}”.</p>
   if (view === 'place' && folders > 0) return null
+  if (view === 'place' && hasManuscript)
+    return (
+      <p className={styles.homeLede}>
+        The story’s other writing — a synopsis, notes, research, a query letter — goes here, beside
+        its manuscript.{' '}
+        <button type="button" className={styles.crumb} onClick={onNew}>
+          New document
+        </button>
+      </p>
+    )
   const text: Record<View, string> = {
     recent: hasAny
       ? 'Nothing opened lately.'
@@ -964,6 +1014,13 @@ export function NewDocumentDialog({
   const navigate = useNavigate()
   const [title, setTitle] = useState('')
   const [choice, setChoice] = useState<{ kind: WritingKind } | { template: ID }>({ kind: 'novel' })
+  // Page setup (D71): a second step, starting from the kind's defaults.
+  const [step, setStep] = useState<'kind' | 'setup'>('kind')
+  const [setup, setSetup] = useState<WritingSettings>({})
+  const pick = (next: { kind: WritingKind } | { template: ID }) => {
+    setChoice(next)
+    setSetup({})
+  }
   const [projectId, setProjectId] = useState<ID | ''>(place?.projectId ?? '')
   const projects = Object.values(doc.projects).filter((p) => !p.deletedAt)
   const templates = liveDocuments(doc).filter((d) => d.template && d.role === 'document')
@@ -974,11 +1031,22 @@ export function NewDocumentDialog({
     const r = perform('New document', (ctx, d) =>
       'template' in choice
         ? createFromTemplate(d!, choice.template, { title: title.trim(), ...where }, ctx)
-        : createDocument(d!, { title: title.trim(), kind: choice.kind, ...where }, ctx),
+        : createDocument(
+            d!,
+            {
+              title: title.trim(),
+              kind: choice.kind,
+              ...where,
+              ...(Object.keys(setup).length ? { settings: setup } : {}),
+            },
+            ctx,
+          ),
     )
     if (!r) return
     onOpenChange(false)
     setTitle('')
+    setStep('kind')
+    setSetup({})
     navigate(`/space/${doc.space.id}/write/${r.document.id}`)
   }
 
@@ -986,92 +1054,142 @@ export function NewDocumentDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="New document"
-      description="Each kind comes set up for that sort of writing; you can change its settings any time."
+      title={
+        step === 'setup' && 'kind' in choice
+          ? `Set up the page — ${kindInfo(choice.kind).label}`
+          : 'New document'
+      }
+      description={
+        step === 'setup'
+          ? 'Already set up for this kind of writing. Change anything you like — or later, under Details.'
+          : 'Each kind comes set up for that sort of writing; you can change its settings any time.'
+      }
       width="lg"
       onSubmit={submit}
       footer={
-        <>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button variant="primary" type="submit">
-            Start writing
-          </Button>
-        </>
+        step === 'setup' ? (
+          <>
+            <Button variant="ghost" onClick={() => setStep('kind')}>
+              Back
+            </Button>
+            <Button variant="primary" type="submit">
+              Start writing
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button variant="ghost" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            {'kind' in choice && (
+              <Button variant="secondary" onClick={() => setStep('setup')}>
+                Page setup…
+              </Button>
+            )}
+            <Button variant="primary" type="submit">
+              Start writing
+            </Button>
+          </>
+        )
       }
     >
-      <TextField
-        label="Title"
-        value={title}
-        autoFocus
-        maxLength={160}
-        placeholder="Untitled"
-        onChange={(e) => setTitle(e.target.value)}
-      />
-      <fieldset className={styles.kinds}>
-        <legend className={styles.kindsLegend}>What are you writing?</legend>
-        {WRITING_KINDS.map((k) => (
-          <label
-            key={k.kind}
-            className={styles.kindOption}
-            data-selected={('kind' in choice && choice.kind === k.kind) || undefined}
-          >
-            <input
-              type="radio"
-              name="kind"
-              checked={'kind' in choice && choice.kind === k.kind}
-              onChange={() => setChoice({ kind: k.kind })}
-              className="visually-hidden"
-            />
-            <KindIcon kind={k.kind} size={18} aria-hidden="true" />
-            <span className={styles.kindLabel}>{k.label}</span>
-            <span className={styles.kindDesc}>{k.description}</span>
-          </label>
-        ))}
-      </fieldset>
-      {templates.length > 0 && (
-        <fieldset className={styles.kinds}>
-          <legend className={styles.kindsLegend}>Or start from one of your templates</legend>
-          {templates.map((t) => (
-            <label
-              key={t.id}
-              className={styles.kindOption}
-              data-selected={('template' in choice && choice.template === t.id) || undefined}
-            >
-              <input
-                type="radio"
-                name="kind"
-                checked={'template' in choice && choice.template === t.id}
-                onChange={() => setChoice({ template: t.id })}
-                className="visually-hidden"
+      {step === 'setup' && 'kind' in choice ? (
+        <>
+          <PageSetupFields
+            settings={{ ...kindInfo(choice.kind).settings, ...setup }}
+            onChange={(c) => setSetup((prev) => ({ ...prev, ...c }))}
+            script={isScript(choice.kind)}
+          />
+          {!isScript(choice.kind) && (
+            <div className={styles.field}>
+              <span>Open in</span>
+              <Segmented
+                label="Open in"
+                options={[
+                  { value: 'continuous', label: 'Continuous view' },
+                  { value: 'page', label: 'Page layout view' },
+                ]}
+                value={setup.view ?? 'continuous'}
+                onChange={(view) => setSetup((prev) => ({ ...prev, view }))}
               />
-              <LayoutTemplate size={18} aria-hidden="true" />
-              <span className={styles.kindLabel}>{t.title || 'Untitled template'}</span>
-              <span className={styles.kindDesc}>
-                {kindInfo(t.kind).label}
-                {t.words ? ` · ${t.words.toLocaleString()} words` : ''}
-              </span>
-            </label>
-          ))}
-        </fieldset>
-      )}
-      {projects.length > 0 && (
-        <label className={styles.field}>
-          <span>Where</span>
-          <select
-            className={styles.input}
-            value={projectId}
-            onChange={(e) => setProjectId(e.target.value)}
-          >
-            <option value="">On its own (not in a project)</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                In {p.title || 'Untitled'}
-              </option>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <TextField
+            label="Title"
+            value={title}
+            autoFocus
+            maxLength={160}
+            placeholder="Untitled"
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <fieldset className={styles.kinds}>
+            <legend className={styles.kindsLegend}>What are you writing?</legend>
+            {WRITING_KINDS.map((k) => (
+              <label
+                key={k.kind}
+                className={styles.kindOption}
+                data-selected={('kind' in choice && choice.kind === k.kind) || undefined}
+              >
+                <input
+                  type="radio"
+                  name="kind"
+                  checked={'kind' in choice && choice.kind === k.kind}
+                  onChange={() => pick({ kind: k.kind })}
+                  className="visually-hidden"
+                />
+                <KindIcon kind={k.kind} size={18} aria-hidden="true" />
+                <span className={styles.kindLabel}>{k.label}</span>
+                <span className={styles.kindDesc}>{k.description}</span>
+              </label>
             ))}
-          </select>
-        </label>
+          </fieldset>
+          {templates.length > 0 && (
+            <fieldset className={styles.kinds}>
+              <legend className={styles.kindsLegend}>Or start from one of your templates</legend>
+              {templates.map((t) => (
+                <label
+                  key={t.id}
+                  className={styles.kindOption}
+                  data-selected={('template' in choice && choice.template === t.id) || undefined}
+                >
+                  <input
+                    type="radio"
+                    name="kind"
+                    checked={'template' in choice && choice.template === t.id}
+                    onChange={() => pick({ template: t.id })}
+                    className="visually-hidden"
+                  />
+                  <LayoutTemplate size={18} aria-hidden="true" />
+                  <span className={styles.kindLabel}>{t.title || 'Untitled template'}</span>
+                  <span className={styles.kindDesc}>
+                    {kindInfo(t.kind).label}
+                    {t.words ? ` · ${t.words.toLocaleString()} words` : ''}
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          {projects.length > 0 && (
+            <label className={styles.field}>
+              <span>Where</span>
+              <select
+                className={styles.input}
+                value={projectId}
+                onChange={(e) => setProjectId(e.target.value)}
+              >
+                <option value="">On its own (not in a project)</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    In {p.title || 'Untitled'}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </>
       )}
     </Dialog>
   )

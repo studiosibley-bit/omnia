@@ -7,6 +7,7 @@ import { useEditorState } from '@tiptap/react'
 import { Check, CircleAlert, LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useWorkspace } from '../../../state/react'
+import { pagesKey } from './screenplay'
 import styles from '../Writing.module.css'
 
 function count(editor: Editor) {
@@ -47,6 +48,11 @@ export function StatusBar({ editor, goal }: { editor: Editor; goal?: number }) {
   })
   const st = { ...totals, pickedWords: picked.words, pickedChars: picked.chars }
   const minutes = Math.max(1, Math.round(st.words / 230))
+  // Scripts (D70): pages, and the rule of thumb of a minute of screen time a page.
+  const pages = useEditorState({
+    editor,
+    selector: ({ editor: e }) => pagesKey.getState(e.state)?.pages ?? null,
+  })
   return (
     <footer className={styles.status} aria-label="Document status">
       <span>
@@ -57,6 +63,12 @@ export function StatusBar({ editor, goal }: { editor: Editor; goal?: number }) {
           </>
         ) : (
           <>
+            {pages !== null && (
+              <>
+                <strong>{pages}</strong> {pages === 1 ? 'page' : 'pages'} · about {pages} min on
+                screen ·{' '}
+              </>
+            )}
             <strong>{st.words.toLocaleString()}</strong> words · {st.chars.toLocaleString()}{' '}
             characters · {minutes} min read
           </>

@@ -252,6 +252,29 @@ describe('organising writing (D68)', () => {
     expect(childrenOf(s.doc(), story.id, null).map((d) => d.title)).toEqual(['Drafts'])
   })
 
+  it('starts a document with the page set up as chosen (D71)', () => {
+    const s = setup()
+    const { document: d } = s.apply(
+      createDocument(
+        s.doc(),
+        {
+          title: 'Essay',
+          kind: 'essay',
+          settings: { page: 'a4', font: 'garamond', view: 'page' },
+        },
+        s.ctx,
+      ),
+    )
+    expect(d.settings).toEqual({ page: 'a4', font: 'garamond', view: 'page' })
+    // The rest still comes from the kind.
+    expect(settingsOf(d)).toMatchObject({
+      page: 'a4',
+      font: 'garamond',
+      lineHeight: 2,
+      width: 'full',
+    })
+  })
+
   it('saves a template and starts new documents from it', async () => {
     const { saveAsTemplate, createFromTemplate } = await import('./writing')
     const s = setup()
@@ -302,6 +325,46 @@ describe('organising writing (D68)', () => {
     expect(tagsInUse(docs)).toEqual([
       { tag: 'sea', count: 2 },
       { tag: 'walks', count: 1 },
+    ])
+  })
+})
+
+describe('changing kind (D70)', () => {
+  it('turns prose into script lines and back, as one change', async () => {
+    const { changeKind } = await import('./writing')
+    const s = setup()
+    const { document } = s.apply(
+      createDocument(
+        s.doc(),
+        {
+          title: 'Mill',
+          kind: 'short-story',
+          content: {
+            type: 'doc',
+            content: [
+              {
+                type: 'heading',
+                attrs: { level: 2 },
+                content: [{ type: 'text', text: 'The mill' }],
+              },
+              { type: 'paragraph', content: [{ type: 'text', text: 'Rain on the wheel.' }] },
+            ],
+          },
+        },
+        s.ctx,
+      ),
+    )
+    s.apply(changeKind(s.doc(), document.id, 'screenplay', s.ctx))
+    const script = s.doc().documents[document.id]!
+    expect(script.kind).toBe('screenplay')
+    expect(script.content!.content!.map((n) => n.type)).toEqual(['sceneHeading', 'action'])
+    // Within the same family (prose to prose), the words are left alone.
+    s.apply(changeKind(s.doc(), document.id, 'tv', s.ctx))
+    expect(s.doc().documents[document.id]!.content).toEqual(script.content)
+    s.apply(changeKind(s.doc(), document.id, 'essay', s.ctx))
+    expect(s.doc().documents[document.id]!.content!.content!.map((n) => n.type)).toEqual([
+      'heading',
+      'paragraph',
     ])
   })
 })

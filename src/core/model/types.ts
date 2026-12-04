@@ -631,16 +631,45 @@ export interface WritingSettings {
   /** Body text size, in points. */
   size?: number
   lineHeight?: number
-  /** Reading width of the writing column. */
-  width?: 'narrow' | 'medium' | 'wide'
+  /** Width of the writing area in the continuous view: the whole page (default, D71) or a reading column. */
+  width?: 'full' | 'narrow' | 'medium' | 'wide'
   /** Indent the first line of each paragraph (books) rather than spacing paragraphs apart. */
   indent?: boolean
-  page?: 'letter' | 'a4'
-  /** Page margins, in inches. */
+  /** Space after each paragraph, in lines (when not indenting). */
+  paragraphSpacing?: number
+  /** Paper (D71). */
+  page?: PaperSize
+  /** Custom paper, in inches (portrait). */
+  pageWidth?: number
+  pageHeight?: number
+  orientation?: 'portrait' | 'landscape'
+  /** One margin for every side, in inches (older documents). */
   margin?: number
+  /** Page margins, in inches. */
+  margins?: { top: number; right: number; bottom: number; left: number }
+  /** Continuous (default) or the page layout, remembered per document (D71). */
+  view?: 'continuous' | 'page'
   header?: string
   footer?: string
   pageNumbers?: boolean
+  /** Scripts: number scenes in the margins. */
+  sceneNumbers?: boolean
+  /** Scripts: the title page (D70). */
+  titlePage?: TitlePage
+}
+
+export type PaperSize = 'letter' | 'a4' | 'legal' | 'a5' | 'custom'
+
+/** A script's title page: what goes on the front. */
+export interface TitlePage {
+  title?: string
+  /** "Written by", "Screenplay by", "Teleplay by"… */
+  credit?: string
+  authors?: string
+  /** "Based on the novel by…" */
+  source?: string
+  draft?: string
+  contact?: string
 }
 
 /**

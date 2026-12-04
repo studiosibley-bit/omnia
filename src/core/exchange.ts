@@ -14,6 +14,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { z } from 'zod'
 import type { SpaceDoc } from './doc'
 import { contentImageIds, mapContent } from './richText'
+import { liftDrafts } from './manuscript'
 import type {
   Entity,
   EntityType,
@@ -30,6 +31,7 @@ import type {
   Project,
   Space,
   StoryPlan,
+  DocRevision,
   WritingDoc,
 } from './model/types'
 
@@ -54,6 +56,8 @@ interface SpaceFile {
   mapItems?: MapItem[]
   /** Added with the Writing Studio (D67). */
   documents?: WritingDoc[]
+  /** Documents' saved versions (D69). */
+  revisions?: DocRevision[]
   /** Added with the story planner. */
   plans?: StoryPlan[]
   images: Array<Omit<ImageRecord, 'data'>>
@@ -89,7 +93,12 @@ export function referencedImageIds(doc: SpaceDoc): ID[] {
   return [...ids]
 }
 
-export function exportSpace(doc: SpaceDoc, images: ImageRecord[], now = Date.now()): Uint8Array {
+export function exportSpace(
+  doc: SpaceDoc,
+  images: ImageRecord[],
+  now = Date.now(),
+  revisions: DocRevision[] = [],
+): Uint8Array {
   const file: SpaceFile = {
     space: doc.space,
     projects: Object.values(doc.projects),
@@ -101,6 +110,7 @@ export function exportSpace(doc: SpaceDoc, images: ImageRecord[], now = Date.now
     mapEdges: Object.values(doc.mapEdges),
     mapItems: Object.values(doc.mapItems),
     documents: Object.values(doc.documents),
+    revisions,
     plans: Object.values(doc.plans),
     images: images.map(({ data: _data, ...meta }) => meta),
   }
@@ -176,6 +186,7 @@ const spaceFile = z.object({
     .optional(),
   mapItems: z.array(z.looseObject({ id: z.string(), mapId: z.string() })).optional(),
   documents: z.array(z.looseObject({ id: z.string(), title: z.string() })).optional(),
+  revisions: z.array(z.looseObject({ id: z.string(), documentId: z.string() })).optional(),
   plans: z
     .array(
       z.looseObject({
@@ -201,6 +212,8 @@ export interface ImportedSpace {
   plans: StoryPlan[]
   mapItems: MapItem[]
   documents: WritingDoc[]
+  /** Documents' saved versions (stored apart from the space, D67). */
+  revisions: DocRevision[]
   images: ImageRecord[]
 }
 
@@ -248,6 +261,30 @@ function readJson<T>(files: Record<string, Uint8Array>, name: string, schema: z.
 
 /** Give everything new ids, rewriting every reference — including @-mentions in text. */
 function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => ID): ImportedSpace {
+  const space = rekeyRecords(data, files, newId)
+  // Files from before the Writing Studio kept scene drafts on the plan: move them into documents (D69).
+  const lifted = liftDrafts(
+    space.space.id,
+    space.plans,
+    Object.fromEntries(space.projects.map((p) => [p.id, p])),
+    space.documents,
+    newId,
+    Date.now(),
+  )
+  const changed = new Map(lifted.plans.map((p) => [p.id, p]))
+  return {
+    ...space,
+    plans: space.plans.map((p) => changed.get(p.id) ?? p),
+    documents: [...space.documents, ...lifted.documents],
+    revisions: [...space.revisions, ...lifted.revisions],
+  }
+}
+
+function rekeyRecords(
+  data: SpaceFile,
+  files: Record<string, Uint8Array>,
+  newId: () => ID,
+): ImportedSpace {
   const map = new Map<ID, ID>()
   const fresh = (old: ID) => {
     let id = map.get(old)
@@ -271,6 +308,7 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
     ...(data.plans ?? []),
     ...(data.mapItems ?? []),
     ...(data.documents ?? []),
+    ...(data.revisions ?? []),
     ...data.images,
   ]) {
     fresh(r.id)
@@ -405,6 +443,15 @@ function rekey(data: SpaceFile, files: Record<string, Uint8Array>, newId: () => 
       ...(d.planNodeId ? { planNodeId: ref(d.planNodeId) } : {}),
       content: d.content ? mapContent(d.content, ref) : null,
     })),
+    revisions: (data.revisions ?? [])
+      .filter((r) => r.documentId && r.content)
+      .map((r) => ({
+        ...r,
+        id: ref(r.id),
+        spaceId,
+        documentId: ref(r.documentId),
+        content: mapContent(r.content, ref),
+      })),
     plans: (data.plans ?? []).map((p) => ({
       ...p,
       id: ref(p.id),

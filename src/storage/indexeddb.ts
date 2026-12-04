@@ -21,6 +21,7 @@ import type {
 import type { Change } from '../core/patch'
 import { newId } from '../core/ids'
 import { upgradeAtlasZones } from '../core/atlas'
+import { liftDrafts } from '../core/manuscript'
 import {
   consolidateV5,
   upgradeEntityV2,
@@ -174,6 +175,44 @@ export const MIGRATIONS: readonly DbMigration[] = [
     stores: {
       documents: 'id, spaceId, projectId, parentId',
       docRevisions: 'id, spaceId, documentId',
+    },
+  },
+  {
+    // Scene drafts move from the plans into the Writing Studio as documents, with their
+    // versions (D69). Nothing is lost; the plans keep their scenes.
+    version: 13,
+    stores: {},
+    upgrade: async (tx) => {
+      const spaces = await tx.table<Space, string>('spaces').toArray()
+      for (const space of spaces) {
+        const plans = await tx
+          .table<StoryPlan, string>('plans')
+          .where('spaceId')
+          .equals(space.id)
+          .toArray()
+        if (!plans.length) continue
+        const projects = await tx
+          .table<Project, string>('projects')
+          .where('spaceId')
+          .equals(space.id)
+          .toArray()
+        const documents = await tx
+          .table<WritingDoc, string>('documents')
+          .where('spaceId')
+          .equals(space.id)
+          .toArray()
+        const lifted = liftDrafts(
+          space.id,
+          plans,
+          Object.fromEntries(projects.map((p) => [p.id, p])),
+          documents,
+          newId,
+          Date.now(),
+        )
+        if (lifted.documents.length) await tx.table('documents').bulkPut(lifted.documents)
+        if (lifted.revisions.length) await tx.table('docRevisions').bulkPut(lifted.revisions)
+        if (lifted.plans.length) await tx.table('plans').bulkPut(lifted.plans)
+      }
     },
   },
 ]

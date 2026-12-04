@@ -102,6 +102,8 @@
 }
 
 .scroller {
+  /* Scripts size their page to this column (D70). */
+  container-type: inline-size;
   flex: 1;
   min-width: 0;
   overflow-y: auto;
@@ -294,9 +296,10 @@
 /* ---------- The page ---------- */
 .canvas {
   --doc-font: Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, serif;
-  --doc-measure: 68ch;
+  /* Full width by default (D71); a reading column only if chosen. */
+  --doc-measure: none;
+  width: 100%;
   margin: 0 auto;
-  max-width: calc(var(--doc-measure) + 2 * var(--space-8, 4rem));
 }
 
 .canvas[data-font='sans'] {
@@ -308,22 +311,25 @@
 }
 
 .canvas[data-width='narrow'] {
-  --doc-measure: 58ch;
+  --doc-measure: 62ch;
+}
+
+.canvas[data-width='medium'] {
+  --doc-measure: 74ch;
 }
 
 .canvas[data-width='wide'] {
-  --doc-measure: 88ch;
+  --doc-measure: 96ch;
 }
 
+/* The continuous view: the page is the whole writing area — no card, generous margins that
+   grow with the window, nothing boxed in. */
 .canvas :global(.doc-prose) {
-  min-height: 60vh;
+  position: relative;
+  min-height: 70vh;
   max-width: var(--doc-measure);
   margin: 0 auto;
-  padding: var(--space-8, 4rem) clamp(var(--space-4), 6vw, var(--space-8, 4rem));
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  padding: var(--space-4) clamp(var(--space-4), 6vw, 7rem) var(--space-8, 4rem);
   color: var(--color-text);
   font-family: var(--doc-font);
   font-size: var(--doc-size, 12pt);
@@ -333,14 +339,9 @@
   caret-color: var(--color-accent);
 }
 
-.page[data-focus] .canvas :global(.doc-prose) {
-  border-color: transparent;
-  box-shadow: none;
-  background: transparent;
-}
-
 .canvas :global(.doc-prose) :global(p) {
-  margin: 0 0 0.9em;
+  /* Space after a paragraph, in lines (the document's paragraph spacing). */
+  margin: 0 0 calc(var(--doc-para, 0.6) * var(--doc-leading, 1.6) * 1em);
 }
 
 .canvas[data-indent] :global(.doc-prose) :global(p) {
@@ -1527,4 +1528,618 @@
 .rowMenu:hover {
   background: var(--color-surface-raised);
   color: var(--color-text);
+}
+
+/* ---------- Manuscript organizer (D69) ---------- */
+.planLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 4px var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.planLink:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.orgTotal {
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+}
+
+.orgRow,
+.orgPart {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+}
+
+.orgRow[data-current] .orgScene,
+.orgPart[data-current] .orgPartTitle {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+.orgScene,
+.orgPartTitle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.orgScene:hover,
+.orgPartTitle:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.orgPartTitle {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.orgKind {
+  flex: none;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-text-faint);
+}
+
+.orgNum {
+  flex: none;
+  min-width: 1.4em;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-faint);
+}
+
+/* A scene's progress: idea (hollow), drafted (half), done (full). */
+.orgDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-text-faint);
+}
+
+.orgDot[data-status='drafted'] {
+  border-color: var(--color-accent);
+  background: linear-gradient(90deg, var(--color-accent) 50%, transparent 50%);
+}
+
+.orgDot[data-status='done'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.orgToggle,
+.orgMenu {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-faint);
+  cursor: pointer;
+}
+
+.orgMenu {
+  opacity: 0;
+}
+
+.orgRow:hover .orgMenu,
+.orgPart:hover .orgMenu,
+.orgMenu:focus-visible,
+.orgMenu[data-state='open'] {
+  opacity: 1;
+}
+
+.orgToggle:hover,
+.orgMenu:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.orgChevron {
+  transition: transform 0.15s;
+}
+
+.orgToggle[aria-expanded='true'] .orgChevron {
+  transform: rotate(90deg);
+}
+
+.manuscriptCard {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.manuscriptCard > span {
+  display: grid;
+  gap: 2px;
+}
+
+.manuscriptCard .docTitle {
+  color: var(--color-text);
+}
+
+.manuscriptCard .docMeta {
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+}
+
+.manuscriptCard:hover {
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+/* The manuscript organizer needs room for chapter and scene titles. */
+.organizer {
+  width: 19rem;
+}
+
+@media (max-width: 64rem) {
+  .organizer {
+    width: 15rem;
+  }
+}
+
+/* ---------- Page layout view (D71) ----------
+   The document on real paper: its size and margins at 96 px to the inch, pages
+   one under another with the gaps, headers, footers and numbers drawn between
+   them (editor/paged.ts). A page wider than the column is drawn smaller. */
+.canvasFrame {
+  width: 100%;
+}
+
+.canvasFrame[data-view='page'] {
+  overflow-x: clip;
+  padding-bottom: var(--space-6);
+}
+
+.canvas[data-view='page'] {
+  --doc-measure: none;
+}
+
+.canvas[data-view='page'] :global(.doc-prose) {
+  left: 50%;
+  width: var(--page-w);
+  max-width: none;
+  min-height: var(--page-h);
+  margin: 0 0 0 calc(var(--page-w) / -2);
+  padding: var(--page-mt) var(--page-mr) 0 var(--page-ml);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  transform: scale(var(--page-scale, 1));
+  transform-origin: top center;
+}
+
+.canvas[data-view='page'] :global(.doc-prose) > :global(.paged-head-first + *),
+.canvas[data-view='page'] :global(.doc-prose) > :global(.paged-gap + *) {
+  margin-top: 0;
+}
+
+/* Page breaks you put in show as the gap itself. */
+.canvas[data-view='page'] :global(.doc-prose) :global(.page-break) {
+  margin: 0;
+  height: 0;
+  border: 0;
+}
+
+.canvas[data-view='page'] :global(.doc-prose) :global(.page-break::after) {
+  display: none;
+}
+
+.canvas :global(.doc-prose) :global(.paged-gap) {
+  display: flex;
+  flex-direction: column;
+  margin-right: calc(-1 * var(--page-mr) - 2rem);
+  margin-left: calc(-1 * var(--page-ml) - 2rem);
+  user-select: none;
+  cursor: default;
+}
+
+.canvas :global(.doc-prose) :global(.paged-rest),
+.canvas :global(.doc-prose) :global(.paged-end) {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  user-select: none;
+}
+
+.canvas :global(.doc-prose) :global(.paged-rest),
+.canvas :global(.doc-prose) :global(.paged-top) {
+  box-sizing: border-box;
+  margin: 0 2rem;
+  padding-right: var(--page-mr);
+  padding-left: var(--page-ml);
+  background: var(--color-surface);
+}
+
+.canvas :global(.doc-prose) :global(.paged-band) {
+  flex: none;
+  background: var(--color-bg);
+}
+
+.canvas :global(.doc-prose) :global(.paged-foot),
+.canvas :global(.doc-prose) :global(.paged-head) {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 0.8em;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-indent: 0;
+}
+
+.canvas :global(.doc-prose) :global(.paged-top) :global(.paged-head) {
+  transform: translateY(-50%);
+}
+
+.canvas :global(.doc-prose) :global(.paged-foot) {
+  transform: translateY(50%);
+}
+
+.canvas :global(.doc-prose) :global(.paged-head-first) {
+  position: absolute;
+  right: var(--page-mr);
+  left: var(--page-ml);
+  transform: translateY(-50%);
+}
+
+.canvas[data-view='page']
+  :global(.doc-prose)
+  :global(.paged-head-first + p.is-editor-empty::before) {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--color-text-faint);
+  pointer-events: none;
+}
+
+/* ---------- Page setup (D71) ---------- */
+.pageSetup {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.setupGroup {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.setupGroup > legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* Rows wrap in the narrow side panel; side by side in the wider dialog. */
+.pageSetup .fieldRow {
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+}
+
+.marginGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  gap: var(--space-3);
+}
+
+.unitInput {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.unitInput > input {
+  min-width: 0;
+  flex: 1;
+}
+
+.viewToggle {
+  flex: none;
+}
+
+/* ---------- Screenplay (D70) ----------
+   A Letter page in 12-point Courier: ten characters to the inch, so widths are in ch.
+   Text runs from 1.5" to 7.5"; character cues at 3.7", dialogue 2.5"–6", parentheticals
+   3.1"–5.5", transitions to the right. One line = 1.2em on screen. */
+.canvas[data-script] {
+  --doc-font: 'Courier Prime', 'Courier New', Courier, monospace;
+  max-width: none;
+}
+
+.canvas[data-script] :global(.doc-prose) {
+  width: 85ch;
+  max-width: none;
+  padding: 8ch 10ch 12ch 15ch;
+  /* The whole page scales to fit (Courier is 0.6em wide, so 85 characters = 51em):
+     text and margins shrink together and the layout stays true. 12pt when it fits. */
+  font-size: min(12pt, calc((100cqw - 2rem) / 51));
+  line-height: 1.2;
+  counter-reset: scene;
+}
+
+.canvas[data-script] :global(.doc-prose [data-el]) {
+  margin: 0;
+  text-indent: 0;
+}
+
+.canvas[data-script] :global(.doc-prose [data-el='sceneHeading']) {
+  margin-top: 2.4em;
+  text-transform: uppercase;
+}
+
+.canvas[data-script] :global(.doc-prose [data-el='action']),
+.canvas[data-script] :global(.doc-prose [data-el='shot']) {
+  margin-top: 1.2em;
+}
+
+.canvas[data-script] :global(.doc-prose [data-el='shot']) {
+  text-transform: uppercase;
+}
+
+.canvas[data-script] :global(.doc-prose [data-el='character']) {
+  margin: 1.2em 0 0 22ch;
+  text-transform: uppercase;
+}
+
+.canvas[data-script] :global(.doc-prose [data-el='parenthetical']) {
+  margin-left: 16ch;
+  max-width: 24ch;
+}
+
+.canvas[data-script] :global(.doc-prose [data-el='dialogue']) {
+  margin-left: 10ch;
+  max-width: 35ch;
+}
+
+.canvas[data-script] :global(.doc-prose [data-el='transition']) {
+  margin-top: 1.2em;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.canvas[data-script] :global(.doc-prose [data-el='actHeading']) {
+  margin-top: 2.4em;
+  text-align: center;
+  text-transform: uppercase;
+  text-decoration: underline;
+  font-weight: 700;
+}
+
+.canvas[data-script] :global(.doc-prose > [data-el]:first-child) {
+  margin-top: 0;
+}
+
+/* Shown, not stored: the same speaker again after action. */
+.canvas[data-script] :global(.doc-prose [data-contd]::after) {
+  content: " (CONT'D)";
+}
+
+/* Each empty line shows what kind of line it is. */
+.canvas[data-script] :global(.doc-prose [data-el].is-empty::before) {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--color-text-faint);
+  pointer-events: none;
+}
+
+.canvas[data-script] :global(.doc-prose [data-el='transition'].is-empty::before) {
+  float: right;
+}
+
+/* Scene numbers in both margins, as shooting scripts have them. */
+.canvas[data-scene-numbers] :global(.doc-prose [data-el='sceneHeading']:not(.is-empty)) {
+  position: relative;
+  counter-increment: scene;
+}
+
+.canvas[data-scene-numbers] :global(.doc-prose [data-el='sceneHeading']:not(.is-empty)::before),
+.canvas[data-scene-numbers] :global(.doc-prose [data-el='sceneHeading']:not(.is-empty)::after) {
+  content: counter(scene);
+  position: absolute;
+  top: 0;
+  color: var(--color-text-muted);
+}
+
+.canvas[data-scene-numbers] :global(.doc-prose [data-el='sceneHeading']:not(.is-empty)::before) {
+  left: -7ch;
+}
+
+.canvas[data-scene-numbers] :global(.doc-prose [data-el='sceneHeading']:not(.is-empty)::after) {
+  right: -7ch;
+}
+
+/* Where a new page starts (by the industry line rule), with its number top right. */
+.canvas[data-script] :global(.script-page-break) {
+  position: relative;
+  height: 0;
+  margin: 1.8em -10ch 1.8em -15ch;
+  border-top: 1px dashed var(--color-border-strong);
+  pointer-events: none;
+  user-select: none;
+}
+
+.canvas[data-script] :global(.script-page-break span) {
+  position: absolute;
+  top: 0.6em;
+  right: 10ch;
+  color: var(--color-text-faint);
+}
+
+.elementSelect {
+  min-width: 12rem;
+  max-width: 14rem;
+  font-weight: 600;
+}
+
+.scriptPages {
+  margin-left: auto;
+  padding-right: var(--space-2);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+/* Suggestions under the cursor. */
+.suggest {
+  position: fixed;
+  z-index: 50;
+  min-width: 16rem;
+  max-width: 28rem;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-md);
+  font-family: 'Courier Prime', 'Courier New', Courier, monospace;
+}
+
+.suggest button {
+  width: 100%;
+  padding: 4px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggest li[aria-selected='true'] button,
+.suggest button:hover {
+  background: var(--color-accent-soft);
+}
+
+.suggestHint {
+  padding: 4px var(--space-2) 2px;
+  border-top: 1px solid var(--color-border);
+  margin-top: 4px;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--color-text-faint);
+}
+
+/* The title page, as it prints: above the script. */
+.titlePage {
+  font-size: min(12pt, calc((100cqw - 2rem) / 51));
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.6em;
+  width: 85ch;
+  margin: 0 auto var(--space-5);
+  padding: 6ch 10ch 3ch 15ch;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: 'Courier Prime', 'Courier New', Courier, monospace;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.titlePage:hover {
+  border-color: var(--color-accent);
+}
+
+.tpTitle {
+  text-decoration: underline;
+}
+
+.tpCredit {
+  margin-top: 1.2em;
+}
+
+.tpFoot {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 3em;
+  font-size: 10pt;
+  color: var(--color-text-muted);
+}
+
+.tpFields {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.panelHead {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-text-muted);
+}
+
+.panelHead:first-child {
+  margin-top: 0;
+}
+
+.speakers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.speakers li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 3px var(--space-2);
+  font-family: 'Courier Prime', 'Courier New', Courier, monospace;
+  font-size: var(--text-sm);
 }
