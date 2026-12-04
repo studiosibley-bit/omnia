@@ -1575,3 +1575,11 @@ From the whole-app audit (docs/AUDIT.md).
 - **P6.** Connections wrap long names and wordings instead of cutting them off or scrolling
   sideways.
 - **P7.** Note previews show mentioned names without the "@".
+
+## D82 — Encouragements removed (2026-12-04)
+
+- At the user's request, the encouragements feature (D59) is gone. This was the daily line on a
+  story's overview, with built-in lines, optional verses and your own favourites, plus its
+  Settings panel. Its code and tests are deleted, and its saved choices are cleared from the
+  computer the next time the app opens. Nothing in any space was stored by it, so no space
+  changes.

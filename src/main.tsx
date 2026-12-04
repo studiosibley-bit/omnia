@@ -25,6 +25,12 @@ try {
 applyThemePreference(document.documentElement, loadThemePreference(storage))
 applyAppearance(document, loadAppearance(storage))
 applyTextSize(document.documentElement, loadTextSize(storage))
+// Encouragements were removed (D82): forget their saved choices.
+try {
+  storage?.removeItem('studio.encouragements')
+} catch {
+  /* Nothing to do. */
+}
 
 const store = createWorkspaceStore({ adapter: createIndexedDbAdapter() })
 

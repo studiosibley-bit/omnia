@@ -32,7 +32,6 @@ import { saveFile, today } from '../../ui/download'
 import { Panel } from '../../ui/Panel'
 import { Segmented } from '../../ui/Segmented'
 import { toast } from '../../ui/toast'
-import { EncouragementSettings } from './EncouragementSettings'
 import { DocumentDefaultsSettings, ShortcutsSetting, TextSizeSetting } from './PreferenceSettings'
 import styles from './SettingsPage.module.css'
 
@@ -291,8 +290,6 @@ export function SettingsPage() {
       </Panel>
 
       <DocumentDefaultsSettings />
-
-      <EncouragementSettings />
 
       <ShortcutsSetting />
 

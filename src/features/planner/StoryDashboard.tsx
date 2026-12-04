@@ -75,7 +75,6 @@ import { initials } from '../entries/display'
 import { EntryLink } from '../entries/parts'
 import { NewMapDialog } from '../maps/NewMapDialog'
 import { MentionTextarea } from '../mentions/MentionTextarea'
-import { EncouragementCard } from '../encourage/Encouragement'
 import { SongRows, SongsPanel } from '../songs/Songs'
 import songStyles from '../songs/Songs.module.css'
 import { HubSceneDetails } from './HubSceneDetails'
@@ -138,7 +137,6 @@ export function StoryDashboard({
 
   return (
     <div className={hub.page}>
-      <EncouragementCard />
       <div className={hub.hub}>
         <HubPanel
           area="outline"
