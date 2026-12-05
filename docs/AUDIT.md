@@ -238,6 +238,7 @@ sideways.
   not the app). Pass 2's "keeping work safe" is done.
 - 2026-12-04 — PDF export makes a real .pdf file (D86), asked for directly.
 - 2026-12-04 — batch 11 (D87): W1, W2.
+- 2026-12-04 — batch 12 (D88): W3, W4, W5. Pass 2's "long documents and scripts" is done.
 
 ## Suggested batches
 

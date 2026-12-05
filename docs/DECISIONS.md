@@ -1693,3 +1693,20 @@ Fixes audit W1 and W2 (long documents in Page layout).
   scroll. After switching between Continuous and Page layout it is brought back to the top, and
   followed for up to a second while the pages settle. It stops at once if you scroll yourself.
   Checked both ways on the long document: the same line stays at the top.
+
+## D88 — Scripts stay readable, the panel folds on small windows, pasting isn't writing (2026-12-04)
+
+Fixes audit W3, W4 and W5.
+
+- **W3, script text too small.** A script page shrinks to fit the column, and it could shrink
+  to 9 px. It now stops at 14 px (12 pt, 16 px, when there's room). In a narrower column the
+  page scrolls sideways, so the layout stays true to the printed page.
+- **W4, the side panel on small windows.** At 64rem (1024 px) wide or less, the outline,
+  details and history panel starts folded away so the writing keeps its room. Its button
+  brings it back for as long as you want it. On a wider window your remembered choice
+  applies again.
+- **W5, pasting counted as writing.** Words pasted or dropped into a document no longer count
+  toward today's words, a streak or a sprint. Before, pasting a 90,000-word draft made "Today
+  90,060", and moving a paragraph with cut and paste counted it twice. Typing still counts as
+  before. Words you write elsewhere and paste in aren't counted; that keeps the rule simple,
+  and the totals for each document and story still include them.

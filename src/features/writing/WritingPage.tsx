@@ -132,9 +132,19 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
   // (audit R2): showing one tucks the other away, so the page keeps its room.
   // What you chose is still remembered for a wider window.
   const narrow = useNarrow('(max-width: 80rem)')
+  // On a small window (audit W4) the side panel starts folded away, so the writing keeps its
+  // room; its button brings it back while you want it. Wider again, your usual choice returns.
+  const small = useNarrow('(max-width: 64rem)')
+  const [smallPanel, setSmallPanel] = useState(false)
+  const [wasSmall, setWasSmall] = useState(small)
+  if (small !== wasSmall) {
+    setWasSmall(small)
+    setSmallPanel(false)
+  }
+  const panelWanted = small ? smallPanel : panelOpen
   const [front, setFront] = useState<'nav' | 'panel'>('panel')
-  const showNav = navOpen && !(narrow && panelOpen && front === 'panel')
-  const showPanel = panelOpen && !(narrow && navOpen && front === 'nav')
+  const showNav = navOpen && !(narrow && panelWanted && front === 'panel')
+  const showPanel = panelWanted && !(narrow && navOpen && front === 'nav')
   const toggleNav = () => {
     if (showNav) setNavOpen(false)
     else {
@@ -143,10 +153,12 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
     }
   }
   const openPanel = useCallback(() => {
-    setPanelOpen(true)
+    if (small) setSmallPanel(true)
+    else setPanelOpen(true)
     setFront('panel')
-  }, [setPanelOpen])
-  const togglePanel = () => (showPanel ? setPanelOpen(false) : openPanel())
+  }, [setPanelOpen, small])
+  const togglePanel = () =>
+    showPanel ? (small ? setSmallPanel(false) : setPanelOpen(false)) : openPanel()
   const [find, setFind] = useState(false)
   const [focus, setFocus] = useState(false)
   const script = isScript(d.kind)

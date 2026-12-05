@@ -2140,8 +2140,10 @@
   max-width: none;
   padding: 8ch 10ch 12ch 15ch;
   /* The whole page scales to fit (Courier is 0.6em wide, so 85 characters = 51em):
-     text and margins shrink together and the layout stays true. 12pt when it fits. */
-  font-size: min(12pt, calc((100cqw - 2rem) / 51));
+     text and margins shrink together and the layout stays true. 12pt when it fits, never
+     under 14px so it stays easy to write in; narrower than that, the page scrolls sideways
+     (audit W3). */
+  font-size: clamp(14px, calc((100cqw - 2rem) / 51), 12pt);
   line-height: 1.2;
   counter-reset: scene;
 }
@@ -2314,7 +2316,7 @@
 
 /* The title page, as it prints: above the script. */
 .titlePage {
-  font-size: min(12pt, calc((100cqw - 2rem) / 51));
+  font-size: clamp(14px, calc((100cqw - 2rem) / 51), 12pt);
   display: grid;
   justify-items: center;
   align-content: start;

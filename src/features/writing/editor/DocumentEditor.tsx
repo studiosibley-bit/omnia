@@ -13,6 +13,7 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { ID, RichContent, WritingDoc, WritingSettings } from '../../../core/model/types'
 import { markSceneDrafted } from '../../../core/manuscript'
+import { countWords } from '../../../core/richText'
 import { logWords } from '../../../core/writingStats'
 import { isScript, markOpened, setContent, settingsOf } from '../../../core/writing'
 import { useActions, useWorkspaceStore } from '../../../state/react'
@@ -65,6 +66,8 @@ export function DocumentEditor({
   const dirty = useRef(false)
   const pauseTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const firstChangeAt = useRef(0)
+  /** Words pasted or dropped in since the last save (not counted as written, audit W5). */
+  const pasted = useRef(0)
   const lastVersionAt = useRef(Date.now())
   const id = d.id
 
@@ -118,8 +121,17 @@ export function DocumentEditor({
           'aria-label': d.title || 'Document',
         },
       },
-      onUpdate: () => {
+      onUpdate: ({ transaction: tr }) => {
         dirty.current = true
+        // Pasted or dropped words aren't words written today (audit W5): note them so the
+        // save can leave them out.
+        const how = tr.getMeta('uiEvent') as string | undefined
+        if (how === 'paste' || how === 'drop')
+          pasted.current += Math.max(
+            0,
+            countWords(tr.doc.toJSON() as RichContent) -
+              countWords(tr.before.toJSON() as RichContent),
+          )
         const now = Date.now()
         if (!firstChangeAt.current) firstChangeAt.current = now
         if (pauseTimer.current) clearTimeout(pauseTimer.current)
@@ -141,6 +153,8 @@ export function DocumentEditor({
     dirty.current = false
     firstChangeAt.current = 0
     const content = editor.getJSON() as RichContent
+    const skip = pasted.current
+    pasted.current = 0
     perform(
       'Write',
       (ctx, doc) => {
@@ -151,8 +165,8 @@ export function DocumentEditor({
         return [
           ...patches,
           ...markSceneDrafted(doc!, id, words, ctx),
-          // Today's words (D72): what this save added.
-          ...(d.template ? [] : logWords(doc!, words - before, ctx)),
+          // Today's words (D72): what this save added, less anything pasted in (W5).
+          ...(d.template ? [] : logWords(doc!, words - before - skip, ctx)),
         ]
       },
       { record: false },
