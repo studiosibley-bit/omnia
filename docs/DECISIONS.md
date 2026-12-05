@@ -1607,3 +1607,18 @@ Audit pass 2, batch 8 (S1, S2, S8; part of S10).
   same. Drawn maps show a map icon. Restore and Delete forever buttons name what they act on
   for screen readers. "1 words" now reads "1 word" in Writing.
 - Toasts say "Moved … to the Trash" with Undo for stories, scenes and versions.
+
+## D84 — Undo says what it does (2026-12-04)
+
+Audit pass 2, batch 9 (S3, S5).
+
+- **The Undo and Redo buttons name the step.** The tooltip reads "Undo Rename — Nell Harrow
+  (⌘Z)", or "Nothing to undo". The name comes from what the step changed (an entry, a
+  document, a story or its plan, a map, an entry type), looked up as it is now
+  (`core/undoSubject.ts`). Screen readers hear "Undo" with the step as its description, so the
+  button's name stays short.
+- **Undoing says what it did.** "Undid: Rename — Nell Harrow-Quill", the same for ⌘Z and for
+  Redo. If the change is on another page, the message has **Show**, which opens it, so nothing
+  changes out of sight.
+- **One clear Undo while writing.** The editor's own buttons are "Undo typing" and "Redo
+  typing"; the top bar's Undo is for everything else and now says what that is.

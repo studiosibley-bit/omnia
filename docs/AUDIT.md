@@ -193,6 +193,7 @@ an import that clashes with an existing space and never overwrites.
 - 2026-12-04 — batch 6 (D80): L9, L11, R4, R5.
 - 2026-12-04 — batch 7 (D81): R6, R8, R9 (already fixed), R10, P1–P7. Pass 1 of the audit is done.
 - 2026-12-04 — batch 8 (D83): S1, S2, S8, and the library and Trash button names from S10.
+- 2026-12-04 — batch 9 (D84): S3, S5.
 
 ## Suggested batches
 

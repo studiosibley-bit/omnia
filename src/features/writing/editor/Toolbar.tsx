@@ -186,10 +186,20 @@ export function Toolbar({
   return (
     <div className={styles.toolbar} role="toolbar" aria-label="Formatting">
       <div className={styles.toolGroup}>
-        <Tool label="Undo" shortcut="⌘Z" disabled={!st.canUndo} onRun={() => run().undo().run()}>
+        <Tool
+          label="Undo typing"
+          shortcut="⌘Z"
+          disabled={!st.canUndo}
+          onRun={() => run().undo().run()}
+        >
           <Undo2 size={15} />
         </Tool>
-        <Tool label="Redo" shortcut="⇧⌘Z" disabled={!st.canRedo} onRun={() => run().redo().run()}>
+        <Tool
+          label="Redo typing"
+          shortcut="⇧⌘Z"
+          disabled={!st.canRedo}
+          onRun={() => run().redo().run()}
+        >
           <Redo2 size={15} />
         </Tool>
       </div>

@@ -27,8 +27,8 @@ import {
   Map as MapIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { NavLink, Outlet, useMatch, useNavigate } from 'react-router'
-import { useActions, useWorkspace } from '../state/react'
+import { NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router'
+import { useActions, useWorkspace, useWorkspaceStore } from '../state/react'
 import { CommandPalette, usePalette } from '../features/palette/CommandPalette'
 import { useCreateEntry } from '../features/entries/useCreateEntry'
 import { Button } from '../ui/Button'
@@ -40,6 +40,7 @@ import { ShortcutsDialog, useShortcutsHelp } from '../ui/ShortcutsDialog'
 import { saveFile, today } from '../ui/download'
 import { backupDue, safeName } from '../core/exchange'
 import { trashItems } from '../core/trash'
+import { undoSubject } from '../core/undoSubject'
 import { createProject } from '../core/ops'
 import { liveMaps } from '../core/maps'
 import { NewMapDialog } from '../features/maps/NewMapDialog'
@@ -519,20 +520,25 @@ function SaveIndicator() {
 }
 
 function UndoRedo() {
-  const canUndo = useWorkspace((s) => s.history.past.length > 0)
-  const canRedo = useWorkspace((s) => s.history.future.length > 0)
-  const { undo, redo } = useActions()
+  const doc = useWorkspace((s) => s.doc)
+  const last = useWorkspace((s) => s.history.past.at(-1))
+  const next = useWorkspace((s) => s.history.future[0])
+  const step = useStep()
   const isMac = navigator.platform.toLowerCase().includes('mac')
   const mod = isMac ? '⌘' : 'Ctrl+'
+  // Name what each button would do (S3, D84).
+  const undoText = last && doc ? `Undo ${undoSubject(last, doc).text}` : 'Nothing to undo'
+  const redoText = next && doc ? `Redo ${undoSubject(next, doc).text}` : 'Nothing to redo'
   return (
     <>
       <Button
         variant="ghost"
         iconOnly
         aria-label="Undo"
-        title={`Undo (${mod}Z)`}
-        disabled={!canUndo}
-        onClick={() => announce('Undid', undo())}
+        aria-description={undoText}
+        title={last ? `${undoText} (${mod}Z)` : undoText}
+        disabled={!last}
+        onClick={() => step('undo')}
       >
         <Undo2 size={17} />
       </Button>
@@ -540,9 +546,10 @@ function UndoRedo() {
         variant="ghost"
         iconOnly
         aria-label="Redo"
-        title={`Redo (${mod}${isMac ? '⇧Z' : 'Y'})`}
-        disabled={!canRedo}
-        onClick={() => announce('Redid', redo())}
+        aria-description={redoText}
+        title={next ? `${redoText} (${mod}${isMac ? '⇧Z' : 'Y'})` : redoText}
+        disabled={!next}
+        onClick={() => step('redo')}
       >
         <Redo2 size={17} />
       </Button>
@@ -550,13 +557,32 @@ function UndoRedo() {
   )
 }
 
-function announce(verb: string, label: string | null) {
-  if (label) toast(`${verb}: ${label}`)
+/**
+ * Undo or redo one step and say what it was. If the change is on another
+ * page, the message offers to show it, so nothing changes out of sight.
+ */
+function useStep() {
+  const store = useWorkspaceStore()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  return (which: 'undo' | 'redo') => {
+    const before = store.getState()
+    const entry = which === 'undo' ? before.history.past.at(-1) : before.history.future[0]
+    const label = which === 'undo' ? before.undo() : before.redo()
+    const doc = store.getState().doc
+    if (!entry || !label || !doc) return
+    const subject = undoSubject(entry, doc)
+    const elsewhere = subject.path && subject.path !== pathname ? subject.path : undefined
+    toast(
+      `${which === 'undo' ? 'Undid' : 'Redid'}: ${subject.text}`,
+      elsewhere ? { action: { label: 'Show', run: () => navigate(elsewhere) } } : undefined,
+    )
+  }
 }
 
 /** ⌘Z / ⌘⇧Z / Ctrl+Y — but leave text fields alone so their own undo works while typing. */
 function useUndoShortcuts() {
-  const { undo, redo } = useActions()
+  const step = useStep()
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (!(e.metaKey || e.ctrlKey) || e.altKey) return
@@ -565,15 +591,15 @@ function useUndoShortcuts() {
       const key = e.key.toLowerCase()
       if (key === 'z' && !e.shiftKey) {
         e.preventDefault()
-        announce('Undid', undo())
+        step('undo')
       } else if ((key === 'z' && e.shiftKey) || key === 'y') {
         e.preventDefault()
-        announce('Redid', redo())
+        step('redo')
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [undo, redo])
+  }, [step])
 }
 
 function useErrorToasts() {
