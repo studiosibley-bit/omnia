@@ -326,11 +326,74 @@ export function DocumentEditor({
     if (!prose) return
     const r = prose.getBoundingClientRect()
     el.scrollLeft += r.left + a.px * scale - a.x
-    let scroller: HTMLElement | null = el.parentElement
-    while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY))
-      scroller = scroller.parentElement
+    const scroller = scrollParent(el)
     if (scroller) scroller.scrollTop += r.top + a.py * scale - a.y
   }, [scale])
+
+  // Switching between page and regular view keeps your place (audit W2): the text at the top of
+  // the screen is noted as you scroll, and brought back to the top after the switch.
+  const place = useRef<number | null>(null)
+  const switching = useRef(false)
+  useEffect(() => {
+    const el = frame.current
+    const scroller = el && scrollParent(el)
+    if (!editor || !scroller) return
+    let raf = 0
+    const note = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        if (switching.current || editor.isDestroyed) return
+        const r = editor.view.dom.getBoundingClientRect()
+        const top = Math.max(scroller.getBoundingClientRect().top, r.top) + 8
+        place.current = editor.view.posAtCoords({ left: r.left + r.width / 2, top })?.pos ?? null
+      })
+    }
+    note()
+    scroller.addEventListener('scroll', note, { passive: true })
+    return () => {
+      cancelAnimationFrame(raf)
+      scroller.removeEventListener('scroll', note)
+    }
+  }, [editor])
+  const shown = useRef(paged)
+  useLayoutEffect(() => {
+    if (shown.current === paged) return
+    shown.current = paged
+    const el = frame.current
+    const scroller = el && scrollParent(el)
+    const pos = place.current
+    if (!editor || !scroller || pos === null) return
+    switching.current = true
+    // The new view settles over a few frames (its pages are measured, then drawn smaller to
+    // fit): follow the text until it stays put for a few frames, for up to about a second —
+    // or until you scroll yourself.
+    let raf = 0
+    let frames = 0
+    let still = 0
+    const stop = () => {
+      cancelAnimationFrame(raf)
+      switching.current = false
+      for (const t of ['wheel', 'touchstart', 'keydown', 'pointerdown'])
+        scroller.removeEventListener(t, stop)
+    }
+    for (const t of ['wheel', 'touchstart', 'keydown', 'pointerdown'])
+      scroller.addEventListener(t, stop, { passive: true })
+    const follow = () => {
+      raf = requestAnimationFrame(() => {
+        if (editor.isDestroyed) return stop()
+        const at = Math.min(pos, editor.state.doc.content.size)
+        const off = editor.view.coordsAtPos(at).top - scroller.getBoundingClientRect().top - 8
+        if (Math.abs(off) > 1) {
+          scroller.scrollTop += off
+          still = 0
+        } else still++
+        if (still >= 5 || ++frames >= 60) stop()
+        else follow()
+      })
+    }
+    follow()
+    return stop
+  }, [paged, editor])
 
   // Zoomed past the writing area's width, the pages scroll sideways within it.
   const wide = paged && pageWidth * scale > fit.room + 1
@@ -378,4 +441,11 @@ export function DocumentEditor({
       />
     </div>
   )
+}
+
+/** The nearest box around an element that scrolls up and down. */
+function scrollParent(el: HTMLElement): HTMLElement | null {
+  let p = el.parentElement
+  while (p && !/(auto|scroll)/.test(getComputedStyle(p).overflowY)) p = p.parentElement
+  return p
 }

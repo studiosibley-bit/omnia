@@ -60,8 +60,15 @@ describe('page layout view (D71)', () => {
   it('starts a new page when the next block will not fit', () => {
     // 100px of room: 40 + 10 + 40 = 90 fits; the third block (+10 +40) does not.
     const p = paginateBlocks([block(0, 40), block(5, 40), block(9, 40)], 100)
-    expect(p.breaks).toEqual([{ pos: 9, rest: 10, pull: 10 }])
+    expect(p.breaks).toEqual([{ pos: 9, rest: 10, pull: 10, push: 0 }])
     expect(p.tail).toBe(60)
+  })
+
+  it('lets a heading that starts a page keep its margin, taken back by the gap (W1)', () => {
+    // 40 + 30 (the heading's margin) + 40 doesn't fit in 100: the heading starts page 2,
+    // and the gap takes its 30px back so it sits at the top margin.
+    const p = paginateBlocks([block(0, 40), block(5, 40, { marginTop: 30 })], 100)
+    expect(p.breaks).toEqual([{ pos: 5, rest: 60, pull: 10, push: 30 }])
   })
 
   it('honours page breaks you insert, and lets a very tall block run on', () => {

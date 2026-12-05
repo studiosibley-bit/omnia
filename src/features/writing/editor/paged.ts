@@ -37,6 +37,12 @@ export interface PageBreakAt {
   rest: number
   /** The bottom margin of the block before (taken back so the page ends at its last line). */
   pull: number
+  /**
+   * The new page's first block's top margin, taken back by the gap so the text starts right at
+   * the page's top margin (audit W1). The block keeps its margin, so it measures the same on
+   * whichever page it lands — removing it with CSS made the layout flip back and forth forever.
+   */
+  push: number
 }
 
 export interface Pagination {
@@ -86,7 +92,7 @@ function build(doc: PMNode, layout: PageLayout | null, p: Pagination) {
     )
   p.breaks.forEach((b, i) => {
     const n = i + 1
-    const key = `gap-${n}-${Math.round(b.rest)}-${b.pull}-${layout.header}-${footerText(layout, n)}-${layout.top}-${layout.bottom}`
+    const key = `gap-${n}-${Math.round(b.rest)}-${b.pull}-${b.push}-${layout.header}-${footerText(layout, n)}-${layout.top}-${layout.bottom}`
     decos.push(
       Decoration.widget(
         b.pos,
@@ -96,6 +102,7 @@ function build(doc: PMNode, layout: PageLayout | null, p: Pagination) {
           gap.setAttribute('contenteditable', 'false')
           gap.setAttribute('aria-hidden', 'true')
           gap.style.marginTop = `${-b.pull}px`
+          gap.style.marginBottom = `${-b.push}px`
           const foot = document.createElement('div')
           foot.className = 'paged-rest'
           foot.style.height = `${b.rest + layout.bottom}px`
@@ -165,7 +172,12 @@ export function paginateBlocks(
   for (const b of blocks) {
     const gapAbove = prev ? Math.max(prev.marginBottom, b.marginTop) : 0
     if (prev && (prev.forced || (used > 0 && used + gapAbove + b.height > content))) {
-      breaks.push({ pos: b.pos, rest: Math.max(0, content - used), pull: prev.marginBottom })
+      breaks.push({
+        pos: b.pos,
+        rest: Math.max(0, content - used),
+        pull: prev.marginBottom,
+        push: b.marginTop,
+      })
       used = b.height
     } else used += gapAbove + b.height
     // A block taller than a page runs on: carry what spills over.
@@ -209,7 +221,8 @@ const same = (a: Pagination, b: Pagination) =>
     (x, k) =>
       x.pos === b.breaks[k]!.pos &&
       Math.abs(x.rest - b.breaks[k]!.rest) < 1 &&
-      x.pull === b.breaks[k]!.pull,
+      x.pull === b.breaks[k]!.pull &&
+      x.push === b.breaks[k]!.push,
   ) &&
   Math.abs(a.tail - b.tail) < 1 &&
   a.tailPull === b.tailPull
@@ -244,6 +257,8 @@ export const Paged = Extension.create<{ layout: () => PageLayout | null }>({
         props: { decorations: (state) => pagedKey.getState(state)?.decorations },
         view(view) {
           let frame = 0
+          // The last two layouts this measured, for the text as it was then.
+          let recent: Array<{ doc: PMNode; p: Pagination }> = []
           const schedule = () => {
             cancelAnimationFrame(frame)
             frame = requestAnimationFrame(() => {
@@ -251,8 +266,18 @@ export const Paged = Extension.create<{ layout: () => PageLayout | null }>({
               if (!layout || view.isDestroyed) return
               const next = measure(view, layout)
               const prev = pagedKey.getState(view.state)
-              if (!prev || !same(prev, next))
-                view.dispatch(view.state.tr.setMeta(pagedKey, next).setMeta('addToHistory', false))
+              if (prev && same(prev, next)) return
+              // A safety net (audit W1): if nothing was typed and the pages would only flip
+              // back to the layout before, settle on this one instead of flipping forever.
+              const doc = view.state.doc
+              if (
+                recent.length === 2 &&
+                recent.every((r) => r.doc === doc) &&
+                same(recent[0]!.p, next)
+              )
+                return
+              recent = [...recent.slice(-1), { doc, p: next }]
+              view.dispatch(view.state.tr.setMeta(pagedKey, next).setMeta('addToHistory', false))
             })
           }
           // Pictures and fonts change heights after they load.

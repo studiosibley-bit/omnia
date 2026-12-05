@@ -1671,3 +1671,25 @@ Export → PDF used to open the print dialog, which wasn't what anyone expected.
   page is exactly 54 lines, so the bottom margin has 2 points of slack to keep rounding from
   spilling the last line onto a page of its own (tested).
 - **Print…** stays as its own item at the end of both Export menus, for people who want paper.
+
+## D87 — Page layout settles, and switching views keeps your place (2026-12-04)
+
+Fixes audit W1 and W2 (long documents in Page layout).
+
+- **W1, the layout that never settled.** A block that starts a page used to have its top
+  margin removed by CSS. Measured without its margin it seemed to fit on the page before, so it
+  moved back, got its margin again, and moved forward — about 95 times a second, for good. That
+  kept the computer busy and made leaving the document take 8–15 seconds. Now every block keeps
+  its own margin, and the gap before a new page takes it back with a matching negative margin
+  (`push` in the page break), so a block measures the same on whichever page it lands. As a
+  safety net, if nothing was typed and the layout would only flip back to the one before, it
+  stays put. On the 90,000-word test document: no updates while idle (was about 285 in 3
+  seconds), and leaving takes 0.1 seconds.
+- **W2, the empty space after the last page.** Pages drawn smaller to fit the column still took
+  their full size underneath, about 110,000 px of blank scrolling. The page frame now clips to
+  the drawn height (`overflow: clip`, with room for the shadow; sideways scrolling when zoomed
+  in still works).
+- **Switching views keeps your place.** The text at the top of the screen is noted as you
+  scroll. After switching between Continuous and Page layout it is brought back to the top, and
+  followed for up to a second while the pages settle. It stops at once if you scroll yourself.
+  Checked both ways on the long document: the same line stays at the top.

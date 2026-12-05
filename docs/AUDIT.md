@@ -236,6 +236,8 @@ sideways.
 - 2026-12-04 — batch 9 (D84): S3, S5.
 - 2026-12-04 — batch 10 (D85): S4, S6, S7, S9, S11 (S10 and S11 were mostly the testing tool,
   not the app). Pass 2's "keeping work safe" is done.
+- 2026-12-04 — PDF export makes a real .pdf file (D86), asked for directly.
+- 2026-12-04 — batch 11 (D87): W1, W2.
 
 ## Suggested batches
 

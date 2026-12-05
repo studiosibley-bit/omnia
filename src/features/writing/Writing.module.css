@@ -1942,13 +1942,17 @@
 }
 
 .canvasFrame[data-view='page'] {
-  overflow-x: clip;
+  /* Pages drawn smaller still take their full size underneath: clip that, or it leaves a long
+     empty scroll after the last page (audit W2). The frame is given the drawn height. */
+  overflow: clip;
+  overflow-clip-margin: var(--space-6);
   padding-bottom: var(--space-6);
 }
 
 /* Zoomed in past the writing area: the pages scroll sideways here, not the app. */
 .canvasFrame[data-wide] {
   overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior-x: contain;
 }
 
@@ -1985,8 +1989,9 @@
   transform-origin: top center;
 }
 
-.canvas[data-view='page'] :global(.doc-prose) > :global(.paged-head-first + *),
-.canvas[data-view='page'] :global(.doc-prose) > :global(.paged-gap + *) {
+/* The first block starts at the page's top margin. (A block starting a later page keeps its
+   margin; the gap before it takes it back, see editor/paged.ts — audit W1.) */
+.canvas[data-view='page'] :global(.doc-prose) > :global(.paged-head-first + *) {
   margin-top: 0;
 }
 
