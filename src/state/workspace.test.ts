@@ -179,6 +179,21 @@ describe('safety net', () => {
     const restored = await s().restoreSnapshot(snaps[0]!.id)
     expect(restored!.title).toMatch(/^Tidelands \(restored from /)
     expect(s().spaces.find((sp) => sp.id === restored!.id)!.title).toBe(restored!.title)
+    // The copy knows where it came from (S6).
+    expect(restored!.copyOf).toMatchObject({ title: 'Tidelands', how: 'snapshot' })
+  })
+
+  it('duplicates a space under a name of its own (S7, S9)', async () => {
+    const { s, spaceId } = await withSpace()
+    const first = await s().duplicateSpace(spaceId)
+    const second = await s().duplicateSpace(spaceId)
+    expect(first!.title).toBe('Tidelands (copy)')
+    expect(second!.title).toBe('Tidelands (copy 2)')
+    expect(first!.copyOf).toMatchObject({ title: 'Tidelands', how: 'duplicate' })
+    // Exporting a copy and importing it again doesn't claim to be a copy of a copy.
+    const [again] = await s().importSpaceFile(await s().exportSpaceFile(first!.id))
+    expect(again!.title).toBe('Tidelands (copy 3)')
+    expect(again!.copyOf).toBeUndefined()
   })
 
   it('backs up everything and remembers when', async () => {

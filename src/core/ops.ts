@@ -128,7 +128,9 @@ export function createSpace(
 
 export function updateSpace(
   space: Space,
-  changes: Partial<Pick<Space, 'title' | 'description' | 'color' | 'coverImageId' | 'writing'>>,
+  changes: Partial<
+    Pick<Space, 'title' | 'description' | 'color' | 'coverImageId' | 'writing' | 'copyOf'>
+  >,
   ctx: OpContext,
 ): Patch[] {
   const after: Space = {
@@ -680,6 +682,50 @@ export function restoreEntity(doc: SpaceDoc, id: ID, ctx: OpContext): Patch[] {
 }
 
 /** Permanently remove an entry and every link touching it. */
+/**
+ * A copy of an entry (S9, D85): its fields, pictures and connections, named
+ * "(copy)". It sits next to the original, in the same story or the shared world.
+ */
+export function duplicateEntity(
+  doc: SpaceDoc,
+  id: ID,
+  ctx: OpContext,
+): { entity: Entity; patches: Patch[] } {
+  const source = must(doc.entities[id], 'Entry')
+  const at = ctx.now()
+  const entity: Entity = {
+    ...source,
+    id: ctx.newId(),
+    createdAt: at,
+    updatedAt: at,
+    title: `${source.title || 'Untitled'} (copy)`,
+    fields: source.fields.map((f) => ({ ...f })),
+    tags: [...source.tags],
+    imageIds: [...source.imageIds],
+    ...(source.pins ? { pins: source.pins.map((p) => ({ ...p, id: ctx.newId() })) } : {}),
+    ...(source.songs ? { songs: source.songs.map((x) => ({ ...x, id: ctx.newId() })) } : {}),
+  }
+  const patches: Patch[] = [
+    { table: 'entities', id: entity.id, before: null, after: entity },
+    ...syncEntryProject(doc, entity, ctx),
+  ]
+  // The same connections, both ways.
+  for (const link of Object.values(doc.links)) {
+    if (link.deletedAt !== undefined || (link.fromId !== id && link.toId !== id)) continue
+    const copy: Link = {
+      ...link,
+      id: ctx.newId(),
+      createdAt: at,
+      updatedAt: at,
+      fromId: link.fromId === id ? entity.id : link.fromId,
+      toId: link.toId === id ? entity.id : link.toId,
+    }
+    if (copy.fromId !== copy.toId)
+      patches.push({ table: 'links', id: copy.id, before: null, after: copy })
+  }
+  return { entity, patches }
+}
+
 export function purgeEntity(doc: SpaceDoc, id: ID): Patch[] {
   const e = must(doc.entities[id], 'Entry')
   const patches: Patch[] = [{ table: 'entities', id, before: e, after: null }]

@@ -387,6 +387,11 @@
   color: var(--color-text-faint);
 }
 
+.issueRestore {
+  align-self: flex-start;
+  margin-block: var(--space-1);
+}
+
 .issueScenes {
   display: flex;
   flex-wrap: wrap;

@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, ChevronDown, FileText, Plus, Search } from 'lucide-react'
+import { ArrowRight, BookOpen, ChevronDown, Copy, FileText, Plus, Search } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { entityTypesInOrder, liveEntities, type SpaceDoc } from '../../core/doc'
@@ -114,157 +114,164 @@ export function SpaceHome() {
   const lastEdit = recent[0]?.at ?? doc.space.updatedAt
 
   return (
-    <div className={styles.dashboard}>
-      {/* ---------- Banner ---------- */}
-      <ImageSlot
-        className={styles.hero}
-        spaceId={doc.space.id}
-        imageId={doc.space.coverImageId}
-        label={`cover for ${doc.space.title}`}
-        maxSize={1800}
-        onChange={(coverImageId) =>
-          perform(coverImageId ? 'Change cover' : 'Remove cover', (ctx) =>
-            updateSpace(doc.space, { coverImageId }, ctx),
-          )
-        }
-        // A plain tint until a cover is added: the kind's thin line icon here read as a glitch (P5).
-        placeholder={<TintedCover color={doc.space.color} />}
-      />
-      <div className={styles.heroText}>
-        <p className={styles.kind}>{info.label}</p>
-        <h1 className={styles.title}>
-          <SpaceTitle doc={doc} />
-        </h1>
-        <p className={styles.sub}>
-          {plural(live.length, 'entry', 'entries')}
-          {documents.length > 0 && ` · ${plural(documents.length, 'document')}`} · last edited{' '}
-          {timeAgo(lastEdit)}
-        </p>
-        <div className={styles.heroActions}>
-          {doc.space.kind === 'story' ? (
-            <StoriesButton doc={doc} />
-          ) : (
-            quick[0] && (
-              <Button
-                variant="primary"
-                onClick={() => createEntry(doc.space.id, quick[0]!.id, quick[0]!.name)}
-              >
-                <Plus size={16} aria-hidden="true" /> New {quick[0].name.toLowerCase()}
-              </Button>
+    <>
+      {doc.space.copyOf && <CopyNotice doc={doc} />}
+      <div className={styles.dashboard}>
+        {/* ---------- Banner ---------- */}
+        <ImageSlot
+          className={styles.hero}
+          spaceId={doc.space.id}
+          imageId={doc.space.coverImageId}
+          label={`cover for ${doc.space.title}`}
+          maxSize={1800}
+          onChange={(coverImageId) =>
+            perform(coverImageId ? 'Change cover' : 'Remove cover', (ctx) =>
+              updateSpace(doc.space, { coverImageId }, ctx),
             )
-          )}
-          <Button variant="secondary" onClick={() => openPalette(true)}>
-            <Search size={15} aria-hidden="true" /> Search
-          </Button>
+          }
+          // A plain tint until a cover is added: the kind's thin line icon here read as a glitch (P5).
+          placeholder={<TintedCover color={doc.space.color} />}
+        />
+        <div className={styles.heroText}>
+          <p className={styles.kind}>{info.label}</p>
+          <h1 className={styles.title}>
+            <SpaceTitle doc={doc} />
+          </h1>
+          <p className={styles.sub}>
+            {plural(live.length, 'entry', 'entries')}
+            {documents.length > 0 && ` · ${plural(documents.length, 'document')}`} · last edited{' '}
+            {timeAgo(lastEdit)}
+          </p>
+          <div className={styles.heroActions}>
+            {doc.space.kind === 'story' ? (
+              <StoriesButton doc={doc} />
+            ) : (
+              quick[0] && (
+                <Button
+                  variant="primary"
+                  onClick={() => createEntry(doc.space.id, quick[0]!.id, quick[0]!.name)}
+                >
+                  <Plus size={16} aria-hidden="true" /> New {quick[0].name.toLowerCase()}
+                </Button>
+              )
+            )}
+            <Button variant="secondary" onClick={() => openPalette(true)}>
+              <Search size={15} aria-hidden="true" /> Search
+            </Button>
+          </div>
         </div>
-      </div>
 
-      {/* ---------- Quick create ---------- */}
-      <Panel title="Quick create" className={styles.quick}>
-        <ul className={styles.quickList}>
-          <li>
-            <button type="button" className={styles.quickItem} onClick={() => setNewDocument(true)}>
-              <FileText size={16} aria-hidden="true" />
-              New document
-            </button>
-          </li>
-          {quick.map((t) => (
-            <li key={t.id}>
+        {/* ---------- Quick create ---------- */}
+        <Panel title="Quick create" className={styles.quick}>
+          <ul className={styles.quickList}>
+            <li>
               <button
                 type="button"
                 className={styles.quickItem}
-                style={catStyle(t.color)}
-                onClick={() => createEntry(doc.space.id, t.id, t.name)}
+                onClick={() => setNewDocument(true)}
               >
-                <EntityIcon name={t.icon} size={16} />
-                New {t.name.toLowerCase()}
+                <FileText size={16} aria-hidden="true" />
+                New document
               </button>
             </li>
-          ))}
-        </ul>
-      </Panel>
+            {quick.map((t) => (
+              <li key={t.id}>
+                <button
+                  type="button"
+                  className={styles.quickItem}
+                  style={catStyle(t.color)}
+                  onClick={() => createEntry(doc.space.id, t.id, t.name)}
+                >
+                  <EntityIcon name={t.icon} size={16} />
+                  New {t.name.toLowerCase()}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Panel>
 
-      <NewDocumentDialog open={newDocument} onOpenChange={setNewDocument} />
+        <NewDocumentDialog open={newDocument} onOpenChange={setNewDocument} />
 
-      <WritingSummary doc={doc} />
+        <WritingSummary doc={doc} />
 
-      {/* ---------- Collections ---------- */}
-      <section className={styles.collections} aria-labelledby="collections-title">
-        <header className={styles.sectionHeader}>
-          <h2 id="collections-title">Collections</h2>
-        </header>
-        <ul className={styles.collectionGrid}>
-          {types.map((t) => (
-            <CollectionCard
-              key={t.id}
-              doc={doc}
-              type={t}
-              count={counts.get(t.id) ?? 0}
-              to={`${base}/type/${t.id}`}
-            />
-          ))}
-        </ul>
-      </section>
+        {/* ---------- Collections ---------- */}
+        <section className={styles.collections} aria-labelledby="collections-title">
+          <header className={styles.sectionHeader}>
+            <h2 id="collections-title">Collections</h2>
+          </header>
+          <ul className={styles.collectionGrid}>
+            {types.map((t) => (
+              <CollectionCard
+                key={t.id}
+                doc={doc}
+                type={t}
+                count={counts.get(t.id) ?? 0}
+                to={`${base}/type/${t.id}`}
+              />
+            ))}
+          </ul>
+        </section>
 
-      {/* ---------- Activity & what matters next ---------- */}
-      <Panel title="Recent activity" className={styles.activity}>
-        {recent.length === 0 ? (
-          <p className={styles.muted}>Nothing yet. Everything you add or edit shows up here.</p>
-        ) : (
-          <ul className={styles.rows}>
-            {recent.map((a) => {
-              if (a.kind === 'document') {
-                const d = a.document
-                const title = titleOf(doc, d) || 'Untitled'
-                const created = d.updatedAt - d.createdAt < 2000
+        {/* ---------- Activity & what matters next ---------- */}
+        <Panel title="Recent activity" className={styles.activity}>
+          {recent.length === 0 ? (
+            <p className={styles.muted}>Nothing yet. Everything you add or edit shows up here.</p>
+          ) : (
+            <ul className={styles.rows}>
+              {recent.map((a) => {
+                if (a.kind === 'document') {
+                  const d = a.document
+                  const title = titleOf(doc, d) || 'Untitled'
+                  const created = d.updatedAt - d.createdAt < 2000
+                  return (
+                    <li key={d.id}>
+                      <Link to={`${base}/write/${d.id}`} className={styles.row}>
+                        <span className={styles.rowIcon}>
+                          <FileText size={14} />
+                        </span>
+                        <span
+                          className={styles.rowText}
+                          title={`${created ? 'Started' : 'Wrote in'} ${title}`}
+                        >
+                          {created ? 'Started' : 'Wrote in'} <strong>{title}</strong>
+                        </span>
+                        <span className={styles.rowMeta}>{timeAgo(d.updatedAt)}</span>
+                      </Link>
+                    </li>
+                  )
+                }
+                const e = a.entry
+                const t = doc.entityTypes[e.typeId]
+                const created = e.updatedAt - e.createdAt < 2000
                 return (
-                  <li key={d.id}>
-                    <Link to={`${base}/write/${d.id}`} className={styles.row}>
+                  <li key={e.id}>
+                    <Link
+                      to={`${base}/entry/${e.id}`}
+                      className={styles.row}
+                      style={catStyle(t?.color)}
+                    >
                       <span className={styles.rowIcon}>
-                        <FileText size={14} />
+                        <EntityIcon name={t?.icon ?? 'StickyNote'} size={14} />
                       </span>
                       <span
                         className={styles.rowText}
-                        title={`${created ? 'Started' : 'Wrote in'} ${title}`}
+                        title={`${created ? 'Added' : 'Edited'} ${e.title || 'Untitled'}`}
                       >
-                        {created ? 'Started' : 'Wrote in'} <strong>{title}</strong>
+                        {created ? 'Added' : 'Edited'} <strong>{e.title || 'Untitled'}</strong>
                       </span>
-                      <span className={styles.rowMeta}>{timeAgo(d.updatedAt)}</span>
+                      <span className={styles.rowMeta}>{timeAgo(e.updatedAt)}</span>
                     </Link>
                   </li>
                 )
-              }
-              const e = a.entry
-              const t = doc.entityTypes[e.typeId]
-              const created = e.updatedAt - e.createdAt < 2000
-              return (
-                <li key={e.id}>
-                  <Link
-                    to={`${base}/entry/${e.id}`}
-                    className={styles.row}
-                    style={catStyle(t?.color)}
-                  >
-                    <span className={styles.rowIcon}>
-                      <EntityIcon name={t?.icon ?? 'StickyNote'} size={14} />
-                    </span>
-                    <span
-                      className={styles.rowText}
-                      title={`${created ? 'Added' : 'Edited'} ${e.title || 'Untitled'}`}
-                    >
-                      {created ? 'Added' : 'Edited'} <strong>{e.title || 'Untitled'}</strong>
-                    </span>
-                    <span className={styles.rowMeta}>{timeAgo(e.updatedAt)}</span>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </Panel>
+              })}
+            </ul>
+          )}
+        </Panel>
 
-      <FocusPanel doc={doc} live={live} base={base} />
-      <NotesPanel doc={doc} live={live} base={base} />
-    </div>
+        <FocusPanel doc={doc} live={live} base={base} />
+        <NotesPanel doc={doc} live={live} base={base} />
+      </div>
+    </>
   )
 }
 
@@ -484,26 +491,67 @@ function SpaceTitle({ doc }: { doc: SpaceDoc }) {
   }
 
   return (
-    <input
-      className={styles.titleInput}
-      value={value}
-      aria-label="Space name"
-      title="Click to rename"
-      spellCheck={false}
-      size={Math.max(4, value.length)}
-      onFocus={(e) => {
-        setDraft(doc.space.title)
-        e.currentTarget.select()
-      }}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={save}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') e.currentTarget.blur()
-        if (e.key === 'Escape') {
-          cancelled.current = true
-          e.currentTarget.blur()
+    // Wraps instead of cutting a long name off (S6): the hidden copy sizes the box.
+    <span className={styles.titleWrap} data-value={value}>
+      <textarea
+        className={styles.titleInput}
+        value={value}
+        rows={1}
+        aria-label="Space name"
+        title="Click to rename"
+        spellCheck={false}
+        onFocus={(e) => {
+          setDraft(doc.space.title)
+          e.currentTarget.select()
+        }}
+        onChange={(e) => setDraft(e.target.value.replace(/\n/g, ' '))}
+        onBlur={save}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            e.currentTarget.blur()
+          }
+          if (e.key === 'Escape') {
+            cancelled.current = true
+            e.currentTarget.blur()
+          }
+        }}
+      />
+    </span>
+  )
+}
+
+/** A copy of another space says so, until dismissed (S6, D85). */
+function CopyNotice({ doc }: { doc: SpaceDoc }) {
+  const { perform } = useActions()
+  const copy = doc.space.copyOf!
+  const when = new Date(copy.at).toLocaleString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+  return (
+    <div className={styles.copyNotice} role="note">
+      <Copy size={16} aria-hidden="true" />
+      <p>
+        {copy.how === 'snapshot'
+          ? `This is a copy of “${copy.title}” as it was on ${when}, restored from a snapshot.`
+          : `This is a copy of “${copy.title}”, made on ${when}.`}{' '}
+        The original is unchanged, and changes here don’t touch it.
+      </p>
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={() =>
+          perform('Dismiss copy note', (ctx, d) =>
+            updateSpace(d!.space, { copyOf: undefined }, ctx),
+          )
         }
-      }}
-    />
+      >
+        Got it
+      </Button>
+    </div>
   )
 }

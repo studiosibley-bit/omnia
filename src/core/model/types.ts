@@ -42,6 +42,18 @@ export interface Space extends Meta {
   frameworks?: SavedFramework[]
   /** Writing goals and the daily log (D72). */
   writing?: WritingLog
+  /**
+   * Made as a copy of another space (S6, D85): restored from a snapshot or duplicated. The
+   * overview says so until it's dismissed.
+   */
+  copyOf?: SpaceCopy
+}
+
+export interface SpaceCopy {
+  title: string
+  /** When the copied state was saved: the snapshot's time, or when it was duplicated. */
+  at: number
+  how: 'snapshot' | 'duplicate'
 }
 
 /** Words written each day in a space, and the daily goal (D72). */

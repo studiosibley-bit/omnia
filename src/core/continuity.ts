@@ -33,6 +33,8 @@ export interface Issue {
   text: string
   /** The scenes it's about, in reading order. */
   scenes: SceneRef[]
+  /** An entry in the Trash this is about — the panel offers to restore it (S4, D85). */
+  restoreId?: ID
 }
 
 const PEOPLE = new Set(['character', 'person'])
@@ -134,20 +136,42 @@ export function continuityIssues(doc: SpaceDoc, plan: StoryPlan): Issue[] {
       })
     }
   }
+  // One item per missing entry, naming it, with every scene it's still in (S4, D85).
+  const missing = new Map<ID, SceneRef[]>()
   for (const r of refs) {
     const s = r.scene
-    const gone = [s.povId, s.placeId, s.eventId, ...(s.cast ?? [])].filter(
-      (id): id is ID => !!id && (!doc.entities[id] || doc.entities[id]!.deletedAt !== undefined),
-    )
-    if (gone.length) {
-      add({
-        id: `missing:${s.id}`,
-        level: 'problem',
-        area: 'people',
-        text: `Scene ${r.number} points at ${gone.length === 1 ? 'an entry that was deleted' : `${gone.length} entries that were deleted`}.`,
-        scenes: [r],
-      })
+    const ids = new Set([s.povId, s.placeId, s.eventId, ...(s.cast ?? [])])
+    for (const id of ids) {
+      if (!id) continue
+      const e = doc.entities[id]
+      if (e && e.deletedAt === undefined) continue
+      missing.set(id, [...(missing.get(id) ?? []), r])
     }
+  }
+  const inScenes = (scenes: SceneRef[]) =>
+    scenes.length === 1 ? `scene ${scenes[0]!.number}` : `${scenes.length} scenes`
+  const forGood = [...missing].filter(([id]) => !doc.entities[id])
+  for (const [id, scenes] of missing) {
+    const e = doc.entities[id]
+    if (!e) continue
+    add({
+      id: `missing:${id}`,
+      level: 'problem',
+      area: 'people',
+      text: `${e.title || 'An entry'} is in the Trash but still in ${inScenes(scenes)}.`,
+      scenes,
+      restoreId: id,
+    })
+  }
+  if (forGood.length) {
+    const scenes = [...new Set(forGood.flatMap(([, sc]) => sc))]
+    add({
+      id: 'missing:gone',
+      level: 'problem',
+      area: 'people',
+      text: `${forGood.length === 1 ? 'An entry that was deleted for good is' : `${forGood.length} entries that were deleted for good are`} still in ${inScenes(scenes)}.`,
+      scenes,
+    })
   }
   if (refs.length >= 3) {
     const noPov = refs.filter((r) => !r.scene.povId)

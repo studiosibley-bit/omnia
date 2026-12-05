@@ -1,4 +1,5 @@
 import {
+  Copy,
   Download,
   Ellipsis,
   FolderOpen,
@@ -27,6 +28,8 @@ import { toast } from '../../ui/toast'
 import { pickFile, saveFile, today } from '../../ui/download'
 import { backupDue, ImportError, safeName } from '../../core/exchange'
 import { buildPlanningExample, buildResearchExample } from '../../core/examples'
+import { retitleSpace, uniqueSpaceTitle } from '../../core/spaceNames'
+import type { Patch } from '../../core/patch'
 import { buildSampleWorld } from '../../core/sample'
 import { buildShowcaseWorld } from '../../core/showcase'
 import { NewSpaceDialog } from './NewSpaceDialog'
@@ -71,8 +74,18 @@ export function LibraryPage() {
     setReminder(null)
   }
 
+  // A second copy of an example gets its own name (S7).
+  const unique = <R extends { space: Space; patches: Patch[] }>(r: R) =>
+    retitleSpace(
+      r,
+      uniqueSpaceTitle(
+        spaces.map((sp) => sp.title),
+        r.space.title,
+      ),
+    )
+
   function openSample() {
-    const r = perform('Create sample world', (ctx) => buildSampleWorld(ctx))
+    const r = perform('Create sample world', (ctx) => unique(buildSampleWorld(ctx)))
     if (r) {
       toast('Here’s a sample world to explore. Change anything, or delete it when you’re ready.')
       navigate(`/space/${r.space.id}`)
@@ -80,7 +93,7 @@ export function LibraryPage() {
   }
 
   function openShowcase() {
-    const r = perform('Create example story', (ctx) => buildShowcaseWorld(ctx))
+    const r = perform('Create example story', (ctx) => unique(buildShowcaseWorld(ctx)))
     if (r) {
       void putRevisions(r.revisions)
       toast('Here’s a full example story — every tool filled in. Change anything you like.')
@@ -91,7 +104,7 @@ export function LibraryPage() {
   /** Planning and research examples (audit R7). */
   function openExample(kind: 'planning' | 'research') {
     const r = perform(`Create ${kind} example`, (ctx) =>
-      kind === 'planning' ? buildPlanningExample(ctx) : buildResearchExample(ctx),
+      unique(kind === 'planning' ? buildPlanningExample(ctx) : buildResearchExample(ctx)),
     )
     if (r) {
       toast('Here’s an example to explore. Change anything, or delete it when you’re done.')
@@ -290,6 +303,11 @@ function SpaceCard({ space, onRename }: { space: Space; onRename: () => void }) 
     saveFile(bytes, `${safeName(space.title)}.storyworld`)
   }
 
+  async function duplicate() {
+    const copy = await store.getState().duplicateSpace(space.id)
+    if (copy) toast(`Made a copy: “${copy.title}”. The original is unchanged.`)
+  }
+
   function moveToTrash() {
     perform('Delete space', (ctx) => trashSpace(space, ctx))
     toast(`Moved “${space.title}” to the trash`, {
@@ -342,6 +360,7 @@ function SpaceCard({ space, onRename }: { space: Space; onRename: () => void }) 
           items={[
             { label: 'Open', icon: FolderOpen, onSelect: () => navigate(`/space/${space.id}`) },
             { label: 'Rename', icon: Pencil, onSelect: onRename, opensDialog: true },
+            { label: 'Duplicate', icon: Copy, onSelect: () => void duplicate() },
             { label: 'Export…', icon: Download, onSelect: () => void exportNow() },
             { label: 'Move to trash', icon: Trash2, onSelect: moveToTrash, danger: true },
           ]}

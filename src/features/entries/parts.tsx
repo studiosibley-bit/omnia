@@ -7,6 +7,7 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
+  Copy,
   Ellipsis,
   FileText,
   Pencil,
@@ -47,6 +48,7 @@ import type { Entity, EntityType, Field } from '../../core/model/types'
 import {
   addField,
   addLink,
+  duplicateEntity,
   finishEntityTitle,
   moveField,
   removeField,
@@ -120,6 +122,13 @@ export function EntryHeader({ doc, entity, type }: Pick<EntryProps, 'doc' | 'ent
   const name = typeName(type).toLowerCase()
   const back = listPath(doc, entity)
 
+  function duplicate() {
+    const r = perform(`Duplicate ${name}`, (ctx, d) => duplicateEntity(d!, entity.id, ctx))
+    if (!r) return
+    navigate(`/space/${doc.space.id}/entry/${r.entity.id}`)
+    toast(`Made a copy of “${entity.title || 'Untitled'}”`)
+  }
+
   function moveToTrash() {
     perform(`Delete ${name}`, (ctx, d) => trashEntity(d!, entity.id, ctx))
     navigate(back)
@@ -152,7 +161,10 @@ export function EntryHeader({ doc, entity, type }: Pick<EntryProps, 'doc' | 'ent
             <Ellipsis size={16} />
           </Button>
         }
-        items={[{ label: 'Move to trash', icon: Trash2, onSelect: moveToTrash, danger: true }]}
+        items={[
+          { label: 'Duplicate', icon: Copy, onSelect: duplicate },
+          { label: 'Move to trash', icon: Trash2, onSelect: moveToTrash, danger: true },
+        ]}
       />
     </nav>
   )

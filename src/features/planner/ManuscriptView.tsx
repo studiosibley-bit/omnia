@@ -138,7 +138,9 @@ export function ManuscriptView({
               <span style={{ width: `${pct}%` }} />
             </span>
           )}
-          {goal > 0 && <span className={styles.hint}>{pct}%</span>}
+          {goal > 0 && (
+            <span className={styles.hint}>{pct === 0 && total > 0 ? 'under 1%' : `${pct}%`}</span>
+          )}
         </div>
         <Menu
           align="end"

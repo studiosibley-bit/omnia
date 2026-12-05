@@ -1622,3 +1622,27 @@ Audit pass 2, batch 9 (S3, S5).
   changes out of sight.
 - **One clear Undo while writing.** The editor's own buttons are "Undo typing" and "Redo
   typing"; the top bar's Undo is for everything else and now says what that is.
+
+## D85 — Copies, names and the Trash in continuity (2026-12-04)
+
+Audit pass 2, batch 10 (S4, S6, S7, S9, S11; S10 and S11 were mostly false alarms).
+
+- **Continuity names a trashed entry once.** Instead of one item per scene ("Scene 3 points at 2
+  entries that were deleted"), it says "Nell Harrow is in the Trash but still in 14 scenes",
+  lists the scenes, and has **Restore Nell Harrow**. Entries deleted for good are one item:
+  "An entry that was deleted for good is still in 3 scenes."
+- **A copy says it's a copy.** A space restored from a snapshot or duplicated remembers what it
+  was copied from (`Space.copyOf`). Its overview shows "This is a copy of “Wrenfield” as it was
+  on Fri, Dec 4, 7:00 PM, restored from a snapshot. The original is unchanged…" with **Got it**
+  to dismiss. Restored copies are named with the time too ("restored from Dec 4, 7:00 PM").
+  Importing a file never carries the note over.
+- **The overview's space name wraps** instead of being cut off with "…".
+- **No two spaces share a name.** Imports, copies, restored snapshots and examples get
+  "(copy)", then "(copy 2)", "(copy 3)"… (`core/spaceNames.ts`). A copy of a copy doesn't stack
+  "(copy) (copy)". Renaming a space or making a new one is still the person's choice.
+- **Duplicate** is in a space's menu in the library (a full copy, named "(copy)", with the
+  note above) and in an entry's options menu (its fields, pictures, pins, songs and
+  connections both ways, named "(copy)", in the same story or the shared world).
+- The manuscript's word goal shows "under 1%" instead of "0%" once there are words.
+- S10's unnamed character links and S11's "of 0%" turned out to be how the testing tool read
+  the page (it skips link text and input values); every link has a name and the goal shows.

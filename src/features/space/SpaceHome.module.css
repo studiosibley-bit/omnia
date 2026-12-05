@@ -65,17 +65,39 @@
   letter-spacing: -0.02em;
 }
 
-.titleInput {
+.titleWrap {
+  display: inline-grid;
   max-width: 100%;
   margin-left: calc(var(--space-2) * -1);
+  vertical-align: top;
+}
+
+/* The hidden copy of the name that gives the box its size, so long names wrap. */
+.titleWrap::after {
+  content: attr(data-value) ' ';
+  visibility: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.titleWrap::after,
+.titleInput {
+  grid-area: 1 / 1;
+  min-width: 2ch;
   padding: 0 var(--space-2);
   border: 1px solid transparent;
+  font: inherit;
+  line-height: 1.2;
+  letter-spacing: inherit;
+}
+
+.titleInput {
+  overflow: hidden;
   border-radius: var(--radius-md);
   background: transparent;
   color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  resize: none;
   outline: none;
   cursor: text;
 }
@@ -579,4 +601,26 @@ a.rowText:hover {
 
 .progressRow .bar {
   grid-column: 1 / -1;
+}
+
+/* ---------- A copy of another space (S6) ---------- */
+.copyNotice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--gap);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+}
+
+.copyNotice > svg {
+  flex: none;
+  color: var(--color-accent);
+}
+
+.copyNotice > p {
+  flex: 1;
 }

@@ -125,3 +125,33 @@ describe('continuity checks (D55)', () => {
     expect(continuityIssues(s.doc(), s.doc().plans[s.plan.id]!)).toEqual([])
   })
 })
+
+describe('entries in the Trash (S4, D85)', () => {
+  it('names the entry once, with every scene it is still in, and offers to restore it', () => {
+    const s = setup()
+    const nell = s.person('Nell')
+    s.apply(
+      updatePlan(
+        s.doc(),
+        s.plan.id,
+        {
+          outline: {
+            nodes: [
+              scene('a', { povId: nell.id, cast: [nell.id] }),
+              scene('b', { cast: [nell.id] }),
+            ],
+          },
+        },
+        s.ctx,
+      ),
+    )
+    s.apply(trashEntity(s.doc(), nell.id, s.ctx))
+    const missing = continuityIssues(s.doc(), s.doc().plans[s.plan.id]!).filter((i) =>
+      i.id.startsWith('missing'),
+    )
+    expect(missing).toHaveLength(1)
+    expect(missing[0]!.text).toBe('Nell is in the Trash but still in 2 scenes.')
+    expect(missing[0]!.restoreId).toBe(nell.id)
+    expect(missing[0]!.scenes.map((r) => r.number)).toEqual([1, 2])
+  })
+})

@@ -9,7 +9,15 @@ import {
 } from '../core/history'
 import { newId as defaultNewId } from '../core/ids'
 import { exportBackup, exportSpace, importFile, referencedImageIds } from '../core/exchange'
-import type { DocRevision, ID, ImageRecord, SnapshotRecord, Space } from '../core/model/types'
+import type {
+  DocRevision,
+  ID,
+  ImageRecord,
+  SnapshotRecord,
+  Space,
+  SpaceCopy,
+} from '../core/model/types'
+import { uniqueSpaceTitle } from '../core/spaceNames'
 import { makeRevision } from '../core/writing'
 import { OpError, type OpContext } from '../core/ops'
 import { changeKey, patchesToChanges, type Change, type Patch } from '../core/patch'
@@ -86,7 +94,9 @@ export interface WorkspaceState {
   /** A space as a `.storyworld` file. */
   exportSpaceFile(spaceId: ID): Promise<Uint8Array>
   /** Add the space(s) in a `.storyworld` or backup file as new copies. */
-  importSpaceFile(bytes: Uint8Array): Promise<Space[]>
+  importSpaceFile(bytes: Uint8Array, as?: { title?: string; copyOf?: SpaceCopy }): Promise<Space[]>
+  /** A separate copy of a space, named "(copy)" (S9, D85). */
+  duplicateSpace(id: ID): Promise<Space | undefined>
   /** Every space in one file; records the backup time. */
   backupAll(): Promise<Uint8Array>
   listSnapshots(spaceId: ID): Promise<Array<Omit<SnapshotRecord, 'data'>>>
@@ -315,18 +325,22 @@ export function createWorkspaceStore({
         return exportSpace(doc, images, now(), revisions)
       },
 
-      async importSpaceFile(bytes) {
+      async importSpaceFile(bytes, as) {
         const imported = importFile(bytes, newId)
         const added: Space[] = []
         for (const data of imported) {
-          const taken = new Set(
-            get()
-              .spaces.filter((sp) => sp.deletedAt === undefined)
-              .map((sp) => sp.title.toLowerCase()),
-          )
-          let title = data.space.title
-          if (taken.has(title.toLowerCase())) title = `${title} (copy)`
-          const space = { ...data.space, title, updatedAt: now() }
+          const taken = get()
+            .spaces.filter((sp) => sp.deletedAt === undefined)
+            .map((sp) => sp.title)
+          // Never two spaces with one name (S7).
+          const title = uniqueSpaceTitle(taken, as?.title ?? data.space.title)
+          const { copyOf: _was, ...rest } = data.space
+          const space: Space = {
+            ...rest,
+            title,
+            updatedAt: now(),
+            ...(as?.copyOf ? { copyOf: as.copyOf } : {}),
+          }
           const changes: Change[] = [
             { table: 'spaces', op: 'put', record: space },
             ...data.projects.map((record): Change => ({ table: 'projects', op: 'put', record })),
@@ -397,18 +411,30 @@ export function createWorkspaceStore({
       async restoreSnapshot(id) {
         const snap = await adapter.getSnapshot(id)
         if (!snap) return undefined
-        const [space] = await get().importSpaceFile(new Uint8Array(snap.data))
-        if (!space) return undefined
-        const when = new Date(snap.createdAt).toLocaleDateString(undefined, {
+        const original = get().spaces.find((sp) => sp.id === snap.spaceId)
+        const name = original?.title ?? 'Space'
+        const when = new Date(snap.createdAt).toLocaleString(undefined, {
           day: 'numeric',
           month: 'short',
+          hour: 'numeric',
+          minute: '2-digit',
         })
-        const title = `${space.title.replace(/ \(copy\)$/, '')} (restored from ${when})`
-        const named = { ...space, title }
-        // Written directly, so restoring never touches anyone's undo history.
-        await adapter.write([{ table: 'spaces', op: 'put', record: named }])
-        set((s) => ({ spaces: s.spaces.map((sp) => (sp.id === named.id ? named : sp)) }))
-        return { ...space, title }
+        // Written directly (not through perform), so restoring never touches undo history.
+        const [space] = await get().importSpaceFile(new Uint8Array(snap.data), {
+          title: `${name} (restored from ${when})`,
+          copyOf: { title: name, at: snap.createdAt, how: 'snapshot' },
+        })
+        return space
+      },
+
+      async duplicateSpace(id) {
+        const original = get().spaces.find((sp) => sp.id === id)
+        if (!original) return undefined
+        const bytes = await get().exportSpaceFile(id)
+        const [space] = await get().importSpaceFile(bytes, {
+          copyOf: { title: original.title, at: now(), how: 'duplicate' },
+        })
+        return space
       },
 
       getSetting: (key) => adapter.getSetting(key),
