@@ -43,7 +43,11 @@ export function TodayCard({ doc, onOpen }: { doc: SpaceDoc; onOpen: () => void }
       </span>
       <span className={styles.todayWords}>
         {n(s.today)}
-        {s.goal ? <span> / {n(s.goal)} words</span> : <span> words</span>}
+        {s.goal ? (
+          <span> / {n(s.goal)} words</span>
+        ) : (
+          <span> {s.today === 1 ? 'word' : 'words'}</span>
+        )}
       </span>
       {s.goal ? (
         <span className={styles.goalBar} aria-hidden="true">

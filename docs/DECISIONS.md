@@ -1583,3 +1583,27 @@ From the whole-app audit (docs/AUDIT.md).
   Settings panel. Its code and tests are deleted, and its saved choices are cleared from the
   computer the next time the app opens. Nothing in any space was stored by it, so no space
   changes.
+
+## D83 — Nothing goes missing: stories, scenes and versions in the Trash (2026-12-04)
+
+Audit pass 2, batch 8 (S1, S2, S8; part of S10).
+
+- **Removing a story moves it to the Trash** with its writing and its maps (plot boards, drawn
+  maps). Its entries still move to the shared world so nothing else loses them, but the story
+  remembers which ones (`Project.sharedEntryIds`) and takes them back when restored, unless
+  they've been moved somewhere else since. The Trash shows the story as one row ("Story, with
+  7 documents and 1 map"). Deleting it for good also deletes its plan versions and any of its
+  writing or maps in the Trash; its entries stay.
+- **Deleting a scene moves it to the Trash** with the writing for it. The plan keeps it in
+  `trashedScenes` with where it sat, and Restore puts it back in the same place (or at the end
+  of the outline if that chapter is gone). The row shows how many words were written.
+- **Deleted plan versions show in the Trash** and can be restored. Deleting one for good leaves
+  the writing for its scenes in Writing.
+- Things trashed together share one time, so a restore brings back exactly what went with it.
+  Writing trashed on its own before stays in the Trash.
+- New `core/trash.ts` holds this and the list the Trash page and the sidebar count share (the
+  sidebar badge counts a story once, not each of its documents).
+- Trash rows say "moved here 3 minutes ago" instead of "deleted"; the library trash says the
+  same. Drawn maps show a map icon. Restore and Delete forever buttons name what they act on
+  for screen readers. "1 words" now reads "1 word" in Writing.
+- Toasts say "Moved … to the Trash" with Undo for stories, scenes and versions.

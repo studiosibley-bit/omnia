@@ -212,29 +212,6 @@ export function updateProject(
   return [{ table: 'projects', id, before, after }]
 }
 
-/**
- * Remove a story. Its entries aren't lost: they move to the shared world.
- * (Undo puts everything back.)
- */
-export function trashProject(doc: SpaceDoc, id: ID, ctx: OpContext): Patch[] {
-  const before = must(doc.projects[id], 'Story')
-  const at = ctx.now()
-  const patches: Patch[] = [
-    { table: 'projects', id, before, after: { ...before, deletedAt: at, updatedAt: at } },
-  ]
-  for (const e of Object.values(doc.entities)) {
-    if (e.containerId === id) {
-      patches.push({
-        table: 'entities',
-        id: e.id,
-        before: e,
-        after: { ...e, containerId: doc.space.id, updatedAt: at },
-      })
-    }
-  }
-  return patches
-}
-
 /* ------------------------------------------------------------------ */
 /* Entity types                                                        */
 /* ------------------------------------------------------------------ */

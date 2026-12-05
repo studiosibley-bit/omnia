@@ -918,7 +918,10 @@ function DocCard({
         </span>
       ) : null}
       <span className={styles.docMeta}>
-        {d.template ? 'Template' : `${d.words.toLocaleString()} words`} · {ago(d.updatedAt)}
+        {d.template
+          ? 'Template'
+          : `${d.words.toLocaleString()} ${d.words === 1 ? 'word' : 'words'}`}{' '}
+        · {ago(d.updatedAt)}
         {showPlace &&
           (project || folder) &&
           ` · ${[project?.title || (project ? 'Untitled' : ''), folder?.title].filter(Boolean).join(' › ')}`}

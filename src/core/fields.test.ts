@@ -1,3 +1,4 @@
+import { trashStory } from './trash'
 import { describe, expect, it } from 'vitest'
 import { applyPatches, type SpaceDoc } from './doc'
 import { ancestors, fieldByKey, isDone, projectProgress, referrersByKey, refsByKey } from './fields'
@@ -259,7 +260,7 @@ describe('stories inside a space', () => {
     )
     expect(doc.projects[book.project.id]!.title).toBe('The Drowned Year')
 
-    doc = applyPatches(doc, ops.trashProject(doc, book.project.id, ctx))
+    doc = applyPatches(doc, trashStory(doc, book.project.id, ctx))
     expect(doc.entities[r.entity.id]!.containerId).toBe(doc.space.id)
     expect(doc.projects[book.project.id]!.deletedAt).toBeDefined()
   })

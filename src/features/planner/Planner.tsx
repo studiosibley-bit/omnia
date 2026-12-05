@@ -365,7 +365,7 @@ function VersionMenu({ doc, story, plan }: { doc: SpaceDoc; story: Project; plan
                   danger: true,
                   onSelect: () => {
                     perform('Delete version', (ctx, d) => trashPlan(d!, plan.id, ctx))
-                    toast(`Deleted “${plan.title}”`, {
+                    toast(`Moved “${plan.title}” to the Trash`, {
                       action: { label: 'Undo', run: () => undo() },
                     })
                   },

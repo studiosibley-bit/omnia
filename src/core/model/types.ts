@@ -97,6 +97,11 @@ export interface Project extends Meta {
    * entry and its documents are one thing; this record holds the documents and word target.
    */
   entryId?: ID
+  /**
+   * A story in the Trash (S1, D83): the entries that moved to the shared world when it was
+   * removed, so restoring the story takes them back.
+   */
+  sharedEntryIds?: ID[]
 }
 
 /** One thing pinned to a mood board (D59). */
@@ -623,6 +628,16 @@ export interface StoryPlan extends Meta {
    * know where yet. Kept as scenes-in-waiting, so placing one keeps all of it.
    */
   unplaced?: PlanNode[]
+  /** Deleted scenes waiting in the Trash (S2, D83), with where they were. */
+  trashedScenes?: TrashedScene[]
+}
+
+export interface TrashedScene {
+  node: PlanNode
+  /** The line it sat under (null = top level) and its place there. */
+  parentId: ID | null
+  index: number
+  deletedAt: number
 }
 
 /* ------------------------------------------------------------------ */

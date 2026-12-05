@@ -2,7 +2,7 @@ import { Globe } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { entityTypesInOrder, liveEntities } from '../../core/doc'
-import { trashProject } from '../../core/ops'
+import { trashStory } from '../../core/trash'
 import { useActions, useWorkspace } from '../../state/react'
 import { ConfirmDialog } from '../../ui/Dialog'
 import { plural } from '../../ui/format'
@@ -26,7 +26,7 @@ import styles from './StoryPage.module.css'
 export function StoryPage() {
   const { projectId = '' } = useParams()
   const doc = useWorkspace((s) => s.doc)!
-  const { perform } = useActions()
+  const { perform, undo } = useActions()
   const navigate = useNavigate()
   // Slim header on every tab but Overview (audit R1).
   const [params] = useSearchParams()
@@ -123,13 +123,15 @@ export function StoryPage() {
         open={confirm}
         onOpenChange={setConfirm}
         title="Remove this story?"
-        description={`“${story.title || 'Untitled story'}” will be removed. Its ${plural(own.length, 'entry', 'entries')} move to the shared world — nothing is deleted.`}
+        description={`“${story.title || 'Untitled story'}” moves to the Trash with its writing and maps — restore it from there any time.${own.length ? ` Its ${plural(own.length, 'entry', 'entries')} move to the shared world meanwhile.` : ''}`}
         confirmLabel="Remove story"
         danger
         onConfirm={() => {
-          perform('Remove story', (ctx, d) => trashProject(d!, story.id, ctx))
+          perform('Remove story', (ctx, d) => trashStory(d!, story.id, ctx))
           navigate(`/space/${doc.space.id}`)
-          toast(`Removed “${story.title || 'Untitled story'}”`)
+          toast(`Moved “${story.title || 'Untitled story'}” to the Trash`, {
+            action: { label: 'Undo', run: () => undo() },
+          })
         }}
       />
     </MentionProvider>

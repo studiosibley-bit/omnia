@@ -364,15 +364,21 @@ function Trash({ spaces, onPurge }: { spaces: Space[]; onPurge: (s: Space) => vo
         {spaces.map((space) => (
           <li key={space.id} className={styles.trashRow}>
             <span className={styles.trashName}>{space.title}</span>
-            <span className={styles.trashMeta}>Deleted {timeAgo(space.deletedAt!)}</span>
+            <span className={styles.trashMeta}>Moved here {timeAgo(space.deletedAt!)}</span>
             <Button
               size="sm"
               variant="ghost"
+              aria-label={`Restore “${space.title}”`}
               onClick={() => perform('Restore space', (ctx) => restoreSpace(space, ctx))}
             >
               <RotateCcw size={14} aria-hidden="true" /> Restore
             </Button>
-            <Button size="sm" variant="danger" onClick={() => onPurge(space)}>
+            <Button
+              size="sm"
+              variant="danger"
+              aria-label={`Delete “${space.title}” forever`}
+              onClick={() => onPurge(space)}
+            >
               Delete forever
             </Button>
           </li>

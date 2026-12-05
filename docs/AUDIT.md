@@ -124,8 +124,65 @@ clipped text, text sizes off the scale, unnamed buttons): no errors, nothing unn
 ### Not covered yet (pass 2)
 
 Drawn maps and mind maps in depth · Tasks / Projects / People / Ideas flows · Lore and Groups
-pages · Notes outliner · trash and restore · backups and import · undo across features ·
-keyboard-only use · a very long document (speed) · screenplay editor at narrow widths.
+pages · Notes outliner · keyboard-only use · a very long document (speed) · screenplay editor
+at narrow widths. (Trash, backups and undo: see pass 2 below.)
+
+## Findings — pass 2: keeping work safe (2026-12-04)
+
+Tried hands-on in a throwaway copy of the full example (renamed "Pass 2 test space") and a
+snapshot restored from it. What works: trashing and restoring an entry brings everything
+back (scenes, continuity); a space moved to the library trash restores whole; daily
+snapshots are taken and "Restore as copy" makes a separate space; Undo brings back a removed
+story or a deleted scene with its words; the writing editor's own Undo works.
+
+### Broken
+
+- **S1. Removing a story can't be undone later.** The dialog says "nothing is deleted", but the
+  story isn't in the Trash — only Undo brings it back, and Undo forgets everything when you
+  leave the space. Meanwhile its scene documents stay in Writing (still labelled with the
+  story and still opening with its chapter list) and its plot board stays in the sidebar.
+  A removed story should go to the Trash, with its writing, and come back whole.
+- **S2. Deleting a scene leaves its writing stranded.** The scene leaves the manuscript (499 →
+  364 words) but its document stays in Writing, and that document's chapter list still shows
+  the scene. Nothing is in the Trash, so after leaving the space the words can only be found by
+  hunting in Writing. Deleted scenes (and deleted plan versions) should go to the Trash.
+- **S3. Undo works on things you can't see, without saying so.** Renaming a character, then
+  going to Writing and clicking Undo quietly changed the name back — no message, and the button
+  only says "Undo (⌘Z)". Undo should name what it will undo ("Undo rename Nell Harrow") and say
+  what it did.
+
+### Rough
+
+- **S4. Continuity after trashing a character is noisy.** Trashing one character gave 14
+  separate items ("Scene 3 points at 2 entries that were deleted"): POV and cast counted twice,
+  the character isn't named, it says "deleted" when they're only in the Trash, and there's no
+  Restore button. Better: one item — "Nell Harrow is in the Trash but still in 14 scenes" —
+  with Restore.
+- **S5. Two Undo buttons on a document.** The top bar's Undo is greyed out while you type and
+  the editor's toolbar has its own — both labelled "Undo (⌘Z)". It isn't clear which one undoes
+  your writing.
+- **S6. Can't tell a restored copy from the original.** The copy is named "Wrenfield (full
+  example) (restored from Dec 4)" but the overview's title cuts it to "Wrenfield (full example)
+  (res…", and the copy opens with no message. Show the whole name and say "This is a copy
+  restored from Dec 4, 7:00 PM". Two restores on the same day get the same name.
+- **S7. Same-named spaces.** The library can hold two "Wrenfield (full example)" spaces (adding
+  an example again doesn't rename it), and imports only ever add one "(copy)".
+- **S8. Trash wording.** Rows say "deleted just now" for things that aren't deleted; drawn maps
+  show a fork icon.
+
+### Missing
+
+- **S9. No "Duplicate"** for a space (only via Export then Import, or a snapshot), and an
+  entry's options menu has only "Move to trash" (no Duplicate).
+
+### Polish
+
+- **S10. Screen readers:** the library trash's buttons are all just "Restore" / "Delete
+  forever" (not "Restore Pass 2 test space"); character directory cards' links have no name.
+- **S11. Manuscript word target** reads "364 words of 0%" when no target is set.
+
+Not tried by hand: Import and Export (they open file pickers and downloads). The code renames
+an import that clashes with an existing space and never overwrites.
 
 ## Done
 
@@ -135,6 +192,7 @@ keyboard-only use · a very long document (speed) · screenplay editor at narrow
 - 2026-12-04 — batch 5 (D79): L7, L8, L10; mentions and citations open on click.
 - 2026-12-04 — batch 6 (D80): L9, L11, R4, R5.
 - 2026-12-04 — batch 7 (D81): R6, R8, R9 (already fixed), R10, P1–P7. Pass 1 of the audit is done.
+- 2026-12-04 — batch 8 (D83): S1, S2, S8, and the library and Trash button names from S10.
 
 ## Suggested batches
 
@@ -149,3 +207,11 @@ keyboard-only use · a very long document (speed) · screenplay editor at narrow
    of counting words.
 6. **Pictures and maps:** L9, L11, R4, R5.
 7. **Polish:** R6, R8–R10, P1–P5.
+
+Pass 2 — keeping work safe:
+
+8. **Nothing goes missing:** S1 removed stories, S2 deleted scenes and plan versions go to the
+   Trash with their writing; S8 Trash wording.
+9. **Undo says what it does:** S3 named undo and a message, S5 one clear Undo while writing.
+10. **Copies and clean-up:** S4 continuity names the trashed entry with Restore, S6, S7, S9,
+    S10, S11.

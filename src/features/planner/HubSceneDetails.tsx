@@ -20,7 +20,8 @@ import { Link } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
 import { readText } from '../../core/mentions'
 import type { ID, PlanNode, SceneStatus, StoryPlan } from '../../core/model/types'
-import { detachNode, scenesInOrder, setNodeFields } from '../../core/plans'
+import { scenesInOrder, setNodeFields } from '../../core/plans'
+import { trashScene } from '../../core/trash'
 import { pickEvent } from '../../core/storyTime'
 import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
@@ -61,7 +62,7 @@ export function HubSceneDetails({
   /** Shown beside the scene's own writing (audit L2): no "Write" button. */
   inWriting?: boolean
 }) {
-  const { undo } = useActions()
+  const { perform, undo } = useActions()
   const ref = useMemo(
     () => (scene ? scenesInOrder(plan.outline).find((r) => r.scene.id === scene.id) : undefined),
     [plan.outline, scene],
@@ -290,9 +291,9 @@ export function HubSceneDetails({
               icon: Trash2,
               danger: true,
               onSelect: () => {
-                edit('Delete scene', (p) => ({ outline: detachNode(p.outline, scene.id).outline }))
+                perform('Delete scene', (ctx, d) => trashScene(d!, plan.id, scene.id, ctx))
                 onCleared()
-                toast(`Deleted “${readText(scene.text) || 'Untitled scene'}”`, {
+                toast(`Moved “${readText(scene.text) || 'Untitled scene'}” to the Trash`, {
                   action: { label: 'Undo', run: () => undo() },
                 })
               },

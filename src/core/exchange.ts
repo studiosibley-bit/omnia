@@ -372,6 +372,7 @@ function rekeyRecords(
       spaceId,
       ...(p.planId ? { planId: ref(p.planId) } : {}),
       ...(p.entryId ? { entryId: ref(p.entryId) } : {}),
+      ...(p.sharedEntryIds ? { sharedEntryIds: p.sharedEntryIds.map(ref) } : {}),
       ...(p.coverImageId ? { coverImageId: ref(p.coverImageId) } : {}),
       ...(p.moodboard
         ? {
@@ -475,6 +476,15 @@ function rekeyRecords(
       ...(p.conflict ? { conflict: text(p.conflict) } : {}),
       outline: { nodes: planNodes(p.outline?.nodes ?? []) },
       ...(p.unplaced ? { unplaced: planNodes(p.unplaced) } : {}),
+      ...(p.trashedScenes
+        ? {
+            trashedScenes: p.trashedScenes.map((t) => ({
+              ...t,
+              node: planNodes([t.node])[0]!,
+              parentId: t.parentId ? ref(t.parentId) : null,
+            })),
+          }
+        : {}),
       threads: p.threads ?? [],
       clues: p.clues ?? [],
       arcs: (p.arcs ?? []).map((a) => ({

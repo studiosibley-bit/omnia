@@ -39,6 +39,7 @@ import { Menu } from '../ui/Menu'
 import { ShortcutsDialog, useShortcutsHelp } from '../ui/ShortcutsDialog'
 import { saveFile, today } from '../ui/download'
 import { backupDue, safeName } from '../core/exchange'
+import { trashItems } from '../core/trash'
 import { createProject } from '../core/ops'
 import { liveMaps } from '../core/maps'
 import { NewMapDialog } from '../features/maps/NewMapDialog'
@@ -150,14 +151,8 @@ function SpaceNav({ doc }: { doc: SpaceDoc }) {
     return map
   }, [doc])
   const base = `/space/${doc.space.id}`
-  const trashed =
-    Object.values(doc.entities).filter((e) => e.deletedAt !== undefined).length +
-    Object.values(doc.maps).filter((m) => m.deletedAt !== undefined).length +
-    Object.values(doc.documents ?? {}).filter(
-      (d) =>
-        d.deletedAt !== undefined &&
-        (!d.parentId || doc.documents[d.parentId]?.deletedAt !== d.deletedAt),
-    ).length
+  // Counted as the Trash lists them: a story's writing goes under the story (D83).
+  const trashed = trashItems(doc, () => '').length
   const writingCount = Object.values(doc.documents ?? {}).filter(
     (d) => d.deletedAt === undefined && d.role === 'document' && !d.archived && !d.template,
   ).length
