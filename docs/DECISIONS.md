@@ -1646,3 +1646,28 @@ Audit pass 2, batch 10 (S4, S6, S7, S9, S11; S10 and S11 were mostly false alarm
 - The manuscript's word goal shows "under 1%" instead of "0%" once there are words.
 - S10's unnamed character links and S11's "of 0%" turned out to be how the testing tool read
   the page (it skips link text and input values); every link has a name and the goal shows.
+
+## D86 — Export PDF makes a real .pdf file (2026-12-04)
+
+Export → PDF used to open the print dialog, which wasn't what anyone expected. It now saves a
+.pdf file straight away, for a single document and for a whole manuscript.
+
+- Made in the browser with **pdfmake** 0.3.15 (MIT, exact version). Like Word export it loads
+  only when someone exports a PDF: an 830 KB chunk (about 310 KB zipped) plus three small font
+  files. App start-up size is unchanged.
+- It uses the three fonts every PDF reader has: serif choices (Georgia, Times, Garamond,
+  Palatino) come out in **Times**, sans choices (Inter, Helvetica) in **Helvetica**, typewriter
+  and scripts in **Courier**. Files stay small (a 90,000-word novel is about 900 KB and 245
+  pages, made in about a second) and look the same everywhere. These fonts only have Western
+  European letters; anything else is folded to its plain letter ("ā" → "a") or shown as "?".
+  Embedding full fonts (for other alphabets, or to match the screen font exactly) is a possible
+  later step.
+- Prose follows the page setup like the Word export: paper, orientation, margins, size, line
+  and paragraph spacing, book indents, header, footer, page numbers, headings (never alone at
+  the bottom of a page), emphasis, links, lists, quotes, scene breaks, tables (with merged
+  cells), pictures and page breaks. Footnotes are numbered at the end, as when printing.
+- Screenplays use the same page breaks as the screen and the Word file (the screenplay rule):
+  Courier 12, industry indents, a title page, "2." top right from the second page. A full
+  page is exactly 54 lines, so the bottom margin has 2 points of slack to keep rounding from
+  spilling the last line onto a page of its own (tested).
+- **Print…** stays as its own item at the end of both Export menus, for people who want paper.

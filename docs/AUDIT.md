@@ -124,8 +124,8 @@ clipped text, text sizes off the scale, unnamed buttons): no errors, nothing unn
 ### Not covered yet (pass 2)
 
 Drawn maps and mind maps in depth · Tasks / Projects / People / Ideas flows · Lore and Groups
-pages · Notes outliner · keyboard-only use · a very long document (speed) · screenplay editor
-at narrow widths. (Trash, backups and undo: see pass 2 below.)
+pages · Notes outliner · keyboard-only use. (Trash, backups and undo; long documents and
+scripts: see pass 2 below.)
 
 ## Findings — pass 2: keeping work safe (2026-12-04)
 
@@ -184,6 +184,46 @@ story or a deleted scene with its words; the writing editor's own Undo works.
 Not tried by hand: Import and Export (they open file pickers and downloads). The code renames
 an import that clashes with an existing space and never overwrites.
 
+## Findings — pass 2: long documents and scripts (2026-12-04)
+
+Tried in a throwaway copy with a 90,000-word document (30 chapters, 1,530 paragraphs) and a
+short screenplay at window widths of 1280, 1024 and 800.
+
+What works: the long document opens in about 0.2 s; typing in the middle is quick (key events
+under 50 ms, about 22 ms per keystroke to the screen, no long pauses) in both views; it saves
+after a pause without holding up typing; the status bar, outline and Overview, Progress and
+Writing pages stay fast. The screenplay editor's toolbar fits at 800 px and nothing scrolls
+sideways.
+
+### Broken
+
+- **W1. Page layout never settles on a long document.** In Page layout the pages are
+  re-measured about 95 times a second while nothing happens. A chapter heading that starts a
+  page loses its top margin; the measurement sees no margin, moves the heading back up the
+  page, measures again with the margin, and flips forever. It keeps the computer busy (battery,
+  fans) and **leaving the document takes 8–15 seconds**, because the constant updates hold up
+  the page change (in the regular view leaving takes 0.07 s). Any document with headings near
+  page ends can do this. Fix: measure a block's own margin, not the one the page start removes,
+  and stop re-measuring when the result hasn't really changed.
+- **W2. Page layout leaves a long empty space at the end.** When the pages are drawn smaller to
+  fit the column, the full-size pages still take up room underneath: about 110,000 px of empty
+  scrolling after the last page of the 90,000-word document. Switching to Page layout also
+  keeps the old scroll position, which can land in that empty space with nothing on screen.
+  Fix: clip the full-size room, and keep the cursor's place when switching views.
+
+### Rough
+
+- **W3. Screenplay text gets too small to write in.** The script is shrunk so a whole page width
+  fits the column: 12.9 px at a 1280 px window, 8.8 px at 1024 and 9.1 px at 800 (Courier 12 pt
+  is 16 px). Fix: keep it at least about 14 px and let the page scroll sideways, or close the
+  outline panel to make room, when the column is narrow.
+- **W4. The outline panel stays open at narrow widths.** At 800 px the app's sidebar folds away,
+  but the document's outline panel keeps about 40% of the width, squeezing the writing. It
+  should fold away on narrow windows (and come back with its button).
+- **W5. Pasting counts as writing today.** Pasting 90,000 words made "Today 90,060" (and would
+  count toward a streak or sprint). Pasted or imported text shouldn't count as words written
+  that day, or only up to a sensible amount.
+
 ## Done
 
 - 2026-12-04 — batches 1 and 2 (D75): B1, B2, L1, L2, L3, and R9.
@@ -218,3 +258,10 @@ Pass 2 — keeping work safe:
 9. **Undo says what it does:** S3 named undo and a message, S5 one clear Undo while writing.
 10. **Copies and clean-up:** S4 continuity names the trashed entry with Restore, S6, S7, S9,
     S10, S11.
+
+Pass 2 — long documents and scripts:
+
+11. **Page layout that settles:** W1 stop the endless re-measuring (and the slow leave), W2 no
+    empty space at the end and keep your place when switching views.
+12. **Scripts and narrow windows:** W3 a readable script size, W4 the outline folds away on
+    narrow windows, W5 pasted words don't count as today's writing.

@@ -150,7 +150,7 @@ export function ManuscriptView({
             </Button>
           }
           items={[
-            { label: 'PDF (print or save)…', onSelect: () => exportWhole('pdf', false) },
+            { label: 'PDF (.pdf)', onSelect: () => exportWhole('pdf', false) },
             { label: 'Word document (.docx)', onSelect: () => exportWhole('docx', false) },
             {
               label: 'Word document, with scene titles',
@@ -159,14 +159,21 @@ export function ManuscriptView({
             ...(isScript(storyWritingKind(story.kind))
               ? [{ label: 'Fountain (.fountain)', onSelect: () => exportWhole('fountain', false) }]
               : []),
-          ].concat(
-            FORMATS.flatMap((f) => [
-              { label: f.label, onSelect: () => download(f.format, false) },
-              ...(f.format === 'html'
-                ? [{ label: 'Web page, with scene titles', onSelect: () => download('html', true) }]
-                : []),
-            ]),
-          )}
+          ]
+            .concat(
+              FORMATS.flatMap((f) => [
+                { label: f.label, onSelect: () => download(f.format, false) },
+                ...(f.format === 'html'
+                  ? [
+                      {
+                        label: 'Web page, with scene titles',
+                        onSelect: () => download('html', true),
+                      },
+                    ]
+                  : []),
+              ]),
+            )
+            .concat([{ label: 'Print…', onSelect: () => exportWhole('print', false) }])}
         />
         <Button
           variant={checksOpen ? 'primary' : 'secondary'}

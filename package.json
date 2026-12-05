@@ -39,6 +39,7 @@
     "fflate": "^0.8.3",
     "lucide-react": "^1.83.0",
     "mammoth": "^1.13.0",
+    "pdfmake": "0.3.15",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -22,6 +22,7 @@ import {
   PanelLeft,
   PanelRight,
   Plus,
+  Printer,
   Star,
   Trash2,
 } from 'lucide-react'
@@ -365,8 +366,8 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
           }
           items={[
             ...exportFormats(d.kind).map((f) => ({
-              label: `Export: ${f.label}`,
-              icon: Download,
+              label: f.format === 'print' ? f.label : `Export: ${f.label}`,
+              icon: f.format === 'print' ? Printer : Download,
               onSelect: () => {
                 // The words as they are on screen, even if the last save is a moment away.
                 const content = (editor?.getJSON() as RichContent | undefined) ?? d.content

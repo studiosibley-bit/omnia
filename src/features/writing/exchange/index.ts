@@ -1,7 +1,7 @@
 /**
- * Getting writing in and out (D73): export a document as Word, PDF (through
- * the print dialog), Markdown, plain text or Fountain; import Word, Markdown,
- * HTML, plain text and Fountain files as new documents.
+ * Getting writing in and out (D73, D86): export a document as PDF, Word,
+ * Markdown, plain text or Fountain, or print it; import Word, Markdown, HTML,
+ * plain text and Fountain files as new documents.
  */
 import { generateJSON, type AnyExtension } from '@tiptap/core'
 import { MarkdownManager } from '@tiptap/markdown'
@@ -29,21 +29,23 @@ import { documentExtensions } from '../editor/extensions'
 type Doc = Pick<WritingDoc, 'kind' | 'content' | 'settings' | 'title'>
 type LoadImage = (id: string) => Promise<{ data: ArrayBuffer; mime: string } | undefined>
 
-export type ExportFormat = 'docx' | 'pdf' | 'md' | 'txt' | 'fountain'
+export type ExportFormat = 'docx' | 'pdf' | 'md' | 'txt' | 'fountain' | 'print'
 
 export function exportFormats(kind: WritingKind): Array<{ format: ExportFormat; label: string }> {
   return isScript(kind)
     ? [
-        { format: 'pdf', label: 'PDF (print or save)…' },
+        { format: 'pdf', label: 'PDF (.pdf)' },
         { format: 'docx', label: 'Word document (.docx)' },
         { format: 'fountain', label: 'Fountain (.fountain) — for other screenwriting apps' },
         { format: 'txt', label: 'Plain text (.txt)' },
+        { format: 'print', label: 'Print…' },
       ]
     : [
-        { format: 'pdf', label: 'PDF (print or save)…' },
+        { format: 'pdf', label: 'PDF (.pdf)' },
         { format: 'docx', label: 'Word document (.docx)' },
         { format: 'md', label: 'Markdown (.md)' },
         { format: 'txt', label: 'Plain text (.txt)' },
+        { format: 'print', label: 'Print…' },
       ]
 }
 
@@ -64,7 +66,14 @@ export async function exportDocument(d: Doc, format: ExportFormat, loadImage: Lo
       )
       return
     }
-    case 'pdf':
+    case 'pdf': {
+      // Also loaded only when needed: the PDF maker and its fonts.
+      const { browserPdfImageLoader, toPdf } = await import('./pdf')
+      const blob = await toPdf(d, browserPdfImageLoader(loadImage))
+      saveFile(new Uint8Array(await blob.arrayBuffer()), fileName(title, 'pdf'), 'application/pdf')
+      return
+    }
+    case 'print':
       return printDocument(printHtml(d, { imageSrc: await imageSources(d.content, loadImage) }))
     case 'md':
       return saveFile(bytes(exportMarkdown(d)), fileName(title, 'md'), 'text/markdown')
