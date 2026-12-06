@@ -145,8 +145,10 @@ DECISIONS.md.
 
 Three passes over every screen, every finding fixed: see docs/AUDIT.md (D75–D97).
 
-### Ship it — in progress (D98)
+### Ship it (D98–D100)
 
-Done: the name (Omnia), the icon, the Tauri desktop app with real Save windows, installers
-built on GitHub Actions, and an install guide (INSTALL.md). Still to do: the first build on a
-real Mac and Windows computer, automatic updates via GitHub Releases, and a privacy note.
+Done: the name (Omnia), the icon, the Tauri desktop app with real Save windows and Print
+(D99), installers built on GitHub Actions, an install guide (INSTALL.md), a privacy note
+(PRIVACY.md), web links opening in your browser, and signed automatic updates from GitHub
+Releases (D100). The code lives at github.com/studiosibley-bit/omnia (public). Still to do:
+the first release, and trying the Windows installer on a real Windows computer.

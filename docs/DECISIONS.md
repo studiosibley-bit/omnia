@@ -1936,3 +1936,26 @@ the Mac print window showing only the map. The browser keeps the old way.
 space (13 entries, 11 links, the map and plan): about 5 KB, since each space
 inside is itself packed small (27 KB of data). The Mac print window chooses
 the page direction itself, so a wide map may need "Landscape" picked there.
+
+## D100 — On GitHub, with automatic updates (2026-12-05)
+
+**Where it lives.** The code is public at github.com/studiosibley-bit/omnia. Public
+because GitHub's free build computers have no limits for public projects, downloads
+need no sign-in, and updates can be fetched without a password. Stories are never
+in it; they stay on each computer. `main` is the published branch.
+
+**Updates.** The desktop app asks GitHub for `latest.json` from the newest
+published release a few seconds after opening. If there's a newer version it
+offers **Update and restart**; Settings → Updates shows the version and can check
+any time. Each update is signed: the app only installs versions carrying Omnia's
+signature. The signing key lives at `~/.tauri/omnia.key` on the Mac and as the
+GitHub secret `TAURI_SIGNING_PRIVATE_KEY`. **If that key is lost, copies already
+installed can never update again** — keep a copy somewhere safe. On Windows the
+update installs with a small progress window and no questions.
+
+**Links.** The desktop window can't show other websites, so clicking a web link
+(a song, a website on an entry) now opens it in your own browser. Links inside the
+writing editor still just place the cursor.
+
+**Privacy note.** PRIVACY.md, in plain words: nothing is collected; the only thing
+sent is the update check, and only from the desktop app.

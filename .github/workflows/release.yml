@@ -1,6 +1,7 @@
 # Builds Omnia's installers for Mac and Windows (D98), free on GitHub's computers.
 # To make a release: push a tag like v0.1.0 (git tag v0.1.0 && git push origin v0.1.0).
 # The installers land in a draft release on GitHub; check it, then publish it.
+# Publishing is what makes installed copies offer the update (D100).
 name: Release
 
 on:
@@ -46,6 +47,10 @@ jobs:
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Signs each update so installed copies trust it (D100). Kept as a
+          # GitHub secret; the same key lives in ~/.tauri/omnia.key on the Mac.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
         with:
           tagName: ${{ github.ref_name }}
           releaseName: 'Omnia ${{ github.ref_name }}'

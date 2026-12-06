@@ -13,6 +13,7 @@ import { applyThemePreference, loadThemePreference } from './app/theme'
 import { applyAppearance, loadAppearance } from './app/palette'
 import { applyTextSize, loadTextSize } from './app/preferences'
 import { createWorkspaceStore } from './state/workspace'
+import { openLinksInBrowser } from './ui/externalLinks'
 import { createIndexedDbAdapter, requestPersistentStorage } from './storage/indexeddb'
 
 // Apply the saved theme before first paint to avoid a flash of the wrong theme.
@@ -25,6 +26,7 @@ try {
 applyThemePreference(document.documentElement, loadThemePreference(storage))
 applyAppearance(document, loadAppearance(storage))
 applyTextSize(document.documentElement, loadTextSize(storage))
+openLinksInBrowser()
 // Encouragements were removed (D82): forget their saved choices.
 try {
   storage?.removeItem('studio.encouragements')

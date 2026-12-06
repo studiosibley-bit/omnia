@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What the Omnia window may do: its own basics, a Save window, and writing the file you chose there, and printing.",
+  "description": "What the Omnia window may do: its own basics, a Save window, writing the file you chose there, printing, opening web links in your browser, and fetching and restarting into updates.",
   "windows": ["main"],
-  "permissions": ["core:default", "dialog:allow-save", "fs:allow-write-file", "core:webview:allow-print"]
+  "permissions": ["core:default", "dialog:allow-save", "fs:allow-write-file", "core:webview:allow-print", "updater:default", "process:allow-restart", "opener:default"]
 }

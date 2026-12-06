@@ -61,6 +61,7 @@ import { THEME_EVENT } from '../features/settings/SettingsPage'
 import styles from './AppShell.module.css'
 import { storiesOf } from '../core/projectLinks'
 import { pageTitle } from './pageTitle'
+import { findUpdate } from '../ui/updates'
 
 export function AppShell() {
   const spaceMatch = useMatch('/space/:spaceId/*')
@@ -71,6 +72,7 @@ export function AppShell() {
   useUndoShortcuts()
   useErrorToasts()
   usePaletteShortcut()
+  useUpdateOffer()
   const arrived = usePageTitle()
 
   return (
@@ -195,6 +197,36 @@ function usePageTitle(): string {
     document.title = title
   }, [title])
   return seen.title === 'Omnia' ? '' : seen.title
+}
+
+/**
+ * In the desktop app, look for a new version once a launch (D100) and offer it.
+ * Quiet when offline or already up to date; Settings can check again.
+ */
+function useUpdateOffer() {
+  useEffect(() => {
+    let live = true
+    const wait = setTimeout(() => {
+      findUpdate()
+        .then((u) => {
+          if (!live || !u) return
+          toast(`A new version of Omnia (${u.version}) is ready.`, {
+            action: {
+              label: 'Update and restart',
+              run: () =>
+                void u.install().catch(() =>
+                  toast('Couldn’t update just now. Try again from Settings.', { tone: 'error' }),
+                ),
+            },
+          })
+        })
+        .catch(() => undefined)
+    }, 4000)
+    return () => {
+      live = false
+      clearTimeout(wait)
+    }
+  }, [])
 }
 
 function SpaceNav({ doc }: { doc: SpaceDoc }) {

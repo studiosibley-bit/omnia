@@ -34,6 +34,7 @@ import { timeAgo } from '../../ui/format'
 import { Panel } from '../../ui/Panel'
 import { Segmented } from '../../ui/Segmented'
 import { toast } from '../../ui/toast'
+import { appVersion, findUpdate, type FoundUpdate } from '../../ui/updates'
 import { DocumentDefaultsSettings, ShortcutsSetting, TextSizeSetting } from './PreferenceSettings'
 import styles from './SettingsPage.module.css'
 
@@ -109,6 +110,76 @@ function Swatch({ p, mode }: { p: Palette | null; mode: 'light' | 'dark' }) {
         <span className={styles.swatchButton} />
       </span>
     </span>
+  )
+}
+
+/** The desktop app's version, and checking for a newer one (D100). */
+function UpdatesSetting() {
+  const [version, setVersion] = useState<string | null>(null)
+  const [state, setState] = useState<
+    | { at: 'idle' | 'checking' | 'current' | 'failed' | 'installing' }
+    | { at: 'found'; update: FoundUpdate }
+  >({ at: 'idle' })
+  useEffect(() => {
+    let live = true
+    void appVersion().then((v) => live && setVersion(v))
+    return () => {
+      live = false
+    }
+  }, [])
+  if (!version) return null // In a browser the page is always the newest.
+
+  async function checkNow() {
+    setState({ at: 'checking' })
+    try {
+      const update = await findUpdate()
+      setState(update ? { at: 'found', update } : { at: 'current' })
+    } catch {
+      setState({ at: 'failed' })
+    }
+  }
+
+  async function install(update: FoundUpdate) {
+    setState({ at: 'installing' })
+    try {
+      await update.install()
+    } catch {
+      setState({ at: 'failed' })
+    }
+  }
+
+  const status =
+    state.at === 'checking'
+      ? 'Checking…'
+      : state.at === 'current'
+        ? 'You have the newest version.'
+        : state.at === 'failed'
+          ? 'Couldn’t reach the update server. Check your internet connection and try again.'
+          : state.at === 'installing'
+            ? 'Downloading the new version — Omnia will restart by itself.'
+            : state.at === 'found'
+              ? `Version ${state.update.version} is ready.`
+              : 'Omnia looks for new versions each time it opens.'
+
+  return (
+    <Panel title="Updates">
+      <div className={styles.row}>
+        <p className={styles.hint} role="status">
+          <strong>Omnia {version}.</strong> {status}
+        </p>
+        {state.at === 'found' ? (
+          <Button onClick={() => void install(state.update)}>Update and restart</Button>
+        ) : (
+          <Button
+            variant="secondary"
+            disabled={state.at === 'checking' || state.at === 'installing'}
+            onClick={() => void checkNow()}
+          >
+            <RotateCcw size={15} aria-hidden="true" /> Check for updates
+          </Button>
+        )}
+      </div>
+    </Panel>
   )
 }
 
@@ -305,6 +376,8 @@ export function SettingsPage() {
       <DocumentDefaultsSettings />
 
       <ShortcutsSetting />
+
+      <UpdatesSetting />
 
       <Panel title="Your data">
         <div className={styles.row}>

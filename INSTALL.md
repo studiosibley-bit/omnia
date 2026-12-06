@@ -34,3 +34,13 @@ Spaces page and choose that file.
 
 Use **Back up** now and then, and keep the file on a USB stick or a cloud drive. Omnia reminds
 you after a week of changes.
+
+## Updates
+
+Omnia checks for a new version each time it opens. When one is ready, a message offers
+**Update and restart** — your work is kept. You can also check any time in **Settings →
+Updates**.
+
+## Privacy
+
+Omnia collects nothing. See [PRIVACY.md](PRIVACY.md).
