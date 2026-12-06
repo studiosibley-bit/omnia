@@ -2,7 +2,6 @@ import {
   ArrowLeft,
   Check,
   CloudAlert,
-  Feather,
   LayoutDashboard,
   LoaderCircle,
   Moon,
@@ -90,9 +89,20 @@ export function AppShell() {
       <aside className={styles.sidebar} aria-label="Main navigation">
         <div className={styles.brand}>
           <span className={styles.brandMark} aria-hidden="true">
-            <Feather size={16} strokeWidth={2} />
+            {/* Omnia's mark (D98): an O for "everything", with a star of an idea. */}
+            <svg width="16" height="16" viewBox="0 0 16 16">
+              <circle
+                cx="7.5"
+                cy="8.5"
+                r="4.6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+              />
+              <path d="M12 1.6l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z" fill="#ffd36b" />
+            </svg>
           </span>
-          Story Studio
+          Omnia
         </div>
 
         <nav className={styles.nav}>
@@ -178,13 +188,13 @@ function usePageTitle(): string {
   const doc = useWorkspace((s) => s.doc)
   const title = pageTitle(pathname, doc)
   const [seen, setSeen] = useState({ pathname, title })
-  if (seen.pathname !== pathname || (seen.title === 'Story Studio' && title !== seen.title)) {
+  if (seen.pathname !== pathname || (seen.title === 'Omnia' && title !== seen.title)) {
     setSeen({ pathname, title })
   }
   useEffect(() => {
     document.title = title
   }, [title])
-  return seen.title === 'Story Studio' ? '' : seen.title
+  return seen.title === 'Omnia' ? '' : seen.title
 }
 
 function SpaceNav({ doc }: { doc: SpaceDoc }) {
@@ -439,13 +449,13 @@ function SpaceHeading({ space }: { space: Space }) {
   const [renaming, setRenaming] = useState(false)
 
   async function backUpAll() {
-    saveFile(await backupAll(), `Story Studio backup ${today()}.zip`)
+    if (!(await saveFile(await backupAll(), `Omnia backup ${today()}.zip`))) return
     toast('Backed up every space. Keep that file somewhere safe — you can import it any time.')
   }
 
   async function exportNow() {
     const bytes = await exportSpaceFile(space.id)
-    saveFile(bytes, `${safeName(space.title)}.storyworld`)
+    if (!(await saveFile(bytes, `${safeName(space.title)}.storyworld`))) return
     toast('Exported. Keep the file somewhere safe — you can import it any time.')
   }
 
@@ -584,7 +594,7 @@ function BackupNudge() {
           : `It’s been ${days} days since your last backup. One file with everything in it.`
       }
       onClick={async () => {
-        saveFile(await backupAll(), `Story Studio backup ${today()}.zip`)
+        if (!(await saveFile(await backupAll(), `Omnia backup ${today()}.zip`))) return
         setDays(null)
         toast('Backed up. Keep that file somewhere safe — a USB stick or cloud drive.')
       }}

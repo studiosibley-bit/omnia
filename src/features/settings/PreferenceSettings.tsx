@@ -36,7 +36,7 @@ export function TextSizeSetting() {
     <div className={styles.row}>
       <div>
         <h3 className={styles.label}>Text size</h3>
-        <p className={styles.hint}>Makes all of Story Studio’s words and buttons bigger.</p>
+        <p className={styles.hint}>Makes all of Omnia’s words and buttons bigger.</p>
       </div>
       <Segmented
         label="Text size"

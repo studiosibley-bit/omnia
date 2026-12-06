@@ -1,6 +1,6 @@
-# Story Studio
+# Omnia
 
-A local-first studio for worldbuilding, story planning and general planning. Your work stays on
+_Omnia_ is Latin for “everything”. A local-first studio for worldbuilding, story planning and general planning. Your work stays on
 your computer.
 
 ```bash

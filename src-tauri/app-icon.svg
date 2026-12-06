@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Omnia (D98): an O for "everything", with one bright star of an idea on it. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7b6af0"/>
+      <stop offset="1" stop-color="#3b2d9e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.3" cy="0.25" r="0.8">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#glow)"/>
+  <circle cx="512" cy="530" r="225" fill="none" stroke="#ffffff" stroke-width="82"/>
+  <path d="M700 250 L724 314 L788 338 L724 362 L700 426 L676 362 L612 338 L676 314 Z" fill="#ffd36b"/>
+</svg>

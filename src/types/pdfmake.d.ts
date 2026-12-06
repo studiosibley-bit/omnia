@@ -1,4 +1,4 @@
-/** pdfmake's browser build ships no types; just what Story Studio uses (D86). */
+/** pdfmake's browser build ships no types; just what Omnia uses (D86). */
 declare module 'pdfmake/build/pdfmake' {
   interface PdfMakeDocument {
     getBlob(): Promise<Blob>

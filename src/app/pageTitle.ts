@@ -5,7 +5,7 @@
  */
 import type { SpaceDoc } from '../core/doc'
 
-const APP = 'Story Studio'
+const APP = 'Omnia'
 
 function join(...parts: Array<string | undefined>): string {
   return parts.filter((p) => p && p.trim()).join(' — ')

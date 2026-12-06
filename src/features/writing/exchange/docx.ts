@@ -339,7 +339,7 @@ async function proseDocx(
   })
   const doc = new Document({
     title: d.title || 'Untitled',
-    creator: 'Story Studio',
+    creator: 'Omnia',
     numbering,
     footnotes: ctx.footnotes,
     styles: {
@@ -519,7 +519,7 @@ async function scriptDocx(
   })
   const doc = new Document({
     title: d.title || 'Untitled',
-    creator: 'Story Studio',
+    creator: 'Omnia',
     styles: {
       default: {
         document: { run: { font, size: 24 }, paragraph: { spacing: { line: 240, after: 0 } } },

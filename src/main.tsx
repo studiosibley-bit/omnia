@@ -63,10 +63,10 @@ store
       <div
         style={{ maxWidth: '32rem', margin: '20vh auto', padding: '0 1rem', textAlign: 'center' }}
       >
-        <h1>Story Studio can’t open its storage</h1>
+        <h1>Omnia can’t open its storage</h1>
         <p style={{ marginTop: '1rem', color: 'var(--color-text-muted)' }}>
-          Your work hasn’t been touched. Try closing other Story Studio windows and reopening the
-          app. Details: {err instanceof Error ? err.message : String(err)}
+          Your work hasn’t been touched. Try closing other Omnia windows and reopening the app.
+          Details: {err instanceof Error ? err.message : String(err)}
         </p>
       </div>,
     )

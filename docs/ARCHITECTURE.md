@@ -1,6 +1,6 @@
 # Architecture
 
-Story Studio is a local-first creative studio: an encyclopedia, mind maps, an outliner, story
+Omnia is a local-first creative studio: an encyclopedia, mind maps, an outliner, story
 planning, timelines, storyboards and a manuscript editor — all lenses over **one graph** of
 entities and links stored on the user's computer.
 
@@ -145,7 +145,8 @@ DECISIONS.md.
 
 Three passes over every screen, every finding fixed: see docs/AUDIT.md (D75–D97).
 
-### Ship it — next
+### Ship it — in progress (D98)
 
-Tauri desktop app for Mac and Windows; installers built on GitHub Actions; self-signed auto-updates
-via GitHub Releases; a short illustrated install guide (unsigned builds, D2); privacy note.
+Done: the name (Omnia), the icon, the Tauri desktop app with real Save windows, installers
+built on GitHub Actions, and an install guide (INSTALL.md). Still to do: the first build on a
+real Mac and Windows computer, automatic updates via GitHub Releases, and a privacy note.

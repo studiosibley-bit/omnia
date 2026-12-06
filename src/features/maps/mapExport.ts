@@ -3,6 +3,7 @@
  * Loaded when first asked for.
  */
 import { fileName } from '../../core/documentExport'
+import { saveFile } from '../../ui/download'
 import { printDocument } from '../writing/exchange'
 import { pdfMake } from '../writing/exchange/pdf'
 import { mapPicture, type MapPicture } from './mapPicture'
@@ -21,15 +22,9 @@ async function asDataUrl(blob: Blob): Promise<string> {
   })
 }
 
-function save(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  document.body.append(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+/** Through the shared saver, so the desktop app opens a Save window (D98). */
+async function save(blob: Blob, name: string) {
+  await saveFile(new Uint8Array(await blob.arrayBuffer()), name, blob.type)
 }
 
 /** A one-page PDF definition: the picture, as large as fits, turned to suit its shape. */

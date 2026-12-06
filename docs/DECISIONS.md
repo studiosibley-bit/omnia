@@ -1888,3 +1888,32 @@ Fixes audit pass 3: T1–T3 and A1–A4.
   haven't), and links to Import on the Spaces page for bringing a backup back.
 - **⌘K shows why an entry matched (A4):** when the words are inside it rather than its name,
   the words around the match show under the name, as they do for writing.
+
+## D98 — Omnia, and the desktop app (2026-12-05)
+
+- **The name is Omnia** (Latin for "everything"). Every name people see says Omnia: the
+  sidebar, window titles, messages, backup file names ("Omnia backup …zip"), and the author
+  written into Word and PDF files. Internal names stay as they were so nothing is lost: the
+  storage on each computer is still called `story-studio`, and files still carry
+  `story-studio/space` and `story-studio/backup`, so every backup and `.storyworld` file made
+  before opens as before.
+- **The mark:** an O for "everything" with a gold star for an idea, on the app's violet. One
+  drawing (`src-tauri/app-icon.svg`) makes the app icon at every size (`npx tauri icon`), the
+  browser tab icon (replacing Vite's default) and the sidebar mark.
+- **Desktop app (Tauri 2).** `src-tauri/` wraps the same app in a window (1280 × 820, no
+  smaller than 720 × 520). Its ID is `app.omnia.desktop`, which must never change: the app's
+  storage is kept under it. `npm run desktop` opens it while working on it;
+  `npm run desktop:build` makes the installer on this computer.
+- **Saving files on the desktop.** Download links don't work in a desktop window, so there
+  `saveFile` opens a real Save window (Tauri's official dialog and file add-ons) and writes
+  the file where you choose. Backups, exports, Word, PDF, map pictures and manuscripts all go
+  through it. "Backed up" and similar messages now appear only once a file is actually saved,
+  not when you cancel. The app may only write a file you picked in that Save window.
+- **Installers for free (D2).** `.github/workflows/release.yml` builds a Mac download (one
+  `.dmg` for Intel and Apple-chip Macs) and a Windows installer on GitHub's computers when a
+  version tag (like `v0.1.0`) is pushed, into a draft release to check before publishing.
+  Not signed (no paid certificates), so INSTALL.md walks through the one-time "unidentified
+  developer" / "Windows protected your PC" step, and how to bring work across from the
+  browser with Back up and Import (the browser and the app keep separate storage).
+- **Not yet:** automatic updates (needs a signing key made once and kept as a GitHub secret),
+  and checking Print in the desktop window, where browsers' print can behave differently.

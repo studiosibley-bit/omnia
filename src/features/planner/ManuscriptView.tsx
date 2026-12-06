@@ -100,7 +100,11 @@ export function ManuscriptView({
   function download(format: ExportFormat, sceneTitles: boolean) {
     const f = FORMATS.find((x) => x.format === format)!
     const text = exportManuscript(plan, story.title, format, { sceneTitles }, docs)
-    saveFile(new TextEncoder().encode(text), `${story.title || 'Manuscript'}.${format}`, f.mime)
+    void saveFile(
+      new TextEncoder().encode(text),
+      `${story.title || 'Manuscript'}.${format}`,
+      f.mime,
+    )
   }
 
   return (

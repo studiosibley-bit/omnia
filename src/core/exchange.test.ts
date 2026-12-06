@@ -192,7 +192,7 @@ describe('.storyworld export / import', () => {
   it('refuses files that aren’t ours, are damaged, or come from a newer version', () => {
     expect(() => importFile(new Uint8Array([1, 2, 3]), sequentialIds())).toThrow(ImportError)
     const notOurs = zipSync({ 'manifest.json': strToU8('{"format":"other","version":1}') })
-    expect(() => importFile(notOurs, sequentialIds())).toThrow(/isn’t a Story Studio space/)
+    expect(() => importFile(notOurs, sequentialIds())).toThrow(/isn’t a Omnia space/)
     const newer = zipSync({
       'manifest.json': strToU8('{"format":"story-studio/space","version":99}'),
     })

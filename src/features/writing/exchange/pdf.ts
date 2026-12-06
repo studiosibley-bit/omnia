@@ -349,7 +349,7 @@ function proseDefinition(d: Doc, images: Map<string, PdfImage | null>): Node {
   const band = (inches: number) => Math.max(0, (inches * PT - 9 * LINE_BOX[font]) / 2)
   const footer = s.footer?.trim()
   return {
-    info: { title: d.title || 'Untitled', creator: 'Story Studio', producer: 'Story Studio' },
+    info: { title: d.title || 'Untitled', creator: 'Omnia', producer: 'Omnia' },
     pageSize: { width: size.width * PT, height: size.height * PT },
     pageMargins: [m.left * PT, m.top * PT, m.right * PT, m.bottom * PT],
     defaultStyle: { font, fontSize: pt, lineHeight: lead / lineBox },
@@ -487,7 +487,7 @@ function scriptDefinition(d: Doc): Node {
     })
   })
   return {
-    info: { title: d.title || 'Untitled', creator: 'Story Studio', producer: 'Story Studio' },
+    info: { title: d.title || 'Untitled', creator: 'Omnia', producer: 'Omnia' },
     pageSize: { width: paper.width * PT, height: paper.height * PT },
     // A full page is exactly 54 lines; 2pt of slack keeps rounding from pushing the last one over.
     pageMargins: [1.5 * PT, PT, PT, PT - 2],

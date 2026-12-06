@@ -59,7 +59,7 @@ export async function exportDocument(d: Doc, format: ExportFormat, loadImage: Lo
       // Word's library is large: loaded only when someone exports to Word.
       const { browserImageLoader, toDocx } = await import('./docx')
       const blob = await toDocx(d, browserImageLoader(loadImage))
-      saveFile(
+      await saveFile(
         new Uint8Array(await blob.arrayBuffer()),
         fileName(title, 'docx'),
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -70,7 +70,11 @@ export async function exportDocument(d: Doc, format: ExportFormat, loadImage: Lo
       // Also loaded only when needed: the PDF maker and its fonts.
       const { browserPdfImageLoader, toPdf } = await import('./pdf')
       const blob = await toPdf(d, browserPdfImageLoader(loadImage))
-      saveFile(new Uint8Array(await blob.arrayBuffer()), fileName(title, 'pdf'), 'application/pdf')
+      await saveFile(
+        new Uint8Array(await blob.arrayBuffer()),
+        fileName(title, 'pdf'),
+        'application/pdf',
+      )
       return
     }
     case 'print':
@@ -298,5 +302,5 @@ export async function importFile(file: File, saveImage: SaveImage): Promise<Impo
     return { title, kind: 'custom', content: htmlToContent(text), notes }
   if (ext === 'txt' || ext === 'text' || !ext)
     return { title, kind: 'custom', content: fromPlainText(text.replace(/\r\n?/g, '\n')), notes }
-  throw new Error(`“${file.name}” isn’t a kind of file Story Studio can read.`)
+  throw new Error(`“${file.name}” isn’t a kind of file Omnia can read.`)
 }

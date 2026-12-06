@@ -227,7 +227,7 @@ export function importFile(bytes: Uint8Array, newId: () => ID): ImportedSpace[] 
   try {
     files = unzipSync(bytes)
   } catch {
-    throw new ImportError('This file isn’t a Story Studio file (it couldn’t be opened).')
+    throw new ImportError('This file isn’t a Omnia file (it couldn’t be opened).')
   }
   const m = readJson(files, 'manifest.json', manifest)
   if (m.format === BACKUP_FORMAT) {
@@ -236,10 +236,10 @@ export function importFile(bytes: Uint8Array, newId: () => ID): ImportedSpace[] 
       .sort()
       .flatMap((name) => importFile(files[name]!, newId))
   }
-  if (m.format !== FORMAT) throw new ImportError('This file isn’t a Story Studio space.')
+  if (m.format !== FORMAT) throw new ImportError('This file isn’t a Omnia space.')
   if (m.version > FORMAT_VERSION) {
     throw new ImportError(
-      'This file was made by a newer version of Story Studio. Update the app to open it.',
+      'This file was made by a newer version of Omnia. Update the app to open it.',
     )
   }
   const data = readJson(files, 'space.json', spaceFile) as unknown as SpaceFile

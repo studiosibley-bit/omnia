@@ -59,7 +59,7 @@ export function SnapshotsDialog({
     const bytes = await snapshotBytes(snap.id)
     if (!bytes) return
     const date = new Date(snap.createdAt).toISOString().slice(0, 10)
-    saveFile(bytes, `${safeName(space.title)} ${date}.storyworld`)
+    await saveFile(bytes, `${safeName(space.title)} ${date}.storyworld`)
   }
 
   return (

@@ -64,7 +64,7 @@ export function LibraryPage() {
 
   async function backUpNow() {
     const bytes = await backupAll()
-    saveFile(bytes, `Story Studio backup ${today()}.zip`)
+    if (!(await saveFile(bytes, `Omnia backup ${today()}.zip`))) return
     setReminder(null)
     toast('Backed up. Keep that file somewhere safe — you can import it any time.')
   }
@@ -252,8 +252,8 @@ function Welcome({
         Where would you like to begin?
       </h1>
       <p className={styles.welcomeLead}>
-        Story Studio keeps everything you imagine — people, places, plans, ideas — connected in one
-        place. Your work is stored only on this computer.
+        Omnia keeps everything you imagine — people, places, plans, ideas — connected in one place.
+        Your work is stored only on this computer.
       </p>
       <ul className={styles.starters}>
         {kinds.map((k) => {
@@ -300,7 +300,7 @@ function SpaceCard({ space, onRename }: { space: Space; onRename: () => void }) 
 
   async function exportNow() {
     const bytes = await store.getState().exportSpaceFile(space.id)
-    saveFile(bytes, `${safeName(space.title)}.storyworld`)
+    await saveFile(bytes, `${safeName(space.title)}.storyworld`)
   }
 
   async function duplicate() {

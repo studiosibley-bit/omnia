@@ -177,8 +177,8 @@ export function SettingsPage() {
           <div>
             <h3 className={styles.label}>Colour theme</h3>
             <p className={styles.hint}>
-              Changes only how Story Studio looks on this computer — your stories, entries and
-              pictures aren’t touched. Colours for kinds of entries and subplots stay as they are.
+              Changes only how Omnia looks on this computer — your stories, entries and pictures
+              aren’t touched. Colours for kinds of entries and subplots stay as they are.
             </p>
           </div>
 
@@ -326,7 +326,7 @@ export function SettingsPage() {
           <Button
             variant="secondary"
             onClick={async () => {
-              saveFile(await backupAll(), `Story Studio backup ${today()}.zip`)
+              if (!(await saveFile(await backupAll(), `Omnia backup ${today()}.zip`))) return
               setLastBackup(Date.now())
               toast('Backed up. Keep that file somewhere safe.')
             }}

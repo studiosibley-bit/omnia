@@ -1,5 +1,46 @@
-/** Hand the person a file to save (the browser's or desktop app's download). */
-export function saveFile(bytes: Uint8Array, filename: string, mime = 'application/zip'): void {
+import { isTauri } from '@tauri-apps/api/core'
+
+/** File kinds the desktop Save window offers, by extension. */
+const KINDS: Record<string, string> = {
+  zip: 'Backup',
+  storyworld: 'Omnia space',
+  pdf: 'PDF',
+  docx: 'Word document',
+  png: 'Picture',
+  md: 'Markdown',
+  txt: 'Text',
+  html: 'Web page',
+  fountain: 'Fountain script',
+  fdx: 'Final Draft script',
+  epub: 'E-book',
+  rtf: 'Rich text',
+  odt: 'OpenDocument text',
+}
+
+/**
+ * Hand the person a file to save. In a browser it's a download; in the desktop
+ * app a Save window opens so they choose where it goes (D98). Resolves true
+ * once saved, false if they cancelled.
+ */
+export async function saveFile(
+  bytes: Uint8Array,
+  filename: string,
+  mime = 'application/zip',
+): Promise<boolean> {
+  if (isTauri()) {
+    const [{ save }, { writeFile }] = await Promise.all([
+      import('@tauri-apps/plugin-dialog'),
+      import('@tauri-apps/plugin-fs'),
+    ])
+    const ext = filename.includes('.') ? filename.split('.').pop()!.toLowerCase() : ''
+    const path = await save({
+      defaultPath: filename,
+      filters: ext ? [{ name: KINDS[ext] ?? ext.toUpperCase(), extensions: [ext] }] : [],
+    })
+    if (!path) return false
+    await writeFile(path, bytes)
+    return true
+  }
   const blob = new Blob([bytes as BlobPart], { type: mime })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -9,6 +50,7 @@ export function saveFile(bytes: Uint8Array, filename: string, mime = 'applicatio
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  return true
 }
 
 /** Ask the person to choose a file; resolves with its bytes (or null if cancelled). */
