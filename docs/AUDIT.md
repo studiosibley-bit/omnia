@@ -329,6 +329,37 @@ exceptions, and starter questions that turn into answers.
 
 - **E6.** An idea that already became part of a project still offers "Turn into a project".
 
+## Findings — pass 3: research spaces and app-wide (2026-12-05)
+
+Tried in the "Glass and Light" research example (sources, quotes, topics and sub-topics), then
+the Spaces page, ⌘K search, Settings, the Idea button and the writing sprint.
+
+**Works well:** sources with quotes and page numbers, "Used in" on a source, topics with a
+trail to their parent, ⌘K finding words inside writing (with the words shown), the sprint, and
+the settings for looks and new documents.
+
+### Broken
+
+- **A1. The ⋯ on a space card covers its date.** On the Spaces page the options button sits on
+  the last letters of "Edited 49 minutes ago" (by up to 13 px).
+
+### Missing link
+
+- **T1. A broad topic looks empty.** "Glass" says "Nothing gathered yet" though its sub-topics
+  hold three sources, a note and an essay.
+- **T2. A topic leaves out writing, and counts its parent.** "Furnaces and tools" lists its
+  parent "Glass" under "Everything on this topic", but not the essay that mentions it.
+- **A3. The Idea button ignores the Ideas board.** In a planning space it saves to Notes, so
+  a quick idea never reaches Ideas.
+
+### Rough
+
+- **T3.** A topic's sub-topics are listed twice on its page (Connections and Sub-topics).
+- **A2. Settings doesn't say when you last backed up,** and doesn't say where to bring a
+  backup back (Import is on the Spaces page).
+- **A4. ⌘K doesn't show why an entry matched.** Search "anneal" and The Glassmaker's Handbook
+  comes up with no hint; writing results show the words around the match.
+
 ## Done
 
 - 2026-12-04 — batches 1 and 2 (D75): B1, B2, L1, L2, L3, and R9.
@@ -351,6 +382,7 @@ exceptions, and starter questions that turn into answers.
 - 2026-12-05 — batch 16 (D92): M4, M5, M7, M11. Pass 2's "maps in depth" is done.
 - 2026-12-05 — batches 17–19 (D93, D94, D95): E1–E6, G1, G2, N1, K1, K2. Pass 2 is done.
 - 2026-12-05 — D96: K3, E7.
+- 2026-12-05 — D97: pass 3 (research spaces and app-wide) — A1–A4, T1–T3.
 
 ## Suggested batches
 

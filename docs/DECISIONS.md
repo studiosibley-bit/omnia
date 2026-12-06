@@ -1867,3 +1867,24 @@ Fixes audit K3 and E7, found while fixing batches 17–19.
   project with tasks but nothing else said "Nothing connected yet". It now says "Only tasks
   so far — they're listed on the right", and that people, ideas and notes connected to the
   project or one of its tasks show on the map.
+
+## D97 — Research topics that gather, and app-wide fixes (2026-12-05)
+
+Fixes audit pass 3: T1–T3 and A1–A4.
+
+- **A topic gathers from its sub-topics (T1).** "Everything on this topic" now also lists what
+  its sub-topics hold, at every depth, each marked "in Colour in glass" (or whichever
+  sub-topic it came from), after what's on the topic itself. A broad topic is the place to
+  see everything under it.
+- **Writing, and not the topic's own family (T2).** Writing that mentions the topic (or a
+  sub-topic) is listed there too, as "pieces of writing". The topic's parents and sub-topics
+  are left out of it, and out of Connections (T3): the trail at the top and the Sub-topics
+  card show them. The gathering is one core function, `topicHub`, with tests.
+- **The ⋯ on a space card (A1)** no longer covers the date beside it; the date moves to its
+  own line when there isn't room.
+- **The Idea button goes to Ideas (A3)** in a space that has an Ideas board, starting at the
+  first stage ("Spark"). Spaces without one still save to Notes.
+- **Settings, Your data (A2)** says when you last backed up on this computer (or that you
+  haven't), and links to Import on the Spaces page for bringing a backup back.
+- **⌘K shows why an entry matched (A4):** when the words are inside it rather than its name,
+  the words around the match show under the name, as they do for writing.

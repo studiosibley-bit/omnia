@@ -31,7 +31,7 @@ import type { Entity } from '../../core/model/types'
 import { createEntity } from '../../core/ops'
 import { SPACE_KIND_INFO } from '../../core/presets'
 import { kindInfo } from '../../core/writing'
-import { searchWriting } from '../../core/writingSearch'
+import { searchWriting, snippetAround } from '../../core/writingSearch'
 import { useActions, useWorkspace, useWorkspaceShallow } from '../../state/react'
 import { liveSpaces } from '../../state/workspace'
 import { timeAgo } from '../../ui/format'
@@ -67,24 +67,37 @@ export function CommandPalette() {
   const types = useMemo(() => (doc ? entityTypesInOrder(doc) : []), [doc])
 
   // Rank entries ourselves: names first, then words inside summaries and bullets.
-  const entries = useMemo(() => {
-    if (!doc) return []
+  // An entry found by words inside it shows those words, as writing does (A4, D97).
+  const { entries, snippets } = useMemo(() => {
+    const snippets = new Map<string, string>()
+    if (!doc) return { entries: [], snippets }
     const live = liveEntities(doc)
-    if (!q) return [...live].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 8)
+    if (!q)
+      return {
+        entries: [...live].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 8),
+        snippets,
+      }
     const scored: Array<{ e: Entity; score: number }> = []
     for (const e of live) {
       const type = doc.entityTypes[e.typeId]
       let score = matchScore(e.title, q, [type?.name ?? '', ...e.tags])
       if (score === 0) {
         const body = [plainText(e.summary), ...e.fields.map(displayValue)].join(' ')
-        if (matchScore(body, q) > 0) score = 0.2
+        if (matchScore(body, q) > 0) {
+          score = 0.2
+          const words = snippetAround(body, q)
+          if (words) snippets.set(e.id, words)
+        }
       }
       if (score > 0) scored.push({ e, score })
     }
-    return scored
-      .sort((a, b) => b.score - a.score || b.e.updatedAt - a.e.updatedAt)
-      .slice(0, MAX_RESULTS)
-      .map((s) => s.e)
+    return {
+      entries: scored
+        .sort((a, b) => b.score - a.score || b.e.updatedAt - a.e.updatedAt)
+        .slice(0, MAX_RESULTS)
+        .map((s) => s.e),
+      snippets,
+    }
   }, [doc, q])
 
   const stories = useMemo(
@@ -205,7 +218,12 @@ export function CommandPalette() {
                           size={16}
                           style={{ color: `var(--color-cat-${type?.color ?? 'violet'})` }}
                         />
-                        <span className={styles.title}>{e.title || 'Untitled'}</span>
+                        <span className={styles.title}>
+                          {e.title || 'Untitled'}
+                          {snippets.get(e.id) && (
+                            <span className={styles.snippet}>{snippets.get(e.id)}</span>
+                          )}
+                        </span>
                         <span className={styles.meta}>
                           {type?.name} · {timeAgo(e.updatedAt)}
                         </span>

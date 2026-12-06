@@ -10,12 +10,15 @@ import { createEntity, OpError, setFieldByKey, type OpContext } from './ops'
 import { fromText } from './outline'
 import type { Patch } from './patch'
 
-/** Where captured ideas go: Notes, else Ideas, else the first kind of entry. */
+/**
+ * Where captured ideas go: Ideas where a space has them (A3, D97), else Notes,
+ * else the first kind of entry.
+ */
 export function captureType(doc: SpaceDoc): EntityType | undefined {
   const types = Object.values(doc.entityTypes).filter((t) => t.deletedAt === undefined)
   return (
-    types.find((t) => t.presetKey === 'note') ??
     types.find((t) => t.presetKey === 'idea') ??
+    types.find((t) => t.presetKey === 'note') ??
     types.sort((a, b) => a.order - b.order)[0]
   )
 }
@@ -48,6 +51,20 @@ export function captureIdea(
     ctx,
   )
   let patches = made.patches
+  // A captured idea starts at the first stage ("Spark"), not "No stage" (A3, D97).
+  const stage = type.fieldDefs.find((f) => f.key === 'stage' && f.kind === 'select')
+  if (stage?.options?.[0]) {
+    patches = [
+      ...patches,
+      ...setFieldByKey(
+        applyPatches(doc, patches),
+        made.entity.id,
+        { key: 'stage', label: stage.label, kind: 'select' },
+        stage.options[0],
+        ctx,
+      ),
+    ]
+  }
   if (rest.length) {
     const d = applyPatches(doc, patches)
     const body = type.fieldDefs.find((f) => f.kind === 'outline')

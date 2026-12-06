@@ -750,3 +750,19 @@
 .arcScene:hover {
   color: var(--color-accent);
 }
+
+/* A topic's hub (D97): what a sub-topic brought in, and writing on the topic. */
+.via {
+  display: block;
+  color: var(--color-text-faint);
+  font-size: var(--text-xs);
+}
+
+.writingLink {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.writingLink:hover {
+  text-decoration: underline;
+}

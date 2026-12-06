@@ -134,27 +134,18 @@ try alternatives. Characters and places list the scenes they're in.
 Not yet: Seven-point and five-act structures, custom saved structures, word-count targets, and
 printing/exporting the outline.
 
-### Stage 4 — timelines & relationship maps
+### Stages 4–6 — timelines, storyboards, writing ✅
 
-Story and world timelines with custom calendars; events placed and dragged in time; a whole-space
-relationship web.
+Built since: story and world timelines with custom calendars, relationship and connection maps,
+drawn maps, picture boards for scenes, and the Writing Studio (documents and scripts, page
+layout, comments, progress and sprints, import and export to Word, PDF and more). See
+DECISIONS.md.
 
-### After Stage 4 — consistency pass (requested 2026-11-29)
+### Whole-app audit ✅ (2026-12-04 – 2026-12-05)
 
-Before Stages 5–6, go through every screen and make the same things work the same way everywhere:
-adding (fields, entries, cards, scenes), renaming, removing with undo, menus, empty states,
-pickers and wording. Collect the differences first, agree the rules, then apply them.
+Three passes over every screen, every finding fixed: see docs/AUDIT.md (D75–D97).
 
-### Stage 5 — storyboards
-
-Per-scene shot boards: frames, shot type, camera, movement, mood, notes; contact-sheet view.
-
-### Stage 6 — writing room
-
-Manuscript per scene with focus mode, drafts and revisions, word counts and goals, export to
-Markdown and DOCX.
-
-### Ship it
+### Ship it — next
 
 Tauri desktop app for Mac and Windows; installers built on GitHub Actions; self-signed auto-updates
 via GitHub Releases; a short illustrated install guide (unsigned builds, D2); privacy note.

@@ -35,4 +35,12 @@ describe('quick idea capture (D59)', () => {
     expect(note.title.length).toBeLessThanOrEqual(81)
     expect(() => captureIdea(doc, '   ', {}, ctx)).toThrow()
   })
+
+  it('goes to Ideas in a space that has them (A3, D97)', () => {
+    const { doc, ctx } = testSpace('planning')
+    const r = captureIdea(doc, 'Raffle at the fair', {}, ctx)
+    expect(r.typeName).toBe('Idea')
+    const idea = applyPatches(doc, r.patches).entities[r.entityId]!
+    expect(idea.fields.find((f) => f.key === 'stage')?.value).toBe('Spark')
+  })
 })

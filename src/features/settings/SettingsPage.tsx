@@ -6,7 +6,8 @@
  * (P1, D81) and backing everything up.
  */
 import { Check, RotateCcw, ShieldCheck } from 'lucide-react'
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { Link } from 'react-router'
 import {
   applyAppearance,
   DEFAULT_APPEARANCE,
@@ -29,6 +30,7 @@ import {
 import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { saveFile, today } from '../../ui/download'
+import { timeAgo } from '../../ui/format'
 import { Panel } from '../../ui/Panel'
 import { Segmented } from '../../ui/Segmented'
 import { toast } from '../../ui/toast'
@@ -111,7 +113,18 @@ function Swatch({ p, mode }: { p: Palette | null; mode: 'light' | 'dark' }) {
 }
 
 export function SettingsPage() {
-  const { backupAll } = useActions()
+  const { backupAll, getSetting } = useActions()
+  // When you last backed up (A2, D97): undefined while loading, null for never.
+  const [lastBackup, setLastBackup] = useState<number | null | undefined>(undefined)
+  useEffect(() => {
+    let live = true
+    void getSetting<number>('lastBackupAt').then((at) => {
+      if (live) setLastBackup(at ?? null)
+    })
+    return () => {
+      live = false
+    }
+  }, [getSetting])
   const [mode, setMode] = useState<ThemePreference>(() => loadThemePreference(storage()))
   const [look, setLook] = useState<Appearance>(() => loadAppearance(storage()))
   const shown = resolveTheme(
@@ -297,12 +310,24 @@ export function SettingsPage() {
         <div className={styles.row}>
           <p className={styles.hint}>
             Everything stays on this computer. A backup is one file with every space, picture and
-            version in it — keep it on a USB stick or a cloud drive, and import it any time.
+            version in it — keep it on a USB stick or a cloud drive. To bring one back, use{' '}
+            <Link to="/">Import on the Spaces page</Link>.
+            {lastBackup !== undefined && (
+              <>
+                {' '}
+                <strong>
+                  {lastBackup === null
+                    ? 'Not backed up on this computer yet.'
+                    : `Last backed up ${timeAgo(lastBackup)}.`}
+                </strong>
+              </>
+            )}
           </p>
           <Button
             variant="secondary"
             onClick={async () => {
               saveFile(await backupAll(), `Story Studio backup ${today()}.zip`)
+              setLastBackup(Date.now())
               toast('Backed up. Keep that file somewhere safe.')
             }}
           >

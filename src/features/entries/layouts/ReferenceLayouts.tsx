@@ -1,10 +1,10 @@
-import { ExternalLink } from 'lucide-react'
+import { ExternalLink, FileText } from 'lucide-react'
+import { Link } from 'react-router'
 import { useMemo } from 'react'
-import { entityTypesInOrder, isLive } from '../../../core/doc'
+import { entityTypesInOrder } from '../../../core/doc'
+import { topicHub } from '../../../core/topics'
 import { ancestors, childrenOfEntry, fieldByKey } from '../../../core/fields'
 import { AddSubentry, RemoveSubentry, useRemoveSubentry } from '../Subtopics'
-import { connectionsOf, mentionedIn } from '../../../core/graph'
-import type { Entity } from '../../../core/model/types'
 import { plural } from '../../../ui/format'
 import { EntityIcon } from '../../../ui/icons'
 import { displayValue } from '../display'
@@ -93,31 +93,20 @@ export function HubLayout(props: EntryProps) {
   const facts = entity.fields.filter((f) => !isSection(f) && f.id !== partOf?.id)
   const sections = entity.fields.filter(isSection)
 
-  // Everything gathered here, grouped by type.
-  const groups = useMemo(() => {
-    const found = new Map<string, Entity>()
-    const sub = new Set(subtopics.map((e) => e.id))
-    for (const c of connectionsOf(doc, entity.id))
-      if (!sub.has(c.other.id)) found.set(c.other.id, c.other)
-    for (const e of mentionedIn(doc, entity.id)) found.set(e.id, e)
-    const tag = entity.title.trim().toLowerCase()
-    if (tag) {
-      for (const e of Object.values(doc.entities)) {
-        if (isLive(e) && e.id !== entity.id && e.tags.some((t) => t.toLowerCase() === tag)) {
-          found.set(e.id, e)
-        }
-      }
-    }
-    return entityTypesInOrder(doc)
-      .map((t) => ({
-        type: t,
-        entries: [...found.values()]
-          .filter((e) => e.typeId === t.id)
-          .sort((a, b) => b.updatedAt - a.updatedAt),
-      }))
-      .filter((g) => g.entries.length > 0)
-  }, [doc, entity.id, entity.title, subtopics])
-  const total = groups.reduce((n, g) => n + g.entries.length, 0)
+  // Everything gathered here, and in its sub-topics, grouped by type (D97).
+  const hub = useMemo(() => topicHub(doc, entity.id), [doc, entity.id])
+  const groups = entityTypesInOrder(doc)
+    .map((t) => ({
+      type: t,
+      entries: hub.entries
+        .filter((h) => h.item.typeId === t.id)
+        .sort((a, b) => Number(!!a.via) - Number(!!b.via) || b.item.updatedAt - a.item.updatedAt),
+    }))
+    .filter((g) => g.entries.length > 0)
+  const total = hub.entries.length + hub.writing.length
+  // Its parent and sub-topics have their own places; Connections lists the rest.
+  const family = new Set([...chain, ...subtopics].map((e) => e.id))
+  const connections = props.connections.filter((c) => !family.has(c.other.id))
 
   return (
     <>
@@ -139,6 +128,7 @@ export function HubLayout(props: EntryProps) {
         side={
           <EntrySide
             props={props}
+            connections={connections}
             extras={
               <Card title="Sub-topics" action={<AddSubentry doc={doc} entity={entity} />}>
                 {subtopics.length === 0 ? (
@@ -179,14 +169,36 @@ export function HubLayout(props: EntryProps) {
                     {plural(entries.length, t.name.toLowerCase(), t.pluralName.toLowerCase())}
                   </h3>
                   <ul className={styles.withinList}>
-                    {entries.map((e) => (
+                    {entries.map(({ item: e, via }) => (
                       <li key={e.id}>
                         <EntryLink doc={doc} entity={e} />
+                        {via && <span className={styles.via}>in {via.title || 'a sub-topic'}</span>}
                       </li>
                     ))}
                   </ul>
                 </div>
               ))}
+              {hub.writing.length > 0 && (
+                <div className={styles.hubGroup}>
+                  <h3 className={styles.hubGroupTitle}>
+                    <FileText size={14} aria-hidden="true" />
+                    {plural(hub.writing.length, 'piece of writing', 'pieces of writing')}
+                  </h3>
+                  <ul className={styles.withinList}>
+                    {hub.writing.map(({ item: d, via }) => (
+                      <li key={d.id}>
+                        <Link
+                          to={`/space/${doc.space.id}/write/${d.id}`}
+                          className={styles.writingLink}
+                        >
+                          {d.title || 'Untitled'}
+                        </Link>
+                        {via && <span className={styles.via}>in {via.title || 'a sub-topic'}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           )}
         </Block>
