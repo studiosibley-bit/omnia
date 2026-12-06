@@ -297,6 +297,7 @@ moving a map to the Trash with Undo, and restoring it.
   read when fitted opens at a readable size at its start).
 - 2026-12-05 — batch 14 (D90): M3.
 - 2026-12-05 — batch 15 (D91): M2.
+- 2026-12-05 — batch 16 (D92): M4, M5, M7, M11. Pass 2's "maps in depth" is done.
 
 ## Suggested batches
 

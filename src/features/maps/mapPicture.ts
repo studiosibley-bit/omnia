@@ -90,8 +90,10 @@ async function atlasSvg(live: SVGSVGElement): Promise<Framed | null> {
     svg.removeAttribute('class')
     svg.removeAttribute('role')
     svg.removeAttribute('aria-label')
-    const cam = svg.querySelector('g[data-camera]')!
+    const cam = svg.querySelector<SVGGElement>('g[data-camera]')!
     cam.setAttribute('transform', `translate(${tx} ${ty}) scale(${scale})`)
+    // Names at their own size: they only grow on screen to stay readable zoomed out (D92).
+    cam.style.setProperty('--name-min', '0px')
     for (const el of [...cam.children])
       if (el.tagName !== 'defs' && !el.hasAttribute('data-export-part')) el.remove()
     cam.querySelectorAll('[data-open-map]').forEach((el) => el.remove())

@@ -24,6 +24,7 @@ import {
   updateAtlas,
   updateItems,
   withBox,
+  readingOrder,
   withGroups,
 } from './atlas'
 import { exportSpace, importFile } from './exchange'
@@ -462,5 +463,18 @@ describe('maps inside maps (D65)', () => {
     expect(closerLook('region')).toBe('town')
     expect(closerLook('town')).toBe('floorplan')
     expect(closerLook('illustrated', { kind: 'icon', asset: 'tree' })).toBe('illustrated')
+  })
+})
+
+describe('stepping through a map with the keyboard (M4, D92)', () => {
+  it('goes in reading order: rows from the top, each left to right', () => {
+    const at = (id: string, x: number, y: number) => ({ id, x, y })
+    const order = readingOrder([
+      at('c', 300, 10),
+      at('d', 50, 200),
+      at('a', 20, 0),
+      at('b', 120, 30),
+    ]).map((m) => m.id)
+    expect(order).toEqual(['a', 'b', 'c', 'd'])
   })
 })

@@ -469,6 +469,19 @@ export function layerNameForType(type: { presetKey?: string; name: string } | un
   return 'Notes'
 }
 
+/**
+ * The order the keyboard steps through a map's objects (M4, D92): as you'd read it, in rows
+ * from the top, each row left to right. Objects within `row` map units of height share a row.
+ */
+export function readingOrder<T extends Pick<MapItem, 'id' | 'x' | 'y'>>(
+  items: readonly T[],
+  row = 40,
+): T[] {
+  return [...items].sort(
+    (a, b) => Math.floor(a.y / row) - Math.floor(b.y / row) || a.x - b.x || (a.id < b.id ? -1 : 1),
+  )
+}
+
 /** What an object is called on the map: its own name, or else the entry it's linked to. */
 export function itemName(doc: SpaceDoc, m: MapItem): string {
   if (m.label) return m.label

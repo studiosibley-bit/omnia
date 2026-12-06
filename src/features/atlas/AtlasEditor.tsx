@@ -15,6 +15,8 @@ import {
   Map as MapIcon,
   Hand,
   Maximize,
+  PanelLeft,
+  PanelRight,
   Minus,
   MousePointer2,
   Pentagon,
@@ -32,6 +34,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
 } from 'react'
@@ -45,6 +48,7 @@ import {
   freeSpot,
   itemBounds,
   itemName,
+  readingOrder,
   itemsOf,
   linkedMapOf,
   layerNameForType,
@@ -68,11 +72,12 @@ import { StoredImage } from '../../ui/ImageSlot'
 import { Segmented } from '../../ui/Segmented'
 import { EntryShape } from './EntryShape'
 import { Layers } from './Layers'
-import { planLabels } from './labels'
+import { NAME_MIN_PX, nameStyle, planLabels } from './labels'
 import { useActions, useWorkspace } from '../../state/react'
 import { ASSETS, AssetGlyph, AssetIcon, assetOf, CATEGORIES, type Asset } from './assets'
-import { LOOKS } from './looks'
+import { leadWith, libraryOrder, LOOKS, type LibrarySection } from './looks'
 import { AtlasProperties } from './AtlasProperties'
+import { kindNameOf } from './kinds'
 import {
   AREA_PRESETS,
   AreaPatterns,
@@ -83,6 +88,8 @@ import {
   StrokeShape,
   type StrokePreset,
 } from './strokes'
+import { plural } from '../../ui/format'
+import { useNarrow } from '../../ui/useNarrow'
 import styles from './Atlas.module.css'
 
 type Cam = { x: number; y: number; k: number }
@@ -224,6 +231,55 @@ export function AtlasEditor({ map }: { map: MindMap }) {
     [selected, byId, hiddenLayers],
   )
 
+  /*
+   * Small windows (M5, D92): the library and the details panel fold away so the map has room.
+   * The library starts open; details open when you pick something, and either can be shown or
+   * hidden from the map's toolbar. Narrower still, one side panel at a time. Wider again, both
+   * come back.
+   */
+  const small = useNarrow('(max-width: 64rem)')
+  const tiny = useNarrow('(max-width: 52rem)')
+  const [libOpen, setLibOpenRaw] = useState(true)
+  const [propsOpen, setPropsOpenRaw] = useState(false)
+  const setLibOpen = (open: boolean) => {
+    setLibOpenRaw(open)
+    if (open && tiny) setPropsOpenRaw(false)
+  }
+  const setPropsOpen = (open: boolean) => {
+    setPropsOpenRaw(open)
+    if (open && tiny) setLibOpenRaw(false)
+  }
+  const [seen, setSeen] = useState({ small, picked: selected })
+  if (seen.small !== small || seen.picked !== selected) {
+    setSeen({ small, picked: selected })
+    if (seen.small !== small) {
+      setLibOpenRaw(true)
+      setPropsOpenRaw(false)
+    }
+    // Picking something shows its details (but on a very small window, not while the library
+    // is out for adding things).
+    if (seen.picked !== selected && selected.size > 0 && !(tiny && libOpen)) setPropsOpenRaw(true)
+  }
+
+  /* ---------- Keyboard and screen readers (M4, D92) ---------- */
+
+  const root = useRef<HTMLDivElement>(null)
+  /** The objects the keyboard steps through, in reading order. */
+  const stepOrder = useMemo(() => readingOrder(items.filter(editable)), [items, editable])
+  /** What a screen reader hears about the picked object. */
+  const picked = sel.size === 1 ? byId.get([...sel][0]!) : undefined
+  const pickedAt = picked ? stepOrder.findIndex((m) => m.id === picked.id) : -1
+  const pickedWords = picked
+    ? [itemName(doc, picked), picked.kind === 'entry' ? 'entry' : kindNameOf(picked)].filter(
+        Boolean,
+      )
+    : []
+  const announce = picked
+    ? `${pickedWords.join(', ')}${pickedAt >= 0 ? ` — ${pickedAt + 1} of ${stepOrder.length}` : ''}`
+    : sel.size > 1
+      ? `${sel.size} objects picked`
+      : ''
+
   /* ---------- Camera ---------- */
 
   useLayoutEffect(() => {
@@ -306,6 +362,17 @@ export function AtlasEditor({ map }: { map: MindMap }) {
       x2: (size.w - m - cam.x) / cam.k,
       y2: (size.h - m - 40 - cam.y) / cam.k,
     }
+  }
+
+  /** Bring an object into view, if it isn't. */
+  const reveal = (m: MapItem) => {
+    const v = inView()
+    const inside =
+      m.x - m.w / 2 >= v.x1 &&
+      m.x + m.w / 2 <= v.x2 &&
+      m.y - m.h / 2 >= v.y1 &&
+      m.y + m.h / 2 <= v.y2
+    if (!inside) setCam((c) => ({ ...c, x: size.w / 2 - m.x * c.k, y: size.h / 2 - m.y * c.k }))
   }
 
   const layerNamed = (name: string) => layers.find((l) => l.name === name)?.id ?? layers[0]!.id
@@ -751,6 +818,37 @@ export function AtlasEditor({ map }: { map: MindMap }) {
         return
       }
     }
+    // Tab and Enter are the map's only while the map itself has focus, not its toolbar.
+    const onMap = e.target === e.currentTarget
+    if (e.key === 'Tab' && onMap && !mod && !e.altKey) {
+      // Step through the objects as you'd read them (M4, D92); past either end, Tab moves on
+      // out of the map as usual.
+      const at = sel.size === 1 ? stepOrder.findIndex((m) => sel.has(m.id)) : -1
+      const next = e.shiftKey ? (at === -1 ? -1 : at - 1) : at + 1
+      if (next < 0 || next >= stepOrder.length) {
+        if (sel.size) setSelected(new Set())
+        return
+      }
+      e.preventDefault()
+      const m = stepOrder[next]!
+      setSelected(new Set([m.id]))
+      reveal(m)
+      return
+    }
+    if (e.key === 'Enter' && onMap && sel.size === 1 && !mod) {
+      // To the picked object's details: its name first, then linking it, its colour…
+      e.preventDefault()
+      setPropsOpen(true)
+      requestAnimationFrame(() => {
+        const panel = root.current?.querySelector(`.${styles.props}`)
+        const field =
+          panel?.querySelector<HTMLElement>(
+            'input:not([type=checkbox]):not([type=color]):not([type=range]):not([type=file]), textarea',
+          ) ?? panel?.querySelector<HTMLElement>('button')
+        field?.focus()
+      })
+      return
+    }
     if (e.key === ' ' && !space) {
       e.preventDefault()
       setSpace(true)
@@ -851,6 +949,39 @@ export function AtlasEditor({ map }: { map: MindMap }) {
   const filtered = query.trim()
     ? ASSETS.filter((a) => a.label.toLowerCase().includes(query.trim().toLowerCase()))
     : ASSETS
+  const order = libraryOrder(atlas.look)
+  /** One kind of icon in the library (buildings, geography…). */
+  const assetSection = (key: LibrarySection) => {
+    const c = CATEGORIES.find((x) => x.key === key)!
+    const list = filtered.filter((a) => a.category === c.key)
+    if (!list.length) return null
+    return (
+      <section key={c.key} aria-label={c.label}>
+        <h3 className={styles.catHead}>{c.label}</h3>
+        <ul className={styles.assets}>
+          {list.map((a) => (
+            <li key={a.key}>
+              <button
+                type="button"
+                className={styles.asset}
+                draggable
+                title={`${a.label} — drag onto the map, or click to add`}
+                aria-label={`Add ${a.label}`}
+                onDragStart={(e) => {
+                  e.dataTransfer.setData('text/x-atlas-asset', a.key)
+                  e.dataTransfer.effectAllowed = 'copy'
+                }}
+                onClick={() => addAsset(a)}
+              >
+                <AssetIcon asset={a} />
+                <span>{a.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
   /**
    * How far an object's selection box reaches: below for its name, and wide
    * enough for the whole name, so outlines never run through words.
@@ -1114,8 +1245,21 @@ export function AtlasEditor({ map }: { map: MindMap }) {
   )
 
   return (
-    <div className={styles.editor}>
-      <aside className={styles.library} aria-label="Library">
+    <div
+      ref={root}
+      className={styles.editor}
+      onKeyDown={(e) => {
+        // Escape in the details panel goes back to the map, with the object still picked.
+        if (e.key === 'Escape' && (e.target as HTMLElement).closest(`.${styles.props}`)) {
+          e.preventDefault()
+          wrap.current?.focus()
+        }
+      }}
+      data-small={small || undefined}
+      data-lib={!small || libOpen || undefined}
+      data-props={!small || propsOpen || undefined}
+    >
+      <aside className={styles.library} aria-label="Library" hidden={small && !libOpen}>
         <Segmented
           label="Library"
           options={[
@@ -1153,10 +1297,13 @@ export function AtlasEditor({ map }: { map: MindMap }) {
               <Type size={16} aria-hidden="true" /> Text label
             </button>
             <div className={styles.assetScroll}>
-              {[
-                { key: 'lines', label: 'Draw lines', list: LINE_PRESETS },
-                { key: 'areas', label: 'Draw areas', list: AREA_PRESETS },
-              ].map((group) => {
+              {/* What fits the map's look comes first (M7, D92). */}
+              {order.sections.map((key) => {
+                if (key !== 'lines' && key !== 'areas') return assetSection(key)
+                const group =
+                  key === 'lines'
+                    ? { key, label: 'Draw lines', list: leadWith(LINE_PRESETS, order.first) }
+                    : { key, label: 'Draw areas', list: leadWith(AREA_PRESETS, order.first) }
                 const q = query.trim().toLowerCase()
                 const list = q
                   ? group.list.filter((p) => p.label.toLowerCase().includes(q))
@@ -1185,36 +1332,6 @@ export function AtlasEditor({ map }: { map: MindMap }) {
                   </section>
                 )
               })}
-              {CATEGORIES.map((c) => {
-                const list = filtered.filter((a) => a.category === c.key)
-                if (!list.length) return null
-                return (
-                  <section key={c.key} aria-label={c.label}>
-                    <h3 className={styles.catHead}>{c.label}</h3>
-                    <ul className={styles.assets}>
-                      {list.map((a) => (
-                        <li key={a.key}>
-                          <button
-                            type="button"
-                            className={styles.asset}
-                            draggable
-                            title={`${a.label} — drag onto the map, or click to add`}
-                            aria-label={`Add ${a.label}`}
-                            onDragStart={(e) => {
-                              e.dataTransfer.setData('text/x-atlas-asset', a.key)
-                              e.dataTransfer.effectAllowed = 'copy'
-                            }}
-                            onClick={() => addAsset(a)}
-                          >
-                            <AssetIcon asset={a} />
-                            <span>{a.label}</span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )
-              })}
               {filtered.length === 0 &&
                 ![...LINE_PRESETS, ...AREA_PRESETS].some((p) =>
                   p.label.toLowerCase().includes(query.trim().toLowerCase()),
@@ -1228,7 +1345,8 @@ export function AtlasEditor({ map }: { map: MindMap }) {
         ref={wrap}
         className={styles.stage}
         tabIndex={0}
-        aria-label={`${map.title || 'Map'} — canvas`}
+        aria-label={`${map.title || 'Map'} — drawn map, ${plural(stepOrder.length, 'object')}`}
+        aria-describedby={`keys-${map.id}`}
         data-tool={tool === 'pan' || space ? 'pan' : tool}
         data-grabbing={gesture?.kind === 'pan' || undefined}
         onKeyDown={onKeyDown}
@@ -1344,7 +1462,11 @@ export function AtlasEditor({ map }: { map: MindMap }) {
           {look.texture && <rect width="100%" height="100%" fill={`url(#tex-${map.id})`} />}
           {look.grid && <rect width="100%" height="100%" fill={`url(#grid-${map.id})`} />}
 
-          <g data-camera="" transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}>
+          <g
+            data-camera=""
+            transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}
+            style={{ '--name-min': `${NAME_MIN_PX / cam.k}px` } as CSSProperties}
+          >
             <defs>
               <AreaPatterns prefix={`pat-${map.id}`} />
             </defs>
@@ -1454,7 +1576,37 @@ export function AtlasEditor({ map }: { map: MindMap }) {
         </svg>
 
         {/* Tools: a corner of the canvas, never over the middle of the map. */}
+        <p id={`keys-${map.id}`} className="visually-hidden">
+          Tab steps through the objects. Arrow keys move the one picked, Enter goes to its name and
+          details, Delete removes it, Escape lets go.
+        </p>
+        <p className="visually-hidden" role="status" aria-live="polite">
+          {announce}
+        </p>
         <div className={styles.tools} role="toolbar" aria-label="Map tools">
+          {small && (
+            // On a small window the side panels fold away (M5, D92), like the writing panel.
+            <span className={styles.toolGroup}>
+              <button
+                type="button"
+                aria-pressed={libOpen}
+                aria-label={libOpen ? 'Hide the library' : 'Show the library'}
+                title={libOpen ? 'Hide the library' : 'Show the library'}
+                onClick={() => setLibOpen(!libOpen)}
+              >
+                <PanelLeft size={15} />
+              </button>
+              <button
+                type="button"
+                aria-pressed={propsOpen}
+                aria-label={propsOpen ? 'Hide details' : 'Show details'}
+                title={propsOpen ? 'Hide details' : 'Show details'}
+                onClick={() => setPropsOpen(!propsOpen)}
+              >
+                <PanelRight size={15} />
+              </button>
+            </span>
+          )}
           <span className={styles.toolGroup} role="radiogroup" aria-label="Tool">
             <button
               type="button"
@@ -1560,12 +1712,14 @@ export function AtlasEditor({ map }: { map: MindMap }) {
         )}
       </div>
 
-      <AtlasProperties
-        doc={doc}
-        map={map}
-        selected={[...sel].map((id) => byId.get(id)!).filter(Boolean)}
-        onSelect={(ids) => setSelected(new Set(ids))}
-      />
+      {(!small || propsOpen) && (
+        <AtlasProperties
+          doc={doc}
+          map={map}
+          selected={[...sel].map((id) => byId.get(id)!).filter(Boolean)}
+          onSelect={(ids) => setSelected(new Set(ids))}
+        />
+      )}
     </div>
   )
 }
@@ -1624,15 +1778,16 @@ const ItemShape = memo(function ItemShape({
       <g data-item={m.id} data-locked={locked || undefined}>
         <text
           x={m.x}
-          y={labelAbove ? m.y - m.h / 2 - labelSize * 0.35 : m.y + m.h / 2 + labelSize * 0.95}
+          y={labelAbove ? m.y - m.h / 2 - labelSize * 0.35 : m.y + m.h / 2 + labelSize * 0.2}
+          // Below: the name hangs from under the icon, so a name grown to stay readable (M11)
+          // grows downward, away from it.
+          dominantBaseline={labelAbove ? undefined : 'hanging'}
           textAnchor="middle"
-          fontSize={labelSize}
           fontWeight={600}
           fill={ink}
           stroke={halo}
-          strokeWidth={labelSize * 0.28}
           paintOrder="stroke"
-          style={{ fontFamily: 'var(--font-sans)' }}
+          style={nameStyle(labelSize)}
         >
           {m.label}
         </text>

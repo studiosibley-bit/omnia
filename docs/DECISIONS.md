@@ -1776,3 +1776,30 @@ Fixes audit M2.
   about 300 lines. Nothing leaves the computer.
 - **Limits.** Some browsers won’t let a page read back a drawing of HTML. There
   the picture and the PDF say so and suggest Print.
+
+## D92 — Drawn maps on small windows and keyboards (2026-12-05)
+
+Fixes audit M4, M5, M7 and M11.
+
+- **Names stay readable when zoomed out (M11).** On a drawn map, names of objects, lines and
+  areas never shrink below about 11 px on screen, and grow at most to three times their set
+  size. They sit just below their object (or above, where set) so a bigger name doesn't cover
+  it. Zoomed far out, neighbouring names may overlap; zooming in separates them. Pictures,
+  PDFs and prints (D91) keep names at their true size on the map.
+- **The library leads with what fits the look (M7).** A floor plan's library opens on Inside
+  (furniture and fittings), with "Room / floor" and "Wall" first among areas and lines. A town
+  leads with Buildings, then streets and roads, then districts. Other looks keep the usual
+  order. Nothing is hidden; only the order changes.
+- **Panels fold away on small windows (M5).** Below 64rem (1024 px) wide, the library and the
+  details panel fold away, and the toolbar gains "Show the library" and "Show details".
+  Selecting an object opens its details. Below 52rem only one panel shows at a time, so the
+  map keeps most of the window. The library's tabs now share the width evenly and fit. The
+  narrow-window check is now one shared hook (`useNarrow`) used by Writing and maps.
+- **Keyboard and screen reader (M4).** The map is one stop in the Tab order, named with the
+  map's title and how many objects it holds, with a short hidden hint on the keys. On the
+  map, Tab and Shift+Tab step through objects in reading order (top to bottom, left to right),
+  moving the view to each and announcing "Name, kind — 3 of 8". Past the last (or first)
+  object, Tab moves on out of the map as usual. Enter opens details with the Name field ready
+  to type; Escape from details returns to the map. Arrow keys move the selection as before
+  (Shift for bigger steps), Delete removes it, and ⌘A selects all. Locked and hidden objects
+  are skipped.

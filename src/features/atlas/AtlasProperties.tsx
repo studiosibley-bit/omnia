@@ -23,6 +23,7 @@ import { AutoTextarea } from '../../ui/AutoTextarea'
 import { assetOf } from './assets'
 import { EntryHeader, ItemDetails, LinkedEntry, MapOfPlace, OpensMap } from './ItemDetails'
 import { dashFor, LINE_STYLES, presetOf } from './strokes'
+import { kindNameOf } from './kinds'
 import styles from './Atlas.module.css'
 
 const SWATCHES = [
@@ -293,14 +294,8 @@ export function AtlasProperties({
 
   /* ---------- One selected ---------- */
   const m = selected[0]!
-  const asset = assetOf(m.asset)
   const stroke = m.kind === 'path' || m.kind === 'area' ? presetOf(m.asset) : undefined
-  const kindName =
-    m.kind === 'text'
-      ? 'Text label'
-      : (asset?.label ??
-        stroke?.label ??
-        (m.kind === 'area' ? 'Area' : m.kind === 'path' ? 'Line' : 'Object'))
+  const kindName = kindNameOf(m)
   const locked = editable.length === 0
   if (m.kind === 'path' || m.kind === 'area') {
     const area = m.kind === 'area'

@@ -5,6 +5,7 @@
 import { memo } from 'react'
 import { pathD } from '../../core/atlas'
 import type { MapItem } from '../../core/model/types'
+import { nameStyle } from './labels'
 
 export type LineStyle = NonNullable<MapItem['lineStyle']>
 
@@ -333,15 +334,15 @@ export const StrokeShape = memo(function StrokeShape({
               stroke="none"
             />
             <text
-              fontSize={labelSize}
               fontWeight={600}
               fill={ink}
               stroke={halo}
-              strokeWidth={labelSize * 0.28}
               paintOrder="stroke"
-              dy={-(w / 2 + labelSize * 0.35)}
+              // Sits just above the line, however large the name grows (M11).
+              dy={-(w / 2 + labelSize * 0.15)}
+              dominantBaseline="text-after-edge"
               pointerEvents="none"
-              style={{ fontFamily: 'var(--font-sans)' }}
+              style={nameStyle(labelSize)}
             >
               <textPath
                 href={`#${labelId}`}
@@ -359,16 +360,13 @@ export const StrokeShape = memo(function StrokeShape({
             y={m.y}
             textAnchor="middle"
             dominantBaseline="central"
-            fontSize={labelSize}
             fontWeight={600}
             fontStyle="italic"
-            letterSpacing={labelSize * 0.08}
             fill={ink}
             stroke={halo}
-            strokeWidth={labelSize * 0.22}
             paintOrder="stroke"
             pointerEvents="none"
-            style={{ fontFamily: 'var(--font-sans)' }}
+            style={{ ...nameStyle(labelSize, 0.22), letterSpacing: '0.08em' }}
           >
             {m.label}
           </text>

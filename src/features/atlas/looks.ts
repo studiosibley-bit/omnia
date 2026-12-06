@@ -33,3 +33,47 @@ export const LOOKS: Record<AtlasLook, LookStyle> = {
   },
   world: { ground: '#b9d2e6', ink: '#1f3550', halo: '#d6e5f1', texture: 'dots' },
 }
+
+/**
+ * What the library shows first for each look (M7, D92): a floor plan leads with walls, rooms
+ * and what's inside; a town with buildings and streets; other maps with the land. Nothing is
+ * hidden: the rest follows in the usual order.
+ */
+export type LibrarySection =
+  'lines' | 'areas' | 'buildings' | 'terrain' | 'infrastructure' | 'markers' | 'interior'
+
+const USUAL: LibrarySection[] = [
+  'lines',
+  'areas',
+  'buildings',
+  'terrain',
+  'infrastructure',
+  'markers',
+  'interior',
+]
+
+const LEADS: Partial<Record<AtlasLook, { sections: LibrarySection[]; first: string[] }>> = {
+  floorplan: {
+    sections: ['interior', 'areas', 'lines', 'markers'],
+    first: ['area:room', 'line:wall'],
+  },
+  town: {
+    sections: ['buildings', 'lines', 'areas', 'infrastructure'],
+    first: ['line:street', 'line:road', 'area:district'],
+  },
+}
+
+export function libraryOrder(look: AtlasLook): { sections: LibrarySection[]; first: string[] } {
+  const lead = LEADS[look]
+  if (!lead) return { sections: USUAL, first: [] }
+  return {
+    sections: [...lead.sections, ...USUAL.filter((s) => !lead.sections.includes(s))],
+    first: lead.first,
+  }
+}
+
+/** A list with the look's leading items first, the rest in their usual order. */
+export function leadWith<T extends { key: string }>(list: readonly T[], first: string[]): T[] {
+  const rank = (t: T) => (first.includes(t.key) ? first.indexOf(t.key) : first.length)
+  return [...list].sort((a, b) => rank(a) - rank(b))
+}

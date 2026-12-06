@@ -7,6 +7,7 @@ import { memo } from 'react'
 import type { CatColor, Entity, EntityType, MapItem } from '../../core/model/types'
 import { ENTITY_ICONS } from '../../ui/icons'
 import { useImageUrl } from '../../ui/ImageSlot'
+import { nameStyle } from './labels'
 
 /** Category colours as fixed paint: a map looks the same in light and dark themes. */
 export const CAT_PAINT: Record<CatColor, string> = {
@@ -54,17 +55,16 @@ export const EntryShape = memo(function EntryShape({
       <g data-item={m.id} data-locked={locked || undefined}>
         <text
           x={m.x}
-          y={labelAbove ? m.y - r - labelSize * 0.45 : m.y + r + labelSize * 1.05}
+          y={labelAbove ? m.y - r - labelSize * 0.45 : m.y + r + labelSize * 0.3}
+          dominantBaseline={labelAbove ? undefined : 'hanging'}
           textAnchor="middle"
-          fontSize={labelSize}
           fontWeight={600}
           fontStyle={gone ? 'italic' : undefined}
           fill={ink}
           opacity={gone ? 0.6 : 1}
           stroke={halo}
-          strokeWidth={labelSize * 0.28}
           paintOrder="stroke"
-          style={{ fontFamily: 'var(--font-sans)' }}
+          style={nameStyle(labelSize)}
         >
           {name}
         </text>

@@ -5,6 +5,7 @@
  * above when below is taken; a line's name slides along the line to a clear
  * stretch. Sizes here match how the shapes draw their names.
  */
+import type { CSSProperties } from 'react'
 import type { ID, MapItem } from '../../core/model/types'
 
 export interface LabelSpot {
@@ -26,6 +27,21 @@ export const entryLabelSize = (m: Pick<MapItem, 'w' | 'h'>) =>
 export const areaLabelSize = (m: Pick<MapItem, 'w' | 'h'>) =>
   clamp(Math.min(m.w, m.h) * 0.12, 12, 40)
 export const lineLabelSize = (width: number) => clamp(width * 1.4 + 6, 11, 20)
+
+/**
+ * Names stay readable when the map is zoomed out (M11, D92): at least this many pixels on
+ * screen, growing to at most three times their own size. The map sets `--name-min` (this, in
+ * map units, for its zoom); a picture of the map sets it to 0 so names keep their size.
+ */
+export const NAME_MIN_PX = 11
+
+export function nameStyle(size: number, halo = 0.28): CSSProperties {
+  return {
+    fontFamily: 'var(--font-sans)',
+    fontSize: `clamp(${size}px, var(--name-min, 0px), ${size * 3}px)`,
+    strokeWidth: `${halo}em`,
+  }
+}
 
 /** A point a fraction t along a polyline, with the line's total length. */
 function along(points: ReadonlyArray<[number, number]>, t: number): [number, number] {

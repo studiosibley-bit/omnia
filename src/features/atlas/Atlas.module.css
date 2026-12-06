@@ -7,10 +7,37 @@
   background: var(--color-bg);
 }
 
-@media (max-width: 64rem) {
-  .editor {
-    grid-template-columns: 12rem minmax(0, 1fr) 14rem;
-  }
+/* Small windows (M5, D92): the side panels fold away; the toolbar brings them back. */
+.editor[data-small] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.editor[data-small][data-lib] {
+  grid-template-columns: 12rem minmax(0, 1fr);
+}
+
+.editor[data-small][data-props] {
+  grid-template-columns: minmax(0, 1fr) 14rem;
+}
+
+.editor[data-small][data-lib][data-props] {
+  grid-template-columns: 12rem minmax(0, 1fr) 14rem;
+}
+
+.library[hidden] {
+  display: none;
+}
+
+/* The library's tabs fit its width, however narrow: no "Lay…". */
+.library > [role='radiogroup'] {
+  display: flex;
+}
+
+.library > [role='radiogroup'] > * {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: var(--space-1);
+  text-align: center;
 }
 
 .muted,
