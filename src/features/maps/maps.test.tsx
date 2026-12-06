@@ -39,7 +39,7 @@ describe('Map page', () => {
   it('shows the map with its centre, and lists it in the sidebar', async () => {
     await setup()
     expect(await screen.findByRole('textbox', { name: 'Map name' })).toHaveValue('Plot')
-    expect(screen.getByText('Branches')).toBeInTheDocument()
+    expect(screen.getByText('Branches map')).toBeInTheDocument()
     expect(screen.getAllByText('Plot').length).toBeGreaterThan(0) // centre card + sidebar
     expect(screen.getByRole('button', { name: /Add entry/ })).toBeInTheDocument()
   })

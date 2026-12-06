@@ -240,9 +240,16 @@ export function MapCanvas({ map }: { map: MindMap }) {
     const t = setTimeout(() => {
       fittedFor.current = map.id
       void openView()
+      // A new Branches map (just its centre idea) opens ready for the keys it shows: the
+      // centre is selected, so typing renames it and Tab grows a branch (audit M1).
+      if (branches && placed.size === 1) {
+        setSelected(new Set(placed.keys()))
+        setSelectedLine(null)
+        wrapper.current?.focus({ preventScroll: true })
+      }
     }, 120)
     return () => clearTimeout(t)
-  }, [placed, sizes, map.id, openView])
+  }, [placed, sizes, map.id, openView, branches])
 
   /* ---------- Cards and lines for the canvas ---------- */
 

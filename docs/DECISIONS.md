@@ -1710,3 +1710,22 @@ Fixes audit W3, W4 and W5.
   90,060", and moving a paragraph with cut and paste counted it twice. Typing still counts as
   before. Words you write elsewhere and paste in aren't counted; that keeps the rule simple,
   and the totals for each document and story still include them.
+
+## D89 — Maps: ready to type, room for names, inner maps nest (2026-12-05)
+
+Fixes audit M1, M6, M8 and M10. M9 stays as it is on purpose (see R5).
+
+- **M1, new Branches map ignored the keyboard.** A new Branches map now selects its first
+  idea and takes focus, so Tab adds a branch and Enter a sibling straight away.
+- **M8, clicked-in objects covered names.** When you click to add an icon or an entry, the
+  free-spot search now counts the name under each object, and under the new one, so no
+  name ends up under another object.
+- **M6, inner maps.** A map made from an unnamed icon takes the icon's name ("House")
+  instead of "Untitled place". In the sidebar, maps opened from another map sit under it:
+  shown nested while that map (or one inside it) is open, otherwise as "N maps inside".
+  Moving a map to the trash says its inner maps stay in Maps; they move to the top level and
+  nest again if it is restored.
+- **M10, one name.** "Mind map" and "Branches" are now "Branches map" everywhere (map badge,
+  Trash). The story dashboard says "New map" and "Open Story Map".
+- **M9, kept.** The plot board opens at a readable size at its start rather than shrunk to
+  fit, as decided in R5.

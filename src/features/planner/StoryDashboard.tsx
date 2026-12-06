@@ -1012,10 +1012,10 @@ function QuickActions({
           <UserPlus size={15} aria-hidden="true" /> Add Character
         </button>
         <button type="button" onClick={() => setDialog('map')}>
-          <Network size={15} aria-hidden="true" /> Create Mind Map
+          <Network size={15} aria-hidden="true" /> New map
         </button>
         <button type="button" onClick={() => onView('map')}>
-          <MapIcon size={15} aria-hidden="true" /> View Full Map
+          <MapIcon size={15} aria-hidden="true" /> Open Story Map
         </button>
       </div>
       <Dialog

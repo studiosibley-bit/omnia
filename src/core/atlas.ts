@@ -287,37 +287,56 @@ export function boundsOf(items: readonly MapItem[]) {
   }
 }
 
+/** Room for an icon's or entry's name under it (about two words), so new things leave it clear. */
+function withName(b: { x1: number; y1: number; x2: number; y2: number }, h: number) {
+  const cx = (b.x1 + b.x2) / 2
+  const half = Math.max((b.x2 - b.x1) / 2, NAME_HALF_WIDTH)
+  return { x1: cx - half, y1: b.y1, x2: cx + half, y2: b.y2 + Math.max(16, h * 0.4) }
+}
+const NAME_HALF_WIDTH = 48
+const named = (m: { kind?: MapItem['kind'] }) => m.kind === 'icon' || m.kind === 'entry'
+
 /**
  * A free spot for a new object near `x, y`: the centre if it's clear, else the
  * nearest clear place on a widening spiral around it — so things added one
- * after another don't pile up on each other.
+ * after another don't pile up on each other. Icons and entries keep room for
+ * the name under them, theirs and the new one's (audit M8), so names don't
+ * land on their neighbours.
  */
 export function freeSpot(
-  items: readonly Pick<MapItem, 'x' | 'y' | 'w' | 'h' | 'points'>[],
+  items: readonly (Pick<MapItem, 'x' | 'y' | 'w' | 'h' | 'points'> & {
+    kind?: MapItem['kind']
+  })[],
   x: number,
   y: number,
   w: number,
   h: number,
   /** Only places inside this box count (the part of the map in view). */
   within?: { x1: number; y1: number; x2: number; y2: number },
+  /** The new object shows a name under it (an icon or an entry). */
+  hasName = false,
 ): [number, number] {
-  const boxes = items.map(itemBounds)
-  const inside = (cx: number, cy: number) =>
-    !within ||
-    (cx - w / 2 >= within.x1 &&
-      cx + w / 2 <= within.x2 &&
-      cy - h / 2 >= within.y1 &&
-      cy + h / 2 <= within.y2)
-  const clear = (cx: number, cy: number) =>
-    !boxes.some(
-      (b) =>
-        b.x1 < cx + w / 2 + 8 &&
-        b.x2 > cx - w / 2 - 8 &&
-        b.y1 < cy + h / 2 + 8 &&
-        b.y2 > cy - h / 2 - 8,
+  const boxes = items.map((m) => {
+    const b = itemBounds(m)
+    return named(m) ? withName(b, m.h) : b
+  })
+  const own = (cx: number, cy: number) => {
+    const b = { x1: cx - w / 2, y1: cy - h / 2, x2: cx + w / 2, y2: cy + h / 2 }
+    return hasName ? withName(b, h) : b
+  }
+  const inside = (cx: number, cy: number) => {
+    if (!within) return true
+    const b = own(cx, cy)
+    return b.x1 >= within.x1 && b.x2 <= within.x2 && b.y1 >= within.y1 && b.y2 <= within.y2
+  }
+  const clear = (cx: number, cy: number) => {
+    const o = own(cx, cy)
+    return !boxes.some(
+      (b) => b.x1 < o.x2 + 8 && b.x2 > o.x1 - 8 && b.y1 < o.y2 + 8 && b.y2 > o.y1 - 8,
     )
+  }
   if (clear(x, y)) return [x, y]
-  const step = Math.max(w, h) * 1.25
+  const step = Math.max(w, h, hasName ? NAME_HALF_WIDTH : 0) * 1.25
   for (let ring = 1; ring < 12; ring++) {
     const n = ring * 8
     for (let i = 0; i < n; i++) {
@@ -562,6 +581,38 @@ export function parentsOf(doc: SpaceDoc, mapId: ID): Array<{ map: MindMap; item:
       const map = liveAtlas(doc, item.mapId)
       return map ? [{ map, item }] : []
     })
+}
+
+/**
+ * Maps grouped by the map they open from (audit M6): the top-level maps, and
+ * each map's inner maps. A loop of maps opening each other has no top, so its
+ * maps stand at the top level.
+ */
+export function mapFamilies(doc: SpaceDoc, maps: readonly MindMap[]) {
+  const ids = new Set(maps.map((m) => m.id))
+  const parent = new Map<ID, ID>()
+  for (const m of maps) {
+    const up = parentsOf(doc, m.id).find((p) => ids.has(p.map.id))?.map.id
+    if (up) parent.set(m.id, up)
+  }
+  const reachesTop = (id: ID) => {
+    const seen = new Set<ID>()
+    let at = id
+    while (parent.has(at)) {
+      if (seen.has(at)) return false
+      seen.add(at)
+      at = parent.get(at)!
+    }
+    return true
+  }
+  const roots: MindMap[] = []
+  const children = new Map<ID, MindMap[]>()
+  for (const m of maps) {
+    const up = parent.get(m.id)
+    if (up && reachesTop(m.id)) children.set(up, [...(children.get(up) ?? []), m])
+    else roots.push(m)
+  }
+  return { roots, children, parent }
 }
 
 /** The way back up: outermost map first, ending just above this one. Stops at loops. */

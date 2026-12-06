@@ -17,6 +17,8 @@ import { StoredImage } from '../../ui/ImageSlot'
 import { ImageError, prepareImage } from '../../ui/images'
 import { toast } from '../../ui/toast'
 import { EntityPicker } from '../entries/EntityPicker'
+import { assetOf } from './assets'
+import { presetOf } from './strokes'
 import styles from './Atlas.module.css'
 
 type Set_ = (changes: Partial<MapItem>, label?: string, key?: string) => void
@@ -447,7 +449,12 @@ export function OpensMap({
             className={styles.linkButton}
             disabled={locked}
             onClick={() => {
-              const name = itemName(doc, m) || 'Untitled place'
+              // Unnamed, it's named for what it is ("House", "Forest"), not "Untitled" (M6).
+              const name =
+                itemName(doc, m) ||
+                assetOf(m.asset)?.label ||
+                presetOf(m.asset)?.label ||
+                'Untitled place'
               const r = perform(`Make a map of ${name}`, (ctx, d) =>
                 createMapFor(
                   d!,

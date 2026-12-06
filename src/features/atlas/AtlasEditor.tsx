@@ -389,6 +389,7 @@ export function AtlasEditor({ map }: { map: MindMap }) {
         asset.size,
         asset.size,
         inView(),
+        true,
       )
     const r = perform(`Add ${asset.label.toLowerCase()}`, (ctx, d) =>
       addItems(
@@ -457,6 +458,7 @@ export function AtlasEditor({ map }: { map: MindMap }) {
         size2,
         size2,
         inView(),
+        true,
       )
     const r = perform(`Place ${e.title || 'entry'}`, (ctx, d) =>
       addItems(

@@ -329,6 +329,19 @@ describe('placing new objects (D63)', () => {
     expect(Math.abs(x) > 40 || Math.abs(y) > 40).toBe(true)
     expect(x - 20).toBeGreaterThanOrEqual(-10)
   })
+
+  it('keeps clear of the names under icons and entries (M8)', async () => {
+    const { freeSpot } = await import('./atlas')
+    const house = { kind: 'icon' as const, x: 0, y: 0, w: 40, h: 40 }
+    const [x, y] = freeSpot([house], 0, 0, 40, 40, undefined, true)
+    // Not touching the house's name (under it, about 48px either side of its centre),
+    // and its own name keeps clear of the house.
+    const apart = Math.abs(x) >= 48 * 2 + 8 || y - 20 >= 20 + 16 + 8 || y + 20 + 16 <= -20 - 8
+    expect(apart).toBe(true)
+    // Plain shapes (no names) still pack as before.
+    const [px] = freeSpot([{ x: 0, y: 0, w: 40, h: 40 }], 0, 0, 40, 40)
+    expect(Math.abs(px)).toBeLessThan(96)
+  })
 })
 
 describe('layers and groups (D64)', () => {

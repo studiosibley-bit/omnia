@@ -1,8 +1,8 @@
 import { ReactFlowProvider } from '@xyflow/react'
 import { Copy, Ellipsis, GitFork, LayoutDashboard, Map as MapIcon, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { duplicateMap, trashMap, updateMap } from '../../core/maps'
-import { mapTrail, placeOf } from '../../core/atlas'
+import { duplicateMap, liveMaps, trashMap, updateMap } from '../../core/maps'
+import { mapFamilies, mapTrail, placeOf } from '../../core/atlas'
 import { useActions, useWorkspace } from '../../state/react'
 import { AutoTextarea } from '../../ui/AutoTextarea'
 import { Button } from '../../ui/Button'
@@ -77,7 +77,7 @@ export default function MapPage() {
         ) : (
           <span className={styles.kind}>
             {map.style === 'branches'
-              ? 'Branches'
+              ? 'Branches map'
               : map.style === 'atlas'
                 ? 'Drawn map'
                 : 'Whiteboard'}
@@ -104,9 +104,16 @@ export default function MapPage() {
               icon: Trash2,
               danger: true,
               onSelect: () => {
+                // Maps opened from this one stay where they are; say so (M6).
+                const inner = mapFamilies(doc, liveMaps(doc)).children.get(map.id) ?? []
                 perform('Move map to trash', (ctx, d) => trashMap(d!, map.id, ctx))
                 navigate(base)
-                toast(`Moved “${map.title}” to the trash`, {
+                const kept = inner.length
+                  ? inner.length === 1
+                    ? ` “${inner[0]!.title || 'Untitled map'}”, opened from it, stays in Maps.`
+                    : ` The ${inner.length} maps opened from it stay in Maps.`
+                  : ''
+                toast(`Moved “${map.title}” to the trash${kept ? `.${kept}` : ''}`, {
                   action: { label: 'Undo', run: () => undo() },
                 })
               },

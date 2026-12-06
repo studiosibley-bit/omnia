@@ -145,6 +145,17 @@
   white-space: nowrap;
 }
 
+/* Inner maps (M6), under the map they open from. */
+.navNested {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.navItem[data-inner] {
+  padding-left: calc(var(--space-3) + var(--depth, 1) * var(--space-4));
+}
+
 .navCount {
   font-size: var(--text-xs);
   color: var(--color-text-faint);

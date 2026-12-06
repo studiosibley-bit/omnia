@@ -26,7 +26,7 @@ import {
   Settings,
   Map as MapIcon,
 } from 'lucide-react'
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router'
 import { useActions, useWorkspace, useWorkspaceStore } from '../state/react'
 import { CommandPalette, usePalette } from '../features/palette/CommandPalette'
@@ -36,6 +36,7 @@ import { EntityIcon, SPACE_KIND_ICONS } from '../ui/icons'
 import { entityTypesInOrder, liveEntities, type SpaceDoc } from '../core/doc'
 import { toast, Toaster } from '../ui/toast'
 import { Menu } from '../ui/Menu'
+import { plural } from '../ui/format'
 import { ShortcutsDialog, useShortcutsHelp } from '../ui/ShortcutsDialog'
 import { saveFile, today } from '../ui/download'
 import { backupDue, safeName } from '../core/exchange'
@@ -43,6 +44,7 @@ import { trashItems } from '../core/trash'
 import { undoSubject } from '../core/undoSubject'
 import { createProject } from '../core/ops'
 import { liveMaps } from '../core/maps'
+import { mapFamilies } from '../core/atlas'
 import { NewMapDialog } from '../features/maps/NewMapDialog'
 import type { Space } from '../core/model/types'
 import { SnapshotsDialog } from '../features/space/SnapshotsDialog'
@@ -201,11 +203,54 @@ function SpaceNav({ doc }: { doc: SpaceDoc }) {
   )
 }
 
-/** Mind maps in this space (any kind of space). */
+/**
+ * Maps in this space (any kind of space). Inner maps (maps opened from an
+ * object on another map) sit under their map, shown while you're in that
+ * family, so a world of towns and buildings doesn't make a long list (M6).
+ */
 function MapsNav({ doc }: { doc: SpaceDoc }) {
   const [creating, setCreating] = useState(false)
   const maps = liveMaps(doc)
+  const { roots, children, parent } = mapFamilies(doc, maps)
   const base = `/space/${doc.space.id}`
+  const here = useMatch('/space/:spaceId/map/:mapId')?.params.mapId
+  // The current map and the maps above it show their inner maps.
+  const open = new Set<string>()
+  for (let at = here; at && !open.has(at); at = parent.get(at)) open.add(at)
+  const row = (m: (typeof maps)[number], depth: number): ReactNode => {
+    const inner = children.get(m.id) ?? []
+    return (
+      <li key={m.id}>
+        <NavLink
+          to={`${base}/map/${m.id}`}
+          className={styles.navItem}
+          style={depth ? ({ '--depth': depth } as CSSProperties) : undefined}
+          data-inner={depth ? '' : undefined}
+        >
+          {m.style === 'branches' ? (
+            <GitFork size={17} strokeWidth={1.75} aria-hidden="true" />
+          ) : m.style === 'atlas' ? (
+            <MapIcon size={17} strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <LayoutDashboard size={17} strokeWidth={1.75} aria-hidden="true" />
+          )}
+          <span className={styles.navLabel} title={m.title}>
+            {m.title || 'Untitled map'}
+          </span>
+          {inner.length > 0 && !open.has(m.id) && (
+            <span className={styles.navCount} title={plural(inner.length, 'map') + ' inside'}>
+              {inner.length}
+            </span>
+          )}
+        </NavLink>
+        {inner.length > 0 && open.has(m.id) && (
+          <ul className={styles.navNested} aria-label={`Maps inside ${m.title || 'Untitled map'}`}>
+            {inner.map((c) => row(c, depth + 1))}
+          </ul>
+        )}
+      </li>
+    )
+  }
   return (
     <>
       <li className={styles.navGroupLabel}>
@@ -220,22 +265,7 @@ function MapsNav({ doc }: { doc: SpaceDoc }) {
         </button>
         <NewMapDialog open={creating} onOpenChange={setCreating} spaceId={doc.space.id} />
       </li>
-      {maps.map((m) => (
-        <li key={m.id}>
-          <NavLink to={`${base}/map/${m.id}`} className={styles.navItem}>
-            {m.style === 'branches' ? (
-              <GitFork size={17} strokeWidth={1.75} aria-hidden="true" />
-            ) : m.style === 'atlas' ? (
-              <MapIcon size={17} strokeWidth={1.75} aria-hidden="true" />
-            ) : (
-              <LayoutDashboard size={17} strokeWidth={1.75} aria-hidden="true" />
-            )}
-            <span className={styles.navLabel} title={m.title}>
-              {m.title || 'Untitled map'}
-            </span>
-          </NavLink>
-        </li>
-      ))}
+      {roots.map((m) => row(m, 0))}
     </>
   )
 }

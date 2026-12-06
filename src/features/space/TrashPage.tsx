@@ -151,7 +151,11 @@ export function TrashPage() {
         return doc.documents[t.id]!.role === 'folder' ? 'Folder of writing' : 'Document'
       case 'map': {
         const style = doc.maps[t.id]!.style
-        return style === 'atlas' ? 'Drawn map' : style === 'whiteboard' ? 'Whiteboard' : 'Mind map'
+        return style === 'atlas'
+          ? 'Drawn map'
+          : style === 'whiteboard'
+            ? 'Whiteboard'
+            : 'Branches map'
       }
       case 'story': {
         const { documents, maps } = storyContents(doc, t.id)

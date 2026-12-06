@@ -123,9 +123,9 @@ clipped text, text sizes off the scale, unnamed buttons): no errors, nothing unn
 
 ### Not covered yet (pass 2)
 
-Drawn maps and mind maps in depth · Tasks / Projects / People / Ideas flows · Lore and Groups
+Tasks / Projects / People / Ideas flows · Lore and Groups
 pages · Notes outliner · keyboard-only use. (Trash, backups and undo; long documents and
-scripts: see pass 2 below.)
+scripts; maps in depth: see pass 2 below.)
 
 ## Findings — pass 2: keeping work safe (2026-12-04)
 
@@ -224,6 +224,60 @@ sideways.
   count toward a streak or sprint). Pasted or imported text shouldn't count as words written
   that day, or only up to a sensible amount.
 
+## Findings — pass 2: maps in depth (2026-12-04)
+
+Tried in "Pass 2 test space (copy)": a new drawn map (objects, a road, a lake, names, entries
+placed, a map inside a map, Trash and restore), a new Branches map (branches, @-mentions), the
+story's plot board, and the drawn map editor at 1024 and 800 px.
+
+**Works well:** drawing lines and areas, names, entries placed by reference ("On map" in the
+list, "On a map: …" on the entry's page, for drawn maps and Branches maps alike), maps inside
+maps with the trail back, undo that names the step ("Undo Draw lake — Audit drawn map"),
+moving a map to the Trash with Undo, and restoring it.
+
+### Broken
+
+- **M1. A new Branches map ignores the keys it shows.** The bottom of the map says "Tab branch ·
+  Enter next idea · type to rename", but the centre idea isn't selected when the map opens.
+  Typing goes nowhere, Tab moves to the sidebar, and Enter then opened a sidebar link: it took
+  me to the library. The centre should start selected (ready to rename).
+
+### Missing
+
+- **M2. A map can't leave the app.** No way to save a drawn map (or a Branches map or
+  whiteboard) as a picture or PDF, or to print it. Map options offer only Duplicate and Move
+  to trash. Writers want a map for the front of the book, or to show their group.
+- **M3. Maps don't belong to a story.** New map can't say which story a map is for, and a
+  story's page doesn't list its maps (only the plot board, under Story Map). With two or more
+  books in a space, every map is in one list. (Inner maps and the plot board already carry a
+  story; nothing lets you choose it.)
+- **M4. Drawn maps need a mouse.** You can select everything with ⌘A, but you can't step
+  through objects or pick one with the keyboard. A screen reader hears only "Audit drawn map —
+  canvas". Lines and areas can only be drawn with a mouse (that's fine), but naming, moving,
+  linking and deleting objects should work from the keyboard.
+
+### Rough
+
+- **M5. Drawn maps on smaller windows.** At 1024 px the map itself gets 368 px between the
+  library and the properties panel, and the library's "Layers" tab is cut off ("Lay"). At 800 px
+  it's about 385 px. The panels should fold away (like the writing panel, D88) and the tabs fit.
+- **M6. Maps inside maps.** A map made from an unnamed house is called "Untitled place" (the
+  object's kind, "House", would do). Inner maps sit flat in the sidebar beside their parents,
+  so a world with towns and buildings makes a long list. When a parent map goes to the Trash,
+  its inner maps stay, with no trail and nothing to say where they came from.
+- **M7. A floor plan opens the library on roads and rivers.** The library could lead with what
+  fits the map's look (walls, rooms and furniture for a floor plan).
+- **M8. Clicking to place packs things too tightly.** Objects placed by clicking land touching
+  each other, so "Harrow House" was written over the roof of the house below it.
+
+### Polish
+
+- **M9.** The plot board opens at 100%, cut off on the right, instead of fitting the screen.
+- **M10.** One kind of map has three names: "Branches from a centre" (New map), "Branches" (the
+  map's badge) and "Create Mind Map" (the story's quick actions).
+- **M11.** Fitted to the screen (46% here), names on a drawn map shrink to about 6 px and can't
+  be read. Names could keep a smallest readable size on screen.
+
 ## Done
 
 - 2026-12-04 — batches 1 and 2 (D75): B1, B2, L1, L2, L3, and R9.
@@ -239,6 +293,8 @@ sideways.
 - 2026-12-04 — PDF export makes a real .pdf file (D86), asked for directly.
 - 2026-12-04 — batch 11 (D87): W1, W2.
 - 2026-12-04 — batch 12 (D88): W3, W4, W5. Pass 2's "long documents and scripts" is done.
+- 2026-12-05 — batch 13 (D89): M1, M6, M8, M10. M9 kept by design (R5: a board too big to
+  read when fitted opens at a readable size at its start).
 
 ## Suggested batches
 
@@ -268,3 +324,14 @@ Pass 2 — long documents and scripts:
     empty space at the end and keep your place when switching views.
 12. **Scripts and narrow windows:** W3 a readable script size, W4 the outline folds away on
     narrow windows, W5 pasted words don't count as today's writing.
+
+Pass 2 — maps in depth:
+
+13. **Maps that start right:** M1 a new Branches map ready to type, M8 placed objects that
+    don't crowd, M6 inner maps named after their object, nested in the sidebar and noted when
+    their parent is trashed, M9 the plot board fits on opening, M10 one name for Branches maps.
+14. **Maps belong to stories:** M3 choose a story for a map, and list a story's maps on its page.
+15. **Maps leave the app:** M2 save a map as a picture (PNG) or PDF, and print it.
+16. **Maps on small windows and keyboards:** M5 panels that fold and tabs that fit, M4 keyboard
+    selection and moving, M7 a library that leads with what fits the look, M11 readable names
+    when zoomed out.
