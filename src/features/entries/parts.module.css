@@ -432,11 +432,11 @@
 
 .connRole {
   margin-left: auto;
-  flex: 0 1 auto;
-  min-width: 0;
+  /* Keeps its words whole: the name beside it wraps instead (E3, D93). */
+  flex: 0 0 auto;
   max-width: 45%;
   text-align: right;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   color: var(--color-text-faint);
   font-size: var(--text-xs);
 }

@@ -1803,3 +1803,53 @@ Fixes audit M4, M5, M7 and M11.
   to type; Escape from details returns to the map. Arrow keys move the selection as before
   (Shift for bigger steps), Delete removes it, and ⌘A selects all. Locked and hidden objects
   are skipped.
+
+## D93 — Pages that tell the truth (2026-12-05)
+
+Fixes audit E1, E3, E6, G1, G2 and N1.
+
+- **Ideas show their one line (E1).** An idea's page now has the description line under its
+  name ("The idea in a line…"), the same line the Ideas board shows on its card. Notes and
+  rules still go straight to their bullets.
+- **An idea that became a project (E6)** offers "Open the project" instead of "Turn into a
+  project" again. That includes an idea that "became part of" an existing project.
+- **A group counts its leader (G1).** The leader is listed once, at the top of Members, and
+  counted with everyone else.
+- **Roles carry through (G2).** A member's role or rank from the roster ("Lapsed novice")
+  shows beside them in the group's Connections, and beside the group on their own page. With
+  no role written, it still says "member".
+- **What a note mentions (N1).** An entry's @-mentions now show on its own page too, in a
+  "Mentions" card ("This mentions", then "Writing" and "Mentioned in" when there are any).
+  Entries already connected by "Add" aren't listed twice. Connections no longer says
+  "Nothing connected yet" when the page mentions things; it points to Mentions.
+- **Labels keep their words whole (E3).** A connection's label ("involves", "became part of")
+  stays on one line, up to almost half the panel; the name beside it wraps instead.
+
+## D94 — Tasks and people for planners (2026-12-05)
+
+Fixes audit E2, E4 and E5.
+
+- **A project's tasks show when they're due (E2).** Each open task on a project's page shows
+  its priority and due day (late ones in red), as the Tasks list does, and open tasks are
+  sorted soonest first, with undated ones after and done ones last. The chips are one shared
+  piece (`TaskChips`) used by both.
+- **Ticking off a task says so (E4).** "Done: Print posters" with Undo, because a ticked task
+  leaves the list (into the folded "Done"). Ticking a task on its own page needs no message:
+  the big tick is right there. Unticking needs none either.
+- **People in planning spaces (E5).** A person's tasks, projects and ideas are listed under
+  their own headings instead of "Other"; the panel is called "Connections" once it holds
+  anything besides people ("People in their life" otherwise). Playlists are only offered in
+  story worlds (one already made still shows). The pictures hint talks about a real person:
+  "A photo, or anything that helps you remember them."
+
+## D95 — Keyboard and screen readers, app-wide (2026-12-05)
+
+Fixes audit K1 and K2.
+
+- **Skip to content (K1).** The first Tab on any page shows "Skip to content" at the top left;
+  Enter moves straight into the page, past the sidebar and top bar (32 stops on a space).
+  It sits over the app's name only while it has focus.
+- **Window titles (K2).** The window title names the page, then the space: "Dana Ortiz —
+  Spring Book Fair — Story Studio", "People — …", "Overview — …", "Settings — Story Studio".
+  Browser tabs and history can tell pages apart, and screen readers announce the page's name
+  when you arrive (renaming the page you're on updates the title quietly).

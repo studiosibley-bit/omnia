@@ -562,28 +562,42 @@ export function ConnectionsPanel({
   const { perform, undo } = useActions()
   const type = doc.entityTypes[entity.typeId]
   const isPerson = type?.presetKey === 'person'
-  const heading = title ?? (isPerson ? 'People in their life' : 'Connections')
+  const heading =
+    title ??
+    (isPerson && connections.every((c) => personish(c.other))
+      ? 'People in their life'
+      : 'Connections')
 
+  // A person's people go under family, friends and work; their tasks, projects
+  // and ideas under their own names, not "Other" (E5, D94).
+  const byType = (items: Connection[]) =>
+    entityTypesInOrder(doc).map((t) => ({
+      key: t.id,
+      label: t.pluralName,
+      items: items.filter((c) => c.other.typeId === t.id),
+    }))
   const groups: Array<{ key: string; label: string; items: Connection[] }> = isPerson
-    ? PEOPLE_ORDER.map((g) => ({
-        key: g,
-        label: GROUP_LABELS[g],
-        items: connections.filter((c) => relationGroup(c.link.kind) === g),
-      }))
-    : entityTypesInOrder(doc).map((t) => ({
-        key: t.id,
-        label: t.pluralName,
-        items: connections.filter((c) => c.other.typeId === t.id),
-      }))
+    ? [
+        ...PEOPLE_ORDER.map((g) => ({
+          key: g,
+          label: GROUP_LABELS[g],
+          items: connections.filter((c) => personish(c.other) && relationGroup(c.link.kind) === g),
+        })),
+        ...byType(connections.filter((c) => !personish(c.other))),
+      ]
+    : byType(connections)
   const shown = groups.filter((g) => g.items.length > 0)
 
   const roleText = ({ link, other, direction }: Connection) =>
-    // Same-kind "part of" is a hierarchy: "sub-topic" / "parent topic".
-    isHierarchy(link.kind, other.typeId === entity.typeId) && type
-      ? hierarchyRole(direction, type.name)
-      : link.fieldId && !ideas(other)
-        ? link.kind // a field pointing at them ("Leader", "Part of")
-        : connectionRole(link.kind, direction, entity.title, link.directed, ideas(other))
+    // A member's role or rank, as written on the group's roster (G2, D93).
+    /member/i.test(link.kind) && link.notes.trim()
+      ? link.notes.trim()
+      : // Same-kind "part of" is a hierarchy: "sub-topic" / "parent topic".
+        isHierarchy(link.kind, other.typeId === entity.typeId) && type
+        ? hierarchyRole(direction, type.name)
+        : link.fieldId && !ideas(other)
+          ? link.kind // a field pointing at them ("Leader", "Part of")
+          : connectionRole(link.kind, direction, entity.title, link.directed, ideas(other))
 
   const row = (c: Connection, withRole: boolean) => {
     const { link, other } = c
@@ -644,19 +658,35 @@ export function MentionsPanel({
   doc,
   mentions,
   entityId,
+  mentioning = [],
 }: {
   doc: SpaceDoc
   mentions: Entity[]
   entityId?: string
+  /** Entries this one's own text mentions (N1, D93). */
+  mentioning?: Entity[]
 }) {
   const writing = entityId ? mentionedInWriting(doc, entityId) : []
-  if (mentions.length === 0 && writing.length === 0) return null
+  if (mentions.length === 0 && writing.length === 0 && mentioning.length === 0) return null
+  const groups = [mentioning, writing, mentions].filter((g) => g.length > 0).length
   return (
-    <Card title="Mentioned in">
+    <Card title={mentioning.length > 0 ? 'Mentions' : 'Mentioned in'}>
       <div className={styles.connScroll}>
+        {mentioning.length > 0 && (
+          <div className={styles.connGroup}>
+            {groups > 1 && <h3 className={styles.connHeading}>This mentions</h3>}
+            <ul className={styles.connList}>
+              {mentioning.map((e) => (
+                <li key={e.id}>
+                  <EntryLink doc={doc} entity={e} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {writing.length > 0 && (
           <div className={styles.connGroup}>
-            {mentions.length > 0 && <h3 className={styles.connHeading}>Writing</h3>}
+            {groups > 1 && <h3 className={styles.connHeading}>Writing</h3>}
             <ul className={styles.connList}>
               {writing.map(({ document: d, count }) => (
                 <li key={d.id}>
@@ -674,9 +704,7 @@ export function MentionsPanel({
             </ul>
           </div>
         )}
-        {mentions.length > 0 && (
-          <MentionList doc={doc} entries={mentions} heading={writing.length > 0} />
-        )}
+        {mentions.length > 0 && <MentionList doc={doc} entries={mentions} heading={groups > 1} />}
       </div>
     </Card>
   )

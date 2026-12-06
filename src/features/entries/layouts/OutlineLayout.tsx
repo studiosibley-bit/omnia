@@ -2,6 +2,7 @@ import { FolderKanban } from 'lucide-react'
 import { Fragment, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { fieldByKey } from '../../../core/fields'
+import { connectionsOf } from '../../../core/graph'
 import type { ID } from '../../../core/model/types'
 import { ancestorsOf, findNode, isOutline, setText } from '../../../core/outline'
 import { ideaToProject, setFieldValue } from '../../../core/ops'
@@ -42,6 +43,16 @@ export function OutlineLayout(props: EntryProps) {
   const projectType = Object.values(doc.entityTypes).find(
     (t) => t.presetKey === 'project' && t.deletedAt === undefined,
   )
+
+  // An idea already turned into a project points to it instead (E6, D93).
+  const became = isIdea
+    ? connectionsOf(doc, entity.id).find(
+        (c) =>
+          c.direction === 'out' &&
+          /^became\b/.test(c.link.kind) && // "became", or "became part of" one
+          doc.entityTypes[c.other.typeId]?.presetKey === 'project',
+      )
+    : undefined
 
   function turnIntoProject() {
     if (!projectType) return
@@ -93,10 +104,20 @@ export function OutlineLayout(props: EntryProps) {
     <>
       <EntryBanner
         props={props}
-        summary={false}
+        // An idea's one line shows on the Ideas board, so it can be changed here (E1, D93).
+        summary={isIdea}
+        summaryPlaceholder="The idea in a line…"
         onTitleEnter={() => editor.current?.focusStart()}
         actions={
-          isIdea && projectType ? (
+          became ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => navigate(entryPath(doc, became.other.id))}
+            >
+              <FolderKanban size={14} aria-hidden="true" /> Open the project
+            </Button>
+          ) : isIdea && projectType ? (
             <Button size="sm" variant="secondary" onClick={turnIntoProject}>
               <FolderKanban size={14} aria-hidden="true" /> Turn into a project
             </Button>

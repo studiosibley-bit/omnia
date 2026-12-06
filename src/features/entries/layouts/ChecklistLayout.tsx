@@ -1,6 +1,14 @@
 import { Check, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { fieldByKey, isDone, projectProgress } from '../../../core/fields'
+import {
+  dateSort,
+  dueDay,
+  fieldByKey,
+  isDone,
+  projectProgress,
+  refsByKey,
+} from '../../../core/fields'
+import { dayNumber, relativeDay } from '../../../core/realDates'
 import type { SpaceDoc } from '../../../core/doc'
 import type { Entity, FieldKey } from '../../../core/model/types'
 import { createLinkedEntity, setFieldByKey } from '../../../core/ops'
@@ -10,6 +18,9 @@ import { EntryBanner, EntryFrame, EntrySide } from '../frame'
 import { Block, EntryLink, FieldList, type EntryProps } from '../parts'
 import { MentionLine } from '../../mentions/MentionLine'
 import { ProjectWriting } from '../ProjectWriting'
+import { toast } from '../../../ui/toast'
+import { displayValue } from '../display'
+import chipStyles from '../views/views.module.css'
 import styles from './layouts.module.css'
 
 const META_KEYS: FieldKey[] = ['status', 'due', 'priority', 'project']
@@ -57,7 +68,7 @@ export function ChecklistLayout(props: EntryProps) {
 
 /** The round tick used on task pages and in checklists. */
 export function DoneToggle({ entity, big = false }: { entity: Entity; big?: boolean }) {
-  const { perform } = useActions()
+  const { perform, undo } = useActions()
   const done = isDone(entity)
   return (
     <button
@@ -66,14 +77,67 @@ export function DoneToggle({ entity, big = false }: { entity: Entity; big?: bool
       aria-checked={done}
       aria-label={`${done ? 'Mark not done' : 'Mark done'}: ${entity.title || 'Untitled'}`}
       className={`${styles.tick} ${big ? styles.tickBig : ''}`}
-      onClick={() =>
-        perform(done ? 'Mark not done' : 'Mark done', (ctx, d) =>
+      onClick={() => {
+        const r = perform(done ? 'Mark not done' : 'Mark done', (ctx, d) =>
           setFieldByKey(d!, entity.id, DONE_DEF, !done, ctx),
         )
-      }
+        // A ticked task leaves the list, so say where it went (E4, D94).
+        if (r && !done && !big)
+          toast(`Done: ${entity.title || 'Untitled'}`, {
+            action: { label: 'Undo', run: () => undo() },
+          })
+      }}
     >
       {done && <Check size={big ? 18 : 13} strokeWidth={3} aria-hidden="true" />}
     </button>
+  )
+}
+
+/** A task's project, priority and due day, as small chips (E2, D94). */
+export function TaskChips({
+  doc,
+  task,
+  now,
+  withProject = true,
+}: {
+  doc: SpaceDoc
+  task: Entity
+  /** Today, as the list sees it. */
+  now: Date
+  withProject?: boolean
+}) {
+  const today = dayNumber(now)
+  const due = dueDay(task)
+  const dueField = fieldByKey(task, 'due')
+  const priority = fieldByKey(task, 'priority')
+  const project = withProject ? refsByKey(doc, task.id, 'project')[0] : undefined
+  const late = due !== null && due < today && !isDone(task)
+  const pri = priority && displayValue(priority)
+  const dueText = due !== null ? relativeDay(due, now) : dueField && displayValue(dueField)
+  if (!project && !pri && !dueText) return null
+  return (
+    <span className={chipStyles.chips}>
+      {project && <span className={chipStyles.chip}>{project.title}</span>}
+      {pri && (
+        <span className={chipStyles.chip} data-priority={pri}>
+          {pri}
+        </span>
+      )}
+      {dueText && (
+        <span className={chipStyles.chip} data-late={late || undefined}>
+          {dueText}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** Open tasks soonest first, then those with no date; done ones last. */
+function byDue(a: Entity, b: Entity) {
+  return (
+    Number(isDone(a)) - Number(isDone(b)) ||
+    (dueDay(a) ?? Infinity) - (dueDay(b) ?? Infinity) ||
+    (dateSort(a, 'due') ?? Infinity) - (dateSort(b, 'due') ?? Infinity)
   )
 }
 
@@ -88,8 +152,9 @@ function TaskPanel({
 }) {
   const { perform } = useActions()
   const [draft, setDraft] = useState('')
+  const [now] = useState(() => new Date())
   const { tasks, done, total, ratio } = projectProgress(doc, project.id)
-  const ordered = [...tasks].sort((a, b) => Number(isDone(a)) - Number(isDone(b)))
+  const ordered = [...tasks].sort(byDue)
 
   function addTask() {
     const title = draft.trim()
@@ -128,6 +193,7 @@ function TaskPanel({
           <li key={t.id} data-done={isDone(t) || undefined}>
             <DoneToggle entity={t} />
             <EntryLink doc={doc} entity={t} className={styles.taskLink} />
+            {!isDone(t) && <TaskChips doc={doc} task={t} now={now} withProject={false} />}
           </li>
         ))}
         <li className={styles.addTask}>

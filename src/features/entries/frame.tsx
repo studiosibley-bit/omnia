@@ -7,6 +7,7 @@
  * Layouts only decide what goes in each place.
  */
 import type { ReactNode } from 'react'
+import { mentionsFrom } from '../../core/graph'
 import { updateEntity } from '../../core/ops'
 import { useActions } from '../../state/react'
 import { ImageSlot, TintedCover } from '../../ui/ImageSlot'
@@ -162,6 +163,8 @@ export function EntrySide({
 }) {
   const { doc, entity, type, mentions } = props
   const { perform } = useActions()
+  const linked = new Set(connections.map((c) => c.other.id))
+  const mentioning = mentionsFrom(doc, entity.id).filter((e) => !linked.has(e.id))
   return (
     <>
       <ConnectionsPanel
@@ -169,10 +172,17 @@ export function EntrySide({
         entity={entity}
         connections={connections}
         title={connectionsTitle}
-        empty={connectionsEmpty}
+        empty={
+          connectionsEmpty ??
+          (mentioning.length > 0
+            ? 'Nothing added with “Add” yet. The entries this mentions are listed under Mentions.'
+            : undefined)
+        }
       />
       {extras}
-      {(SONG_TYPES.has(type?.presetKey ?? '') || (entity.songs?.length ?? 0) > 0) && (
+      {/* Playlists are for story worlds; anywhere else only if one was made (E5, D94). */}
+      {((SONG_TYPES.has(type?.presetKey ?? '') && (doc.space.kind ?? 'story') === 'story') ||
+        (entity.songs?.length ?? 0) > 0) && (
         <SongsPanel
           songs={entity.songs ?? []}
           onChange={(label, songs) =>
@@ -180,7 +190,7 @@ export function EntrySide({
           }
         />
       )}
-      <MentionsPanel doc={doc} mentions={mentions} entityId={entity.id} />
+      <MentionsPanel doc={doc} mentions={mentions} entityId={entity.id} mentioning={mentioning} />
       <AboutCard doc={doc} entity={entity} type={type} />
     </>
   )

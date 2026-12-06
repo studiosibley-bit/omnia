@@ -90,23 +90,7 @@ export function mentionIndex(doc: SpaceDoc): ReadonlyMap<ID, readonly Entity[]> 
   const index = new Map<ID, Entity[]>()
   for (const e of Object.values(doc.entities)) {
     if (!isLive(e)) continue
-    const ids = new Set<ID>()
-    const scan = (text: string) => {
-      for (const id of mentionedIds(text)) if (id !== e.id) ids.add(id)
-    }
-    scan(e.summary)
-    for (const f of e.fields) {
-      if (typeof f.value === 'string') scan(f.value)
-      else if (isOutline(f.value)) {
-        const walk = (nodes: readonly OutlineNode[]) =>
-          nodes.forEach((n) => {
-            scan(n.text)
-            walk(n.children)
-          })
-        walk(f.value.nodes)
-      }
-    }
-    for (const id of ids) {
+    for (const id of idsMentionedBy(e)) {
       const list = index.get(id)
       if (list) list.push(e)
       else index.set(id, [e])
@@ -114,6 +98,36 @@ export function mentionIndex(doc: SpaceDoc): ReadonlyMap<ID, readonly Entity[]> 
   }
   mentionCache.set(doc.entities, index)
   return index
+}
+
+/** Every entry an entry's own text @-mentions (summary, text fields, bullets). */
+function idsMentionedBy(e: Entity): Set<ID> {
+  const ids = new Set<ID>()
+  const scan = (text: string) => {
+    for (const id of mentionedIds(text)) if (id !== e.id) ids.add(id)
+  }
+  scan(e.summary)
+  for (const f of e.fields) {
+    if (typeof f.value === 'string') scan(f.value)
+    else if (isOutline(f.value)) {
+      const walk = (nodes: readonly OutlineNode[]) =>
+        nodes.forEach((n) => {
+          scan(n.text)
+          walk(n.children)
+        })
+      walk(f.value.nodes)
+    }
+  }
+  return ids
+}
+
+/** Live entries this one @-mentions, in the order first mentioned (N1, D93). */
+export function mentionsFrom(doc: SpaceDoc, entityId: ID): Entity[] {
+  const e = doc.entities[entityId]
+  if (!e) return []
+  return [...idsMentionedBy(e)]
+    .map((id) => doc.entities[id])
+    .filter((x): x is Entity => !!x && isLive(x))
 }
 
 /** Live entries that mention this one, most recently edited first. */

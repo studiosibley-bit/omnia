@@ -278,6 +278,53 @@ moving a map to the Trash with Undo, and restoring it.
 - **M11.** Fitted to the screen (46% here), names on a drawn map shrink to about 6 px and can't
   be read. Names could keep a smallest readable size on screen.
 
+## Findings — pass 2: planning entries, notes, lore and keyboard (2026-12-05)
+
+Tried in the "Spring Book Fair" planning example (tasks, a project, people, ideas, a note) and
+"The Tidelands (sample)" (lore, a group), then the whole app from the keyboard.
+
+**Works well:** quick-add tasks that read dates ("… friday" lands on Friday, in This week),
+the project page (tasks with progress, its writing, people involved), the Ideas board with
+"Move to another column" for keyboard users, the Notes outliner (Enter, Tab, Shift+Tab,
+⌘Enter done, ⌘↑ collapse, each step undone one at a time), lore rules with numbered
+exceptions, and starter questions that turn into answers.
+
+### Broken
+
+- **E1. An idea's description can't be seen or changed on its own page.** The Ideas board
+  shows "Cushions, a lamp, a 20-minute slot." under Author reading corner, but the idea's
+  page has no description line at all, so there's no way to change it.
+- **G1. A group's member count is wrong.** The Order of the Lamp says "Members 2" above three
+  people: the leader isn't counted.
+
+### Missing link
+
+- **N1. A note doesn't list what it mentions.** Kick-off meeting @-mentions the book fair,
+  Dana, Sam and Priya, and each of their pages shows "Mentioned in: Kick-off meeting", but the
+  note's own Connections says "Nothing connected yet … it shows on both pages."
+- **G2. A member's role stops at the group page.** The roster says Ilse is a "Lapsed novice",
+  but the group's Connections (and Ilse's own page) say only "member".
+
+### Rough
+
+- **E2. A project's tasks hide their dates.** On Spring book fair the five tasks show no due
+  day or priority, though the Tasks list shows both. You can't see what's due next.
+- **E3. Connection labels break mid-word.** On Dana's page "involves" wraps as "involve / s";
+  on the book fair, "became part of" wraps under the idea's name.
+- **E4. Ticking a task off gives no sign.** It vanishes into the folded "Done" list with no
+  message and no Undo, unlike removing a connection.
+- **E5. A person in a planning space reads like a character.** Dana's page offers a Playlist
+  and "Portraits, clothing, objects, places"; her tasks are filed under "Other" in "People in
+  their life".
+- **K1. Thirty-two Tab presses before the page.** The sidebar and top bar come first on every
+  page, with no "Skip to content" link.
+- **K2. Every page is called "Story Studio".** The window title never changes, so a screen
+  reader doesn't say where you've landed, and browser history and tabs all look the same.
+
+### Polish
+
+- **E6.** An idea that already became part of a project still offers "Turn into a project".
+
 ## Done
 
 - 2026-12-04 — batches 1 and 2 (D75): B1, B2, L1, L2, L3, and R9.
@@ -298,6 +345,7 @@ moving a map to the Trash with Undo, and restoring it.
 - 2026-12-05 — batch 14 (D90): M3.
 - 2026-12-05 — batch 15 (D91): M2.
 - 2026-12-05 — batch 16 (D92): M4, M5, M7, M11. Pass 2's "maps in depth" is done.
+- 2026-12-05 — batches 17–19 (D93, D94, D95): E1–E6, G1, G2, N1, K1, K2. Pass 2 is done.
 
 ## Suggested batches
 
@@ -338,3 +386,11 @@ Pass 2 — maps in depth:
 16. **Maps on small windows and keyboards:** M5 panels that fold and tabs that fit, M4 keyboard
     selection and moving, M7 a library that leads with what fits the look, M11 readable names
     when zoomed out.
+
+Pass 2 — planning entries, notes, lore and keyboard:
+
+17. **Pages that tell the truth:** E1 ideas show their description, G1 count the leader, N1 a
+    note lists what it mentions, G2 roles carry through, E3 labels that don't break words.
+18. **Tasks and people for planners:** E2 dates on a project's tasks, E4 Undo when ticking a
+    task, E5 people pages that suit a planning space, E6.
+19. **Keyboard and screen readers, app-wide:** K1 skip to content, K2 page titles.

@@ -70,7 +70,11 @@ export function ProfileLayout(props: EntryProps) {
         )}
         {isGroup && <Roster doc={doc} group={entity} />}
         {isCharacter && <CharacterArcs doc={doc} entity={entity} />}
-        <Gallery entity={entity} spaceId={doc.space.id} />
+        <Gallery
+          entity={entity}
+          spaceId={doc.space.id}
+          story={(doc.space.kind ?? 'story') === 'story'}
+        />
         <FieldList
           doc={doc}
           entity={entity}

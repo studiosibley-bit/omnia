@@ -107,6 +107,11 @@ describe('mentionedIn', () => {
 
     doc = applyPatches(doc, ops.trashEntity(doc, event.id, ctx))
     expect(mentionedIn(doc, maren.id).map((e) => e.title)).toEqual(['Ideas'])
+
+    // …and the other way: what a note mentions (N1, D93).
+    const { mentionsFrom } = await import('./graph')
+    expect(mentionsFrom(doc, note.id).map((e) => e.title)).toEqual(['Maren'])
+    expect(mentionsFrom(doc, maren.id)).toEqual([])
   })
 })
 

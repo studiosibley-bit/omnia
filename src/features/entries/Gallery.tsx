@@ -16,7 +16,16 @@ import { toast } from '../../ui/toast'
 import { Block } from './parts'
 import styles from './Gallery.module.css'
 
-export function Gallery({ entity, spaceId }: { entity: Entity; spaceId: string }) {
+export function Gallery({
+  entity,
+  spaceId,
+  story = true,
+}: {
+  entity: Entity
+  spaceId: string
+  /** Outside story worlds the hint talks about real people (E5, D94). */
+  story?: boolean
+}) {
   const { perform } = useActions()
   return (
     <PictureGrid
@@ -24,7 +33,11 @@ export function Gallery({ entity, spaceId }: { entity: Entity; spaceId: string }
       spaceId={spaceId}
       title={entity.title || 'Picture'}
       firstLabel="Portrait"
-      empty="Portraits, clothing, objects, places — anything that helps you picture them. The first one becomes the portrait."
+      empty={
+        story
+          ? 'Portraits, clothing, objects, places — anything that helps you picture them. The first one becomes the portrait.'
+          : 'A photo, or anything that helps you remember them. The first one shows at the top.'
+      }
       onChange={(label, next) =>
         perform(label, (ctx, d) => updateEntity(d!, entity.id, { imageIds: next }, ctx))
       }

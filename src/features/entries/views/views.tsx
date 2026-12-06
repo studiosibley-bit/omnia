@@ -13,7 +13,7 @@ import {
   referrersByKey,
   refsByKey,
 } from '../../../core/fields'
-import { dayNumber, dayToIso, longDay, parseTaskInput, relativeDay } from '../../../core/realDates'
+import { dayNumber, dayToIso, longDay, parseTaskInput } from '../../../core/realDates'
 import { fieldRefs } from '../../../core/graph'
 import { readText } from '../../../core/mentions'
 import type { SpaceDoc } from '../../../core/doc'
@@ -25,7 +25,7 @@ import { timeAgo } from '../../../ui/format'
 import { StoredImage, TintedCover } from '../../../ui/ImageSlot'
 import { Menu } from '../../../ui/Menu'
 import { displayValue, initials } from '../display'
-import { DoneToggle } from '../layouts/ChecklistLayout'
+import { DoneToggle, TaskChips } from '../layouts/ChecklistLayout'
 import { entryPath } from '../parts'
 import { MentionLine } from '../../mentions/MentionLine'
 import styles from './views.module.css'
@@ -241,33 +241,13 @@ export function ChecklistView({ doc, type, entries }: ViewProps) {
   const hasDates = todo.some((e) => dueDay(e) !== null)
 
   const row = (e: Entity) => {
-    const due = dueDay(e)
-    const dueField = fieldByKey(e, 'due')
-    const priority = fieldByKey(e, 'priority')
-    const project = refsByKey(doc, e.id, 'project')[0]
-    const late = due !== null && due < today && !isDone(e)
     return (
       <li key={e.id} className={styles.checkRow} data-done={isDone(e) || undefined}>
         <DoneToggle entity={e} />
         <Link to={entryPath(doc, e.id)} className={styles.checkTitle}>
           {e.title || 'Untitled'}
         </Link>
-        <span className={styles.chips}>
-          {project && <span className={styles.chip}>{project.title}</span>}
-          {priority && displayValue(priority) && (
-            <span className={styles.chip} data-priority={displayValue(priority)}>
-              {displayValue(priority)}
-            </span>
-          )}
-          {due !== null ? (
-            <span className={styles.chip} data-late={late || undefined}>
-              {relativeDay(due, now)}
-            </span>
-          ) : (
-            dueField &&
-            displayValue(dueField) && <span className={styles.chip}>{displayValue(dueField)}</span>
-          )}
-        </span>
+        <TaskChips doc={doc} task={e} now={now} />
       </li>
     )
   }

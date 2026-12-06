@@ -61,6 +61,7 @@ import { IdeaCapture } from '../features/capture/IdeaCapture'
 import { THEME_EVENT } from '../features/settings/SettingsPage'
 import styles from './AppShell.module.css'
 import { storiesOf } from '../core/projectLinks'
+import { pageTitle } from './pageTitle'
 
 export function AppShell() {
   const spaceMatch = useMatch('/space/:spaceId/*')
@@ -71,9 +72,21 @@ export function AppShell() {
   useUndoShortcuts()
   useErrorToasts()
   usePaletteShortcut()
+  const arrived = usePageTitle()
 
   return (
     <div className={styles.shell}>
+      {/* Past the sidebar and top bar in one key press (K1, D95). */}
+      <a
+        href="#main"
+        className={styles.skip}
+        onClick={(e) => {
+          e.preventDefault()
+          document.getElementById('main')?.focus()
+        }}
+      >
+        Skip to content
+      </a>
       <aside className={styles.sidebar} aria-label="Main navigation">
         <div className={styles.brand}>
           <span className={styles.brandMark} aria-hidden="true">
@@ -136,15 +149,42 @@ export function AppShell() {
             <ThemeToggle />
           </div>
         </header>
-        <main className={styles.main} data-bleed={onMap || onWriting ? true : undefined}>
+        <main
+          id="main"
+          tabIndex={-1}
+          className={styles.main}
+          data-bleed={onMap || onWriting ? true : undefined}
+        >
           <Outlet />
         </main>
+        <p className="visually-hidden" role="status" aria-live="polite">
+          {arrived}
+        </p>
       </div>
       <Toaster />
       <CommandPalette />
       <ShortcutsDialog />
     </div>
   )
+}
+
+/**
+ * Keeps the window's title on the page you're on (K2, D95), and returns the
+ * title as of the last move to a new page, for screen readers to announce.
+ * Renaming the page you're on changes the window title but isn't re-announced.
+ */
+function usePageTitle(): string {
+  const { pathname } = useLocation()
+  const doc = useWorkspace((s) => s.doc)
+  const title = pageTitle(pathname, doc)
+  const [seen, setSeen] = useState({ pathname, title })
+  if (seen.pathname !== pathname || (seen.title === 'Story Studio' && title !== seen.title)) {
+    setSeen({ pathname, title })
+  }
+  useEffect(() => {
+    document.title = title
+  }, [title])
+  return seen.title === 'Story Studio' ? '' : seen.title
 }
 
 function SpaceNav({ doc }: { doc: SpaceDoc }) {

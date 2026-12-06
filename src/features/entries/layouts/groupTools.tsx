@@ -21,10 +21,12 @@ const MEMBER = /member/i
 export function Roster({ doc, group }: { doc: SpaceDoc; group: Entity }) {
   const { perform } = useActions()
   const leader = refsByKey(doc, group.id, 'leader')[0]
+  // The leader shows once, at the top, and counts as a member (G1, D93).
   const members = connectionsOf(doc, group.id).filter(
-    (c) => c.direction === 'in' && MEMBER.test(c.link.kind),
+    (c) => c.direction === 'in' && MEMBER.test(c.link.kind) && c.other.id !== leader?.id,
   )
   const exclude = new Set([group.id, ...members.map((m) => m.other.id)])
+  if (leader) exclude.add(leader.id)
   // New members are people: Characters in stories, People elsewhere.
   const personType = Object.values(doc.entityTypes).find(
     (t) => isLive(t) && (t.presetKey === 'character' || t.presetKey === 'person'),
@@ -36,7 +38,7 @@ export function Roster({ doc, group }: { doc: SpaceDoc; group: Entity }) {
     )
 
   return (
-    <Block title="Members" count={members.length}>
+    <Block title="Members" count={members.length + (leader ? 1 : 0)}>
       {leader && (
         <div className={styles.rosterRow}>
           <Avatar doc={doc} entity={leader} />
