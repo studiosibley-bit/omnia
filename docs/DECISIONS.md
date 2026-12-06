@@ -1749,3 +1749,30 @@ Fixes audit M3.
   the story. Only the plot board gets plan cards and "From the plan".
 - **Trashing a story** takes its maps with it, as before ("moves to the Trash with its writing
   and maps"), and restoring brings them back. Maps now chosen for a story follow that rule too.
+
+## D91 — Maps leave the app: picture, PDF, print (2026-12-05)
+
+Fixes audit M2.
+
+- **Where.** Map options (the ⋯ on any map) now start with "Save as picture (PNG)", "Save as PDF"
+  and "Print…". All three work for drawn maps, Branches maps, whiteboards and plot boards.
+- **What's in it.** Everything on the map, framed to fit with a little room round the edge,
+  whatever part of the map is on screen. Editing marks stay out: selection, handles, the
+  drawing preview and the "opens a map" badges. Hidden layers stay hidden, and names follow
+  the map's "show names" setting.
+- **Always the light theme**, even when the app is dark, because a map for the front of a book
+  or for printing should be dark ink on a light page. Drawn maps keep their own ground and
+  colours.
+- **Size.** Pictures are drawn at twice the map's size. Very large maps are kept within
+  8000 px a side (and 40 million pixels), so the computer doesn't run out of memory. The PDF
+  is one Letter page turned to suit the map's shape, with the picture as large as fits inside
+  half-inch margins. Print uses the same picture.
+- **How, without a new library.** The map is copied into a hidden frame lit with the light
+  theme, each element's look is written onto it, pictures and the Inter font are carried
+  inside, and the result is drawn as an image. Branches maps and whiteboards are HTML cards,
+  so they go in through an SVG `foreignObject`. Words that fit on one line on screen stay on
+  one line in the picture, because text can come out a hair wider. The `html-to-image`
+  package does the same job, but adding packages is asked about first, and this needed only
+  about 300 lines. Nothing leaves the computer.
+- **Limits.** Some browsers won’t let a page read back a drawing of HTML. There
+  the picture and the PDF say so and suggest Print.

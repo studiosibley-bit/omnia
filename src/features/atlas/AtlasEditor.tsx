@@ -1258,6 +1258,7 @@ export function AtlasEditor({ map }: { map: MindMap }) {
       >
         <svg
           ref={svg}
+          data-export="atlas"
           className={styles.svg}
           width={size.w}
           height={size.h}
@@ -1311,6 +1312,7 @@ export function AtlasEditor({ map }: { map: MindMap }) {
                 width={look.grid.size}
                 height={look.grid.size}
                 patternUnits="userSpaceOnUse"
+                data-camera-pattern=""
                 patternTransform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}
               >
                 <path
@@ -1327,6 +1329,7 @@ export function AtlasEditor({ map }: { map: MindMap }) {
                 width={look.texture === 'dots' ? 24 : 6}
                 height={look.texture === 'dots' ? 24 : 6}
                 patternUnits="userSpaceOnUse"
+                data-camera-pattern=""
                 patternTransform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}
               >
                 {look.texture === 'dots' ? (
@@ -1341,13 +1344,14 @@ export function AtlasEditor({ map }: { map: MindMap }) {
           {look.texture && <rect width="100%" height="100%" fill={`url(#tex-${map.id})`} />}
           {look.grid && <rect width="100%" height="100%" fill={`url(#grid-${map.id})`} />}
 
-          <g transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}>
+          <g data-camera="" transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}>
             <defs>
               <AreaPatterns prefix={`pat-${map.id}`} />
             </defs>
             {/* Shapes first, then every name and label above them all: nothing covers words. */}
             {(['shape', 'label'] as const).map((part) => (
-              <g key={part}>
+              // A picture of the map (D91) keeps just these two.
+              <g key={part} data-export-part={part}>
                 {/* Between shapes and names: badges on things that open a map of their own. */}
                 {part === 'label' &&
                   items.map((raw) => {

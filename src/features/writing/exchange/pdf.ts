@@ -506,7 +506,7 @@ function scriptDefinition(d: Doc): Node {
 let library: Promise<PdfMake> | undefined
 
 /** pdfmake and the three standard fonts, loaded the first time someone exports a PDF. */
-function pdfMake() {
+export function pdfMake() {
   library ??= (async () => {
     const [lib, times, helvetica, courier] = await Promise.all([
       import('pdfmake/build/pdfmake'),

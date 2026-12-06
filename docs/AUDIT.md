@@ -296,6 +296,7 @@ moving a map to the Trash with Undo, and restoring it.
 - 2026-12-05 — batch 13 (D89): M1, M6, M8, M10. M9 kept by design (R5: a board too big to
   read when fitted opens at a readable size at its start).
 - 2026-12-05 — batch 14 (D90): M3.
+- 2026-12-05 — batch 15 (D91): M2.
 
 ## Suggested batches
 

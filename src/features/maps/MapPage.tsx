@@ -1,5 +1,16 @@
 import { ReactFlowProvider } from '@xyflow/react'
-import { Copy, Ellipsis, GitFork, LayoutDashboard, Map as MapIcon, Trash2 } from 'lucide-react'
+import {
+  Copy,
+  Ellipsis,
+  FileDown,
+  GitFork,
+  ImageDown,
+  LayoutDashboard,
+  Map as MapIcon,
+  Printer,
+  Trash2,
+} from 'lucide-react'
+import { useRef } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import {
   duplicateMap,
@@ -30,6 +41,7 @@ export default function MapPage() {
   const navigate = useNavigate()
   const map = doc.maps[mapId]
   const base = `/space/${doc.space.id}`
+  const page = useRef<HTMLDivElement>(null)
 
   if (!map || map.deletedAt !== undefined) {
     return (
@@ -42,6 +54,23 @@ export default function MapPage() {
     )
   }
   const place = map.atlas ? placeOf(doc, map) : undefined
+  const title = map.title
+
+  async function saveMap(how: 'png' | 'pdf' | 'print') {
+    if (!page.current) return
+    if (how !== 'print') toast('Making the file…')
+    try {
+      const { exportMap } = await import('./mapExport')
+      await exportMap(page.current, title, how)
+      if (how !== 'print')
+        toast(how === 'png' ? 'Saved the map as a picture' : 'Saved the map as a PDF')
+    } catch (e) {
+      const { MapPictureError } = await import('./mapPicture')
+      toast(e instanceof MapPictureError ? e.message : 'The map couldn’t be saved. Try again?', {
+        tone: 'error',
+      })
+    }
+  }
   const story = storyOfMap(doc, map)
   const plotBoard = isPlotBoard(map)
   // Which story a map is for (M3, D90): any map but a plot board can choose.
@@ -52,7 +81,7 @@ export default function MapPage() {
   const Icon =
     map.style === 'branches' ? GitFork : map.style === 'atlas' ? MapIcon : LayoutDashboard
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-map-page="" ref={page}>
       <header className={styles.header}>
         <Icon size={16} className={styles.icon} aria-hidden="true" />
         {trail.length > 0 && (
@@ -127,6 +156,18 @@ export default function MapPage() {
             </Button>
           }
           items={[
+            // Take the map out of the app (M2, D91): everything on it, in the light theme.
+            ...(
+              [
+                ['png', 'Save as picture (PNG)', ImageDown],
+                ['pdf', 'Save as PDF', FileDown],
+                ['print', 'Print…', Printer],
+              ] as const
+            ).map(([how, label, icon]) => ({
+              label,
+              icon,
+              onSelect: () => void saveMap(how),
+            })),
             {
               label: 'Duplicate',
               icon: Copy,
