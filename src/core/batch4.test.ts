@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { citationOf } from './citations'
 import { applyPatches, emptyDoc, liveEntities, type SpaceDoc } from './doc'
-import { buildPlanningExample, buildResearchExample } from './examples'
+import { buildPlanningExample } from './examples/planning'
+import { buildResearchExample } from './examples/research'
 import { exportSpace, importFile } from './exchange'
 import { mentionedInWriting } from './graph'
 import { sequentialIds } from './ids'
@@ -125,27 +126,25 @@ describe('planning and research examples (audit R7)', () => {
     const doc = build(buildPlanningExample)
     expect(doc.space.kind).toBe('planning')
     const projects = writingProjects(doc)
-    expect(projects.map((p) => p.title)).toEqual(['Spring book fair', 'Newsletter relaunch'])
+    expect(projects.length).toBeGreaterThan(1)
+    const cookbook = projects.find((p) => p.title === 'Family cookbook')!
+    expect(cookbook.wordTarget).toBe(9000)
     const docsIn = (id: string) => Object.values(doc.documents).filter((d) => d.projectId === id)
-    expect(docsIn(projects[0]!.id)).toHaveLength(2)
-    expect(projects[1]!.wordTarget).toBe(1500)
-    expect(liveEntities(doc).filter((e) => e.typeId === typeByKey(doc, 'task').id)).toHaveLength(6)
+    expect(docsIn(cookbook.id).length).toBeGreaterThan(1)
+    expect(liveEntities(doc).filter((e) => e.typeId === typeByKey(doc, 'task').id)).toHaveLength(13)
   })
 
   it('the research example cites its sources, and survives export and import', () => {
     const doc = build(buildResearchExample)
     expect(doc.space.kind).toBe('research')
-    const ruby = liveEntities(doc).find((e) => e.title === 'Gold Ruby: A History')!
-    expect(mentionedInWriting(doc, ruby.id).map((m) => m.document.title)).toEqual([
-      'How glass gets its colour',
-    ])
-    const essay0 = Object.values(doc.documents).find(
-      (d) => d.title === 'How glass gets its colour',
-    )!
-    expect(JSON.stringify(essay0.content)).toContain('M. Okafor, Gold Ruby: A History (2011).')
+    const title = 'Seen from twenty miles away'
+    const bell = liveEntities(doc).find((e) => e.title === 'The Lighthouse Stevensons')!
+    expect(mentionedInWriting(doc, bell.id).map((m) => m.document.title)).toEqual([title])
+    const essay0 = Object.values(doc.documents).find((d) => d.title === title)!
+    expect(JSON.stringify(essay0.content)).toContain(citationOf(bell))
     const [back] = importFile(exportSpace(doc, []), sequentialIds('y'))
-    const again = back!.entities.find((e) => e.title === 'Gold Ruby: A History')!
-    const essay = back!.documents.find((d) => d.title === 'How glass gets its colour')!
+    const again = back!.entities.find((e) => e.title === 'The Lighthouse Stevensons')!
+    const essay = back!.documents.find((d) => d.title === title)!
     expect(JSON.stringify(essay.content)).toContain(`"sourceId":"${again.id}"`)
   })
 })

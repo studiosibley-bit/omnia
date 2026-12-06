@@ -431,3 +431,6 @@ Pass 2 — planning entries, notes, lore and keyboard:
 18. **Tasks and people for planners:** E2 dates on a project's tasks, E4 Undo when ticking a
     task, E5 people pages that suit a planning space, E6.
 19. **Keyboard and screen readers, app-wide:** K1 skip to content, K2 page titles.
+
+Examples (D101): R7 is replaced — the three new examples (The Lantern Coast, The Hollis
+Family Reunion, Lighthouses) cover every kind of space, with every field filled in.

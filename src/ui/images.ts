@@ -69,3 +69,29 @@ function toBlob(canvas: HTMLCanvasElement, type: string, quality: number) {
     canvas.toBlob((b) => resolve(b && b.type === type ? b : null), type, quality),
   )
 }
+
+/** Turn a drawing (SVG text) into a stored picture, the same way an upload is. */
+export async function drawPicture(
+  svg: string,
+  width: number,
+  height: number,
+): Promise<{ data: ArrayBuffer; mime: string; width: number; height: number }> {
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
+  try {
+    const img = new Image(width, height)
+    img.src = url
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new ImageError('Your computer couldn’t draw that picture.')
+    ctx.drawImage(img, 0, 0, width, height)
+    const blob =
+      (await toBlob(canvas, 'image/webp', 0.9)) ?? (await toBlob(canvas, 'image/jpeg', 0.9))
+    if (!blob) throw new ImageError('Your computer couldn’t draw that picture.')
+    return { data: await blob.arrayBuffer(), mime: blob.type, width, height }
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}

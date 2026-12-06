@@ -78,6 +78,17 @@ export interface WorkspaceState {
     spaceId: ID,
     image: { data: ArrayBuffer; mime: string; width: number; height: number },
   ): Promise<ID>
+  /** Store pictures that already have ids (an example space's drawings). */
+  putImages(
+    spaceId: ID,
+    images: ReadonlyArray<{
+      id: ID
+      data: ArrayBuffer
+      mime: string
+      width: number
+      height: number
+    }>,
+  ): Promise<void>
   /** A picture's bytes, or undefined if it's gone. */
   loadImage(id: ID): Promise<{ data: ArrayBuffer; mime: string } | undefined>
   /* ---------- Document versions (D67) ---------- */
@@ -302,6 +313,10 @@ export function createWorkspaceStore({
         const id = newId()
         await adapter.putImage({ id, spaceId, ...image, createdAt: now() })
         return id
+      },
+
+      async putImages(spaceId, images) {
+        for (const image of images) await adapter.putImage({ ...image, spaceId, createdAt: now() })
       },
 
       async loadImage(id) {

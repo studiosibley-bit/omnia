@@ -109,7 +109,7 @@ images · 11-type lineup with Lore.
 | E ✅ | **Source quotes · Topic hub**                                                                                                                  |
 | F ✅ | **Safety net:** trash for entries, export/import (`.storyworld`), automatic backups and reminders                                              |
 | G ✅ | **Projects inside a space** (two stories sharing one cast) and a simple type editor ("works like…")                                            |
-| H ✅ | **First run:** a sample space, empty states, keyboard help                                                                                     |
+| H ✅ | **First run:** example spaces (D101), empty states, keyboard help                                                                              |
 
 ### Stage 2 — mind maps ✅ (2026-11-29, D33)
 

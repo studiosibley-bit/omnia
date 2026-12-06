@@ -11,7 +11,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react'
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { Space, SpaceKind } from '../../core/model/types'
 import { restoreSpace, trashSpace } from '../../core/ops'
@@ -27,11 +27,10 @@ import { Menu } from '../../ui/Menu'
 import { toast } from '../../ui/toast'
 import { pickFile, saveFile, today } from '../../ui/download'
 import { backupDue, ImportError, safeName } from '../../core/exchange'
-import { buildPlanningExample, buildResearchExample } from '../../core/examples'
+import { EXAMPLES } from '../../core/examples'
+import { drawPicture } from '../../ui/images'
 import { retitleSpace, uniqueSpaceTitle } from '../../core/spaceNames'
 import type { Patch } from '../../core/patch'
-import { buildSampleWorld } from '../../core/sample'
-import { buildShowcaseWorld } from '../../core/showcase'
 import { NewSpaceDialog } from './NewSpaceDialog'
 import { RenameSpaceDialog } from '../space/RenameSpaceDialog'
 import styles from './LibraryPage.module.css'
@@ -39,8 +38,16 @@ import styles from './LibraryPage.module.css'
 export function LibraryPage() {
   const spaces = useWorkspaceShallow(liveSpaces)
   const trashed = useWorkspaceShallow(trashedSpaces)
-  const { closeSpace, importSpaceFile, backupAll, getSetting, setSetting, perform, putRevisions } =
-    useActions()
+  const {
+    closeSpace,
+    importSpaceFile,
+    backupAll,
+    getSetting,
+    setSetting,
+    perform,
+    putRevisions,
+    putImages,
+  } = useActions()
   const navigate = useNavigate()
 
   // Backup reminder: a week of changes without a backup (D26).
@@ -84,33 +91,45 @@ export function LibraryPage() {
       ),
     )
 
-  function openSample() {
-    const r = perform('Create sample world', (ctx) => unique(buildSampleWorld(ctx)))
-    if (r) {
-      toast('Here’s a sample world to explore. Change anything, or delete it when you’re ready.')
+  /** An example space for each kind, with everything filled in (D101). */
+  const [building, setBuilding] = useState(false)
+  async function openExample(kind: SpaceKind) {
+    const example = EXAMPLES.find((e) => e.kind === kind)
+    if (!example || building) return
+    setBuilding(true)
+    try {
+      const r = perform(`Create ${kind} example`, (ctx) => unique(example.build(ctx)))
+      if (!r) return
+      await putRevisions(r.revisions)
+      const drawn = await Promise.all(
+        r.pictures.map(async (p) => ({
+          id: p.id,
+          ...(await drawPicture(p.svg, p.width, p.height)),
+        })),
+      )
+      await putImages(r.space.id, drawn)
+      toast(
+        'Here’s an example with everything filled in. Change anything, or delete it when you’re done.',
+      )
       navigate(`/space/${r.space.id}`)
+    } catch {
+      toast('Some of the example’s pictures couldn’t be drawn.', { tone: 'error' })
+    } finally {
+      setBuilding(false)
     }
   }
 
-  function openShowcase() {
-    const r = perform('Create example story', (ctx) => unique(buildShowcaseWorld(ctx)))
-    if (r) {
-      void putRevisions(r.revisions)
-      toast('Here’s a full example story — every tool filled in. Change anything you like.')
-      navigate(`/space/${r.space.id}`)
-    }
-  }
-
-  /** Planning and research examples (audit R7). */
-  function openExample(kind: 'planning' | 'research') {
-    const r = perform(`Create ${kind} example`, (ctx) =>
-      unique(kind === 'planning' ? buildPlanningExample(ctx) : buildResearchExample(ctx)),
-    )
-    if (r) {
-      toast('Here’s an example to explore. Change anything, or delete it when you’re done.')
-      navigate(`/space/${r.space.id}`)
-    }
-  }
+  const examplesMenu = (
+    <Menu
+      align="end"
+      trigger={
+        <Button variant="ghost" disabled={building}>
+          <Sparkles size={15} aria-hidden="true" /> {building ? 'Setting up…' : 'Examples'}
+        </Button>
+      }
+      items={EXAMPLES.map((e) => ({ label: e.label, onSelect: () => void openExample(e.kind) }))}
+    />
+  )
 
   async function importNow() {
     const file = await pickFile('.storyworld,.zip')
@@ -144,7 +163,7 @@ export function LibraryPage() {
   return (
     <div className={styles.page}>
       {spaces.length === 0 && trashed.length === 0 ? (
-        <Welcome onCreate={setCreating} onSample={openSample} onRestore={importNow} />
+        <Welcome onCreate={setCreating} examples={examplesMenu} onRestore={importNow} />
       ) : (
         <>
           <header className={styles.header}>
@@ -156,26 +175,7 @@ export function LibraryPage() {
               </p>
             </div>
             <div className={styles.headerActions}>
-              <Menu
-                align="end"
-                trigger={
-                  <Button variant="ghost">
-                    <Sparkles size={15} aria-hidden="true" /> Examples
-                  </Button>
-                }
-                items={[
-                  { label: 'Full example story (everything filled in)', onSelect: openShowcase },
-                  { label: 'Small sample world', onSelect: openSample },
-                  {
-                    label: 'Planning example (a book fair)',
-                    onSelect: () => openExample('planning'),
-                  },
-                  {
-                    label: 'Research example (glass and light)',
-                    onSelect: () => openExample('research'),
-                  },
-                ]}
-              />
+              {examplesMenu}
               <Button variant="ghost" onClick={importNow}>
                 <Upload size={15} aria-hidden="true" /> Import
               </Button>
@@ -237,11 +237,11 @@ export function LibraryPage() {
 
 function Welcome({
   onCreate,
-  onSample,
+  examples,
   onRestore,
 }: {
   onCreate: (kind: SpaceKind) => void
-  onSample: () => void
+  examples: ReactNode
   onRestore: () => void
 }) {
   const kinds: SpaceKind[] = ['story', 'planning', 'research']
@@ -278,9 +278,7 @@ function Welcome({
         })}
       </ul>
       <div className={styles.welcomeMore}>
-        <Button variant="secondary" onClick={onSample}>
-          <Sparkles size={15} aria-hidden="true" /> Explore a sample world
-        </Button>
+        {examples}
         <Button variant="ghost" onClick={onRestore}>
           <Upload size={15} aria-hidden="true" /> Restore from a backup
         </Button>

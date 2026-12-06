@@ -214,9 +214,11 @@ function useUpdateOffer() {
             action: {
               label: 'Update and restart',
               run: () =>
-                void u.install().catch(() =>
-                  toast('Couldn’t update just now. Try again from Settings.', { tone: 'error' }),
-                ),
+                void u
+                  .install()
+                  .catch(() =>
+                    toast('Couldn’t update just now. Try again from Settings.', { tone: 'error' }),
+                  ),
             },
           })
         })

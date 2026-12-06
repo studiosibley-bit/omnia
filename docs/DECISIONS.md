@@ -1959,3 +1959,34 @@ writing editor still just place the cursor.
 
 **Privacy note.** PRIVACY.md, in plain words: nothing is collected; the only thing
 sent is the update check, and only from the desktop app.
+
+## D101 — New examples, one for each kind of space (2026-12-06)
+
+**What changed.** The welcome screen no longer has "Explore a sample world". The old
+examples (The Tidelands, Wrenfield, Spring Book Fair, Glass and Light) are gone from
+the Examples menu; any copies already made stay where they are. In their place are
+three new ones, each filling in everything that kind of space can hold:
+
+- **The Lantern Coast** (story world): eight characters with portraits, places with
+  pictures and a pinned chart, groups with crests, every kind of lore, events, notes;
+  a planned novel (acts, chapters, scenes, threads, clues, arcs, drafts with earlier
+  versions, plot board, moodboard, playlist, word target) with two things left for the
+  continuity checks to find; a screenplay; letters with comments; a writing log; a
+  branches map and two drawn maps, one leading into the other.
+- **The Hollis Family Reunion** (planning): people, projects at every status, tasks
+  (one overdue), ideas at every stage, a cookbook with recipes and a word target, an
+  invitation with comments and an earlier version, a whiteboard schedule, a brainstorm
+  and a camp map.
+- **Lighthouses** (research): topics inside topics, sources with real links and key
+  points, notes that mention them, an essay citing its sources in footnotes, a journal
+  with comments, a template, a whiteboard, a brainstorm and a map of the lights.
+
+**Where.** Examples is a button on the welcome screen and in the library's header, so
+someone brand new can still find them.
+
+**Pictures.** The examples' pictures are drawn by the app itself (no downloaded art):
+each is a small drawing turned into an ordinary stored picture when the example is
+made, so it exports, backs up and deletes like any picture you add.
+
+**Tests.** Each example is checked to fill every field of every entry, draw every
+picture it uses, and include maps, writing, comments and a template.

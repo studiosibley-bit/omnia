@@ -1,12 +1,23 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../../app/App'
 import { WorkspaceProvider } from '../../state/react'
 import { createWorkspaceStore } from '../../state/workspace'
 import { createMemoryAdapter } from '../../storage/memory'
 import { useShortcutsHelp } from '../../ui/ShortcutsDialog'
+
+// jsdom can't draw pictures; the examples' drawings become tiny stand-ins.
+vi.mock('../../ui/images', async (original) => ({
+  ...(await original<typeof import('../../ui/images')>()),
+  drawPicture: async (_svg: string, width: number, height: number) => ({
+    data: new ArrayBuffer(8),
+    mime: 'image/webp',
+    width,
+    height,
+  }),
+}))
 
 afterEach(() => useShortcutsHelp.setState({ open: false }))
 
@@ -23,15 +34,20 @@ async function start() {
 }
 
 describe('first run', () => {
-  it('offers a sample world that opens ready to explore', async () => {
+  it('offers examples that open ready to explore, pictures and all', async () => {
     const { store, router, user } = await start()
-    await user.click(await screen.findByRole('button', { name: /Explore a sample world/ }))
+    await user.click(await screen.findByRole('button', { name: /Examples/ }))
+    await user.click(await screen.findByRole('menuitem', { name: /Research/ }))
+    await screen.findByRole('heading', { name: 'Lighthouses (example)' })
     const space = store.getState().spaces[0]!
-    expect(space.title).toBe('The Tidelands (sample)')
     expect(router.state.location.pathname).toBe(`/space/${space.id}`)
-    expect(
-      await screen.findByRole('heading', { name: 'The Tidelands (sample)' }),
-    ).toBeInTheDocument()
+    expect(await store.getState().loadImage(space.coverImageId!)).toBeDefined()
+  })
+
+  it('no longer offers the old sample world button', async () => {
+    await start()
+    await screen.findByRole('heading', { name: /Where would you like to begin/ })
+    expect(screen.queryByRole('button', { name: /Explore a sample world/ })).toBeNull()
   })
 
   it('offers to restore from a backup', async () => {
