@@ -14,6 +14,7 @@ import { startStoryMap, storyMapOf } from '../../core/storyMap'
 import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { StoryMap } from './StoryMap'
+import { StoryMapsList } from './StoryMaps'
 import { Unplaced } from './Unplaced'
 import type { PlanEdit } from './usePlanEdit'
 import styles from './Planner.module.css'
@@ -75,6 +76,12 @@ export function StoryMapView({
           </Link>
         )}
       </div>
+      <StoryMapsList
+        doc={doc}
+        storyId={story.id}
+        skipPlotBoard
+        label={map ? 'Other maps for this story' : 'Maps for this story'}
+      />
 
       {mode === 'structure' ? (
         <StoryMap

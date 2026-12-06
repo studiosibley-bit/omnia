@@ -1051,6 +1051,7 @@ function QuickActions({
         open={dialog === 'map'}
         onOpenChange={(o) => !o && setDialog(null)}
         spaceId={doc.space.id}
+        storyId={plan.projectId}
       />
     </>
   )

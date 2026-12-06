@@ -1,7 +1,16 @@
 import { ReactFlowProvider } from '@xyflow/react'
 import { Copy, Ellipsis, GitFork, LayoutDashboard, Map as MapIcon, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { duplicateMap, liveMaps, trashMap, updateMap } from '../../core/maps'
+import {
+  duplicateMap,
+  isPlotBoard,
+  liveMaps,
+  setMapStory,
+  storyOfMap,
+  trashMap,
+  updateMap,
+} from '../../core/maps'
+import { storiesOf } from '../../core/projectLinks'
 import { mapFamilies, mapTrail, placeOf } from '../../core/atlas'
 import { useActions, useWorkspace } from '../../state/react'
 import { AutoTextarea } from '../../ui/AutoTextarea'
@@ -33,6 +42,10 @@ export default function MapPage() {
     )
   }
   const place = map.atlas ? placeOf(doc, map) : undefined
+  const story = storyOfMap(doc, map)
+  const plotBoard = isPlotBoard(map)
+  // Which story a map is for (M3, D90): any map but a plot board can choose.
+  const stories = plotBoard ? [] : storiesOf(doc)
 
   // A drawn map inside another (a town on a region map): the way back up.
   const trail = map.style === 'atlas' ? mapTrail(doc, map.id) : []
@@ -66,9 +79,9 @@ export default function MapPage() {
             })
           }
         />
-        {map.storyId && doc.projects[map.storyId] ? (
-          <Link className={styles.kind} to={`${base}/story/${map.storyId}?view=map`}>
-            Plot board · {doc.projects[map.storyId]!.title || 'Untitled story'}
+        {plotBoard && story ? (
+          <Link className={styles.kind} to={`${base}/story/${story.id}?view=map`}>
+            Plot board · {story.title || 'Untitled story'}
           </Link>
         ) : place ? (
           <Link className={styles.kind} to={`${base}/entry/${place.id}`}>
@@ -82,6 +95,29 @@ export default function MapPage() {
                 ? 'Drawn map'
                 : 'Whiteboard'}
           </span>
+        )}
+        {stories.length > 0 && (
+          <label className={styles.storyPick} data-set={story ? '' : undefined}>
+            <span className="visually-hidden">Story this map is for</span>
+            <select
+              value={story?.id ?? ''}
+              title="The story this map is for. It’s listed on that story’s page."
+              onChange={(e) => {
+                const id = e.target.value || null
+                const name = id ? doc.projects[id]?.title || 'Untitled story' : ''
+                perform(id ? `Put map in “${name}”` : 'Take map out of its story', (ctx, d) =>
+                  setMapStory(d!, map.id, id, ctx),
+                )
+              }}
+            >
+              <option value="">No story</option>
+              {stories.map((s) => (
+                <option key={s.id} value={s.id}>
+                  For {s.title || 'Untitled story'}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
         <Menu
           align="end"

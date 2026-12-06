@@ -146,10 +146,23 @@
 }
 
 /* Inner maps (M6), under the map they open from. */
-.navNested {
+.navNested,
+.navGroup {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* A story's name over its maps, when two or more stories have maps (D90). */
+.navSubLabel {
+  display: block;
+  overflow: hidden;
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .navItem[data-inner] {

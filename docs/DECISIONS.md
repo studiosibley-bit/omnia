@@ -1729,3 +1729,23 @@ Fixes audit M1, M6, M8 and M10. M9 stays as it is on purpose (see R5).
   Trash). The story dashboard says "New map" and "Open Story Map".
 - **M9, kept.** The plot board opens at a readable size at its start rather than shrunk to
   fit, as decided in R5.
+
+## D90 — Maps belong to stories (2026-12-05)
+
+Fixes audit M3.
+
+- **Choosing a story.** New map has a Story choice (shown when the space has stories). It starts
+  on the story you're looking at: from a story's page, one of its maps, or its "New map" quick
+  action. Any map except a plot board can change its story later from the small "For …"
+  choice beside the map's kind in its header. Undo works as usual.
+- **Where a story's maps show.** On the story's page, under "In this story" (planned or not),
+  and on its Story Map tab as "Other maps for this story". In the sidebar, once two or more
+  stories have maps, each story's maps sit under its name, with the rest under "Not in a story".
+- **Plot boards stay separate.** `storyId` now means "the map is for this story"; drawn maps
+  already used it that way. A plot board is marked `plotBoard: true`. Boards made before this
+  have no marker, so a whiteboard or branches map with a story and no marker still counts as
+  one, and every map given a story another way says `plotBoard: false`. No data upgrade is
+  needed, and old backups import as they are. A copy of a plot board is just another map for
+  the story. Only the plot board gets plan cards and "From the plan".
+- **Trashing a story** takes its maps with it, as before ("moves to the Trash with its writing
+  and maps"), and restoring brings them back. Maps now chosen for a story follow that rule too.

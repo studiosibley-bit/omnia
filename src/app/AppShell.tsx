@@ -43,7 +43,7 @@ import { backupDue, safeName } from '../core/exchange'
 import { trashItems } from '../core/trash'
 import { undoSubject } from '../core/undoSubject'
 import { createProject } from '../core/ops'
-import { liveMaps } from '../core/maps'
+import { liveMaps, storyOfMap } from '../core/maps'
 import { mapFamilies } from '../core/atlas'
 import { NewMapDialog } from '../features/maps/NewMapDialog'
 import type { Space } from '../core/model/types'
@@ -214,9 +214,24 @@ function MapsNav({ doc }: { doc: SpaceDoc }) {
   const { roots, children, parent } = mapFamilies(doc, maps)
   const base = `/space/${doc.space.id}`
   const here = useMatch('/space/:spaceId/map/:mapId')?.params.mapId
+  // New map from the sidebar, on a story's page or one of its maps: for that story (D90).
+  const onStory = useMatch('/space/:spaceId/story/:storyId/*')?.params.storyId
+  const hereStory = onStory ?? (here ? doc.maps[here]?.storyId : undefined) ?? null
   // The current map and the maps above it show their inner maps.
   const open = new Set<string>()
   for (let at = here; at && !open.has(at); at = parent.get(at)) open.add(at)
+  // With two or more stories that have maps, each story's maps sit under its name (M3, D90).
+  const byStory = new Map<string, typeof maps>()
+  for (const m of roots) {
+    const key = storyOfMap(doc, m)?.id ?? ''
+    byStory.set(key, [...(byStory.get(key) ?? []), m])
+  }
+  const groups = [
+    ...storiesOf(doc)
+      .filter((s) => byStory.has(s.id))
+      .map((s) => [s, byStory.get(s.id)!] as const),
+    ...(byStory.has('') ? [[undefined, byStory.get('')!] as const] : []),
+  ]
   const row = (m: (typeof maps)[number], depth: number): ReactNode => {
     const inner = children.get(m.id) ?? []
     return (
@@ -263,9 +278,28 @@ function MapsNav({ doc }: { doc: SpaceDoc }) {
         >
           <Plus size={13} />
         </button>
-        <NewMapDialog open={creating} onOpenChange={setCreating} spaceId={doc.space.id} />
+        <NewMapDialog
+          open={creating}
+          onOpenChange={setCreating}
+          spaceId={doc.space.id}
+          storyId={hereStory && doc.projects[hereStory] ? hereStory : null}
+        />
       </li>
-      {roots.map((m) => row(m, 0))}
+      {groups.length < 2
+        ? roots.map((m) => row(m, 0))
+        : groups.map(([story, list]) => (
+            <li key={story?.id ?? 'none'}>
+              <span className={styles.navSubLabel} title={story ? story.title : undefined}>
+                {story ? story.title || 'Untitled story' : 'Not in a story'}
+              </span>
+              <ul
+                className={styles.navGroup}
+                aria-label={story ? `Maps for ${story.title || 'Untitled story'}` : 'Other maps'}
+              >
+                {list.map((m) => row(m, 0))}
+              </ul>
+            </li>
+          ))}
     </>
   )
 }

@@ -353,8 +353,16 @@ export interface MindMap extends Meta {
   spaceId: ID
   title: string
   style: MapStyle
-  /** Set on a story's own plot board (D54): the story it maps. */
+  /**
+   * The story this map is for (D90): chosen when it's made or later, and carried by inner maps.
+   * On a story's own plot board (D54) it's the story the board maps.
+   */
   storyId?: ID | null
+  /**
+   * Marks a story's plot board (D90). Older boards don't carry it: a whiteboard or branches
+   * map with a story and no marker is a plot board; any map given a story later says false.
+   */
+  plotBoard?: boolean
   /** A drawn map of a place (audit L9, D80): the Location entry it depicts. */
   placeId?: ID | null
   /** A drawn map (style 'atlas', D61): its look, description and layers. */

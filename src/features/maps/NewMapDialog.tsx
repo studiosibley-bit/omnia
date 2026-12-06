@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { createMap } from '../../core/maps'
 import { ATLAS_LOOKS, createAtlas } from '../../core/atlas'
-import type { AtlasLook, MapStyle } from '../../core/model/types'
+import type { AtlasLook, ID, MapStyle } from '../../core/model/types'
+import { storiesOf } from '../../core/projectLinks'
 import { useActions, useWorkspace } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
@@ -35,16 +36,22 @@ export function NewMapDialog({
   open,
   onOpenChange,
   spaceId,
+  storyId = null,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   spaceId: string
+  /** Opened from a story's page: the map is for that story unless changed (D90). */
+  storyId?: ID | null
 }) {
   const [title, setTitle] = useState('')
   const [style, setStyle] = useState<MapStyle>('branches')
   const [look, setLook] = useState<AtlasLook>('illustrated')
+  const [story, setStory] = useState<ID | ''>(storyId ?? '')
   const { perform } = useActions()
   const navigate = useNavigate()
+  const projects = useWorkspace((s) => s.doc?.projects)
+  const stories = projects ? storiesOf({ projects }) : []
   // Drawn maps are for worldbuilding: only story spaces offer them (D64).
   const isStory = useWorkspace((s) => s.doc?.space.kind === 'story')
   const choices = STYLES.filter((s) => s.style !== 'atlas' || isStory)
@@ -54,14 +61,15 @@ export function NewMapDialog({
       setTitle('')
       setStyle('branches')
       setLook('illustrated')
+      setStory(storyId ?? '')
     }
-  }, [open])
+  }, [open, storyId])
 
   function submit() {
     const r = perform('New map', (ctx, d) =>
       style === 'atlas' && isStory
-        ? createAtlas(d!, { title, look }, ctx)
-        : createMap(d!, { title, style }, ctx),
+        ? createAtlas(d!, { title, look, storyId: story || null }, ctx)
+        : createMap(d!, { title, style, storyId: story || null }, ctx),
     )
     if (!r) return
     onOpenChange(false)
@@ -134,6 +142,19 @@ export function NewMapDialog({
             {ATLAS_LOOKS.map((l) => (
               <option key={l.key} value={l.key}>
                 {l.label} — {l.description}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {stories.length > 0 && (
+        <label className={styles.lookField}>
+          <span>Story</span>
+          <select value={story} onChange={(e) => setStory(e.target.value)}>
+            <option value="">No story — for the whole space</option>
+            {stories.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.title || 'Untitled story'}
               </option>
             ))}
           </select>

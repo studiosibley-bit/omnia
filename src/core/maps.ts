@@ -25,6 +25,34 @@ export function liveMaps(doc: SpaceDoc): MindMap[] {
     .sort((a, b) => a.createdAt - b.createdAt)
 }
 
+/** A story's plot board (D54), as opposed to any other map made for a story (D90). */
+export function isPlotBoard(map: Pick<MindMap, 'storyId' | 'plotBoard' | 'style'>): boolean {
+  return !!map.storyId && (map.plotBoard ?? map.style !== 'atlas')
+}
+
+/** The story a map is for, if it's still there (D90). */
+export function storyOfMap(doc: SpaceDoc, map: Pick<MindMap, 'storyId'>) {
+  const story = map.storyId ? doc.projects[map.storyId] : undefined
+  return story && isLive(story) ? story : undefined
+}
+
+/** A story's maps (D90): its plot board first, then the rest as they were made. */
+export function mapsOfStory(doc: SpaceDoc, storyId: ID): MindMap[] {
+  const maps = liveMaps(doc).filter((m) => m.storyId === storyId)
+  return [...maps.filter(isPlotBoard), ...maps.filter((m) => !isPlotBoard(m))]
+}
+
+/** Choose the story a map is for, or none (D90). A plot board keeps its story. */
+export function setMapStory(doc: SpaceDoc, id: ID, storyId: ID | null, ctx: OpContext): Patch[] {
+  const before = must(doc.maps[id], 'Map')
+  if (isPlotBoard(before)) throw new OpError('A plot board belongs to its story')
+  if (storyId && !doc.projects[storyId]) throw new OpError('Story not found')
+  if ((before.storyId ?? null) === storyId) return []
+  const after: MindMap = { ...before, storyId, updatedAt: ctx.now() }
+  if (storyId && before.style !== 'atlas') after.plotBoard = false
+  return [{ table: 'maps', id, before, after }]
+}
+
 export function nodesOf(doc: SpaceDoc, mapId: ID): MapNode[] {
   return Object.values(doc.mapNodes).filter((n) => n.mapId === mapId && isLive(n))
 }
@@ -118,7 +146,7 @@ function must<T>(value: T | undefined, what: string): T {
 
 export function createMap(
   doc: SpaceDoc,
-  input: { title: string; style: MapStyle },
+  input: { title: string; style: MapStyle; storyId?: ID | null },
   ctx: OpContext,
 ): { map: MindMap; centre: MapNode | null; patches: Patch[] } {
   const at = ctx.now()
@@ -129,6 +157,8 @@ export function createMap(
     spaceId: doc.space.id,
     title: cleanTitle(input.title, 'Untitled map'),
     style: input.style,
+    // Made for a story (D90); a story's plot board is started with startStoryMap.
+    ...(input.storyId ? { storyId: input.storyId, plotBoard: false } : {}),
   }
   const patches: Patch[] = [{ table: 'maps', id: map.id, before: null, after: map }]
   let centre: MapNode | null = null
@@ -207,6 +237,8 @@ export function duplicateMap(
     title: `${source.title} (copy)`,
     createdAt: at,
     updatedAt: at,
+    // A copy of a plot board is another map for the story, not a second board (D90).
+    ...(isPlotBoard(source) ? { plotBoard: false } : {}),
   }
   const patches: Patch[] = [{ table: 'maps', id: map.id, before: null, after: map }]
   const nodes = nodesOf(doc, id)

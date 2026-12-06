@@ -53,6 +53,34 @@
   color: var(--color-text-muted);
 }
 
+/* The story a map is for (D90): a chip-sized choice beside the kind. */
+.storyPick {
+  flex: none;
+  display: inline-flex;
+}
+
+.storyPick select {
+  max-width: 14rem;
+  padding: 1px var(--space-5) 1px var(--space-2);
+  border-radius: 999px;
+  border: 1px dashed var(--color-border-strong);
+  background-color: transparent;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.storyPick[data-set] select {
+  border-style: solid;
+  color: var(--color-text);
+}
+
+.storyPick select:hover {
+  color: var(--color-text);
+  border-color: var(--color-text-faint);
+}
+
 /* ---------- New map dialog ---------- */
 .styles {
   border: 0;

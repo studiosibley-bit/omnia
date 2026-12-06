@@ -1,4 +1,5 @@
 import { Globe } from 'lucide-react'
+import { StoryMapsList } from '../planner/StoryMaps'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { entityTypesInOrder, liveEntities } from '../../core/doc'
@@ -86,6 +87,9 @@ export function StoryPage() {
             ))}
           </div>
         )}
+        <div className={styles.storyMaps}>
+          <StoryMapsList doc={doc} storyId={story.id} label="Maps" />
+        </div>
       </Panel>
       <Panel title="Shared world">
         <p className={styles.shared}>

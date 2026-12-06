@@ -6,7 +6,15 @@
  * scene), and an idea card can be turned into a real scene in the outline.
  */
 import { applyPatches, type SpaceDoc } from './doc'
-import { addNode, connectNodes, createMap, liveMaps, nodesOf, updateNode } from './maps'
+import {
+  addNode,
+  connectNodes,
+  createMap,
+  isPlotBoard,
+  liveMaps,
+  nodesOf,
+  updateNode,
+} from './maps'
 import { readText } from './mentions'
 import type { ID, MapNode, MindMap, PlanNode, StoryPlan } from './model/types'
 import { OpError, type OpContext } from './ops'
@@ -41,7 +49,7 @@ export const PLOT_LINE_WORDS = [
 /** The story's plot board, if it has one. */
 export function storyMapOf(doc: SpaceDoc, storyId: ID): MindMap | undefined {
   return liveMaps(doc)
-    .filter((m) => m.storyId === storyId)
+    .filter((m) => m.storyId === storyId && isPlotBoard(m))
     .sort((a, b) => a.createdAt - b.createdAt)[0]
 }
 
@@ -92,7 +100,7 @@ export function startStoryMap(
     { title: `${story.title || 'Untitled story'} — plot board`, style: 'whiteboard' },
     ctx,
   )
-  const map: MindMap = { ...made.map, storyId }
+  const map: MindMap = { ...made.map, storyId, plotBoard: true }
   let patches: Patch[] = [{ table: 'maps', id: map.id, before: null, after: map }]
   let d = applyPatches(doc, patches)
   const plan = currentPlan(doc, storyId)

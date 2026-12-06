@@ -295,6 +295,7 @@ moving a map to the Trash with Undo, and restoring it.
 - 2026-12-04 — batch 12 (D88): W3, W4, W5. Pass 2's "long documents and scripts" is done.
 - 2026-12-05 — batch 13 (D89): M1, M6, M8, M10. M9 kept by design (R5: a board too big to
   read when fitted opens at a readable size at its start).
+- 2026-12-05 — batch 14 (D90): M3.
 
 ## Suggested batches
 

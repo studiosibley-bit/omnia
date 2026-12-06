@@ -55,6 +55,7 @@ import {
   childrenOf,
   connectNodes,
   isMutualKind,
+  isPlotBoard,
   linkNodeToEntry,
   moveNode,
   nodesOf,
@@ -131,7 +132,7 @@ export function MapCanvas({ map }: { map: MindMap }) {
   const wrapper = useRef<HTMLDivElement>(null)
   const branches = map.style === 'branches'
   /** A story's plot board (D54): the story it maps, and that story's plan. */
-  const story = map.storyId ? doc.projects[map.storyId] : undefined
+  const story = map.storyId && isPlotBoard(map) ? doc.projects[map.storyId] : undefined
   const storyPlan = story ? currentPlan(doc, story.id) : undefined
 
   const [sizes, setSizes] = useState<ReadonlyMap<ID, Size>>(new Map())

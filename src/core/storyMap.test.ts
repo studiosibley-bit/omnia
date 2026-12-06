@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { applyPatches, type SpaceDoc } from './doc'
-import { addNode, cardLabel, connectNodes, edgesOf, nodesOf, removeNodes } from './maps'
+import {
+  addNode,
+  cardLabel,
+  connectNodes,
+  createMap,
+  duplicateMap,
+  edgesOf,
+  isPlotBoard,
+  mapsOfStory,
+  nodesOf,
+  removeNodes,
+  setMapStory,
+} from './maps'
+import { createAtlas } from './atlas'
 import type { PlanNode } from './model/types'
 import { createProject } from './ops'
 import type { Patch } from './patch'
@@ -152,5 +165,48 @@ describe('not placed yet on the plot board (D66)', () => {
     expect(
       planPartsOffBoard(s.doc(), s.doc().maps[map.id]!).find((p) => p.id === itemId)?.label,
     ).toBe('Not placed yet: The bridge falls')
+  })
+})
+
+describe('maps made for a story (M3, D90)', () => {
+  it('a map can be for a story without becoming its plot board', () => {
+    const s = setup()
+    const early = s.apply(createMap(s.doc(), { title: 'Ideas', style: 'whiteboard' }, s.ctx)).map
+    s.apply(setMapStory(s.doc(), early.id, s.story.id, s.ctx))
+    expect(isPlotBoard(s.doc().maps[early.id]!)).toBe(false)
+    expect(storyMapOf(s.doc(), s.story.id)).toBeUndefined()
+
+    const board = s.apply(startStoryMap(s.doc(), s.story.id, s.ctx)).map
+    expect(storyMapOf(s.doc(), s.story.id)?.id).toBe(board.id)
+    const world = s.apply(
+      createAtlas(s.doc(), { title: 'World', look: 'region', storyId: s.story.id }, s.ctx),
+    ).map
+    expect(mapsOfStory(s.doc(), s.story.id).map((m) => m.title)).toEqual([
+      board.title,
+      'Ideas',
+      'World',
+    ])
+    // A plot board keeps its story; a copy of it is just another map for the story.
+    expect(() => setMapStory(s.doc(), board.id, null, s.ctx)).toThrow()
+    const copy = s.apply(duplicateMap(s.doc(), board.id, s.ctx)).map
+    expect(isPlotBoard(copy)).toBe(false)
+    expect(storyMapOf(s.doc(), s.story.id)?.id).toBe(board.id)
+
+    s.apply(setMapStory(s.doc(), world.id, null, s.ctx))
+    expect(mapsOfStory(s.doc(), s.story.id).map((m) => m.id)).not.toContain(world.id)
+  })
+
+  it('older plot boards, with no marker, are still plot boards', () => {
+    const s = setup()
+    const made = s.apply(createMap(s.doc(), { title: 'Old board', style: 'whiteboard' }, s.ctx))
+    const old = { ...made.map, storyId: s.story.id }
+    s.apply([{ table: 'maps', id: old.id, before: made.map, after: old }])
+    expect(storyMapOf(s.doc(), s.story.id)?.id).toBe(old.id)
+    // A new map for the story says it isn't one.
+    const plain = s.apply(
+      createMap(s.doc(), { title: 'Cast web', style: 'branches', storyId: s.story.id }, s.ctx),
+    ).map
+    expect(plain.plotBoard).toBe(false)
+    expect(storyMapOf(s.doc(), s.story.id)?.id).toBe(old.id)
   })
 })
