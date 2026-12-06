@@ -1917,3 +1917,22 @@ Fixes audit pass 3: T1–T3 and A1–A4.
   browser with Back up and Import (the browser and the app keep separate storage).
 - **Not yet:** automatic updates (needs a signing key made once and kept as a GitHub secret),
   and checking Print in the desktop window, where browsers' print can behave differently.
+
+## D99 — The first real desktop build (2026-12-05)
+
+**What happened.** Omnia built as a Mac app (13 MB) and was opened and tried.
+It starts, keeps your work after quitting and reopening (the desktop app has its
+own storage, separate from the browser), and Back up opens a normal Mac Save
+window.
+
+**Print didn't work, now fixed.** On a Mac the desktop window only lets the
+window's own print reach the print system; Omnia printed from a hidden frame,
+so nothing happened. In the desktop app the page now goes into the window
+itself — never seen on screen, and the only thing printed — and the window's
+print is used (with the print permission added). Checked: the map's Print opens
+the Mac print window showing only the map. The browser keeps the old way.
+
+**Saving checked.** A backup saved from the Save window holds the whole sample
+space (13 entries, 11 links, the map and plan): about 5 KB, since each space
+inside is itself packed small (27 KB of data). The Mac print window chooses
+the page direction itself, so a wide map may need "Landscape" picked there.

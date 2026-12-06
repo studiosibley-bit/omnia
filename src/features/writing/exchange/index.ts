@@ -3,6 +3,7 @@
  * Markdown, plain text or Fountain, or print it; import Word, Markdown, HTML,
  * plain text and Fountain files as new documents.
  */
+import { isTauri } from '@tauri-apps/api/core'
 import { generateJSON, type AnyExtension } from '@tiptap/core'
 import { MarkdownManager } from '@tiptap/markdown'
 import type {
@@ -120,6 +121,7 @@ async function imageSources(content: RichContent | null, load: LoadImage) {
  * printed from a hidden frame, so the app itself never shows in the print.
  */
 export async function printDocument(html: string): Promise<void> {
+  if (isTauri()) return printInWindow(html)
   const frame = document.createElement('iframe')
   frame.setAttribute('aria-hidden', 'true')
   frame.style.cssText =
@@ -146,6 +148,47 @@ export async function printDocument(html: string): Promise<void> {
   win.print()
   // Some browsers don't send afterprint; tidy up eventually either way.
   setTimeout(() => frame.isConnected && frame.remove(), 120_000)
+}
+
+/**
+ * The desktop app (D99): on a Mac the window's own print is the only one that
+ * reaches the print system, and a hidden frame can't use it. So the page goes
+ * into the window itself — never seen on screen, and the only thing printed.
+ * It stays (hidden) until the next print, since the print window reads it late.
+ */
+async function printInWindow(html: string): Promise<void> {
+  document.getElementById('omnia-print')?.remove()
+  document.getElementById('omnia-print-style')?.remove()
+  const page = new DOMParser().parseFromString(html, 'text/html')
+  const css = Array.from(page.querySelectorAll('style'))
+    .map((s) => s.textContent ?? '')
+    .join('\n')
+    .replace(/\bbody\s*>/g, '#omnia-print >')
+  const style = document.createElement('style')
+  style.id = 'omnia-print-style'
+  style.textContent =
+    `#omnia-print{display:none}` +
+    `@media print{body>*:not(#omnia-print){display:none!important}` +
+    `#omnia-print{display:block;height:100%}${css}}`
+  const holder = document.createElement('div')
+  holder.id = 'omnia-print'
+  holder.setAttribute('aria-hidden', 'true')
+  holder.innerHTML = page.body.innerHTML
+  document.head.append(style)
+  document.body.append(holder)
+  await document.fonts?.ready.catch(() => undefined)
+  await Promise.all(
+    Array.from(holder.querySelectorAll('img')).map((img) =>
+      img.complete ? null : img.decode().catch(() => null),
+    ),
+  )
+  // The print's name (and a saved PDF's) comes from the window title.
+  const title = document.title
+  if (page.title) document.title = page.title
+  window.print()
+  setTimeout(() => {
+    if (document.title === page.title) document.title = title
+  }, 3000)
 }
 
 /* ------------------------------------------------------------------ */
