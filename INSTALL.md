@@ -1,6 +1,9 @@
 # Installing Omnia
 
-Omnia is free. It keeps everything on your own computer — nothing is sent anywhere.
+Omnia is free. It keeps everything on your own computer — your work is never sent anywhere.
+
+**Download it here:** https://github.com/studiosibley-bit/omnia/releases/latest — the files
+are under **Assets** at the bottom.
 
 Because Omnia isn't paid for with Apple or Microsoft, your computer will warn you the first
 time you open it ("unidentified developer" or "Windows protected your PC"). That's expected.
