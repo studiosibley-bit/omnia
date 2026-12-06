@@ -1990,3 +1990,42 @@ made, so it exports, backs up and deletes like any picture you add.
 
 **Tests.** Each example is checked to fill every field of every entry, draw every
 picture it uses, and include maps, writing, comments and a template.
+
+## D102 — Import a story you've already written (2026-12-06)
+
+**What it does.** In a story world, the overview has **Import a story**. Choose one file
+or one file per chapter (Word, text or Markdown; Google Docs via Download → Word). Omnia
+splits it into chapters, finds the names in it, and shows a checklist where each name is
+marked **Character**, **Place** or **Skip**. Then it makes the story, a chapter in its
+plan for each chapter, a document holding each chapter's words (formatting and scene
+breaks kept), and the marked characters and places.
+
+**Only chapters, characters and places.** At the user's request, nothing else is
+guessed: no scenes, no parts, no "who's in which chapter", no descriptions. The writer
+sets those up by hand. Part headings ("Part One") are left out, and the writer is told
+so they can add parts themselves.
+
+**How, without AI.** Everything happens on the computer, for free:
+
+- _Chapters_ come from headings and lines like "Chapter 3", "Prologue", "IV" or "Twelve".
+  With none of those, short all-bold lines are taken as chapter titles (when there are at
+  least two). When
+  "Chapter" headings exist, a bigger heading above them is the book's title (left out if
+  it's short, and the writer is told). "Chapter One" followed by a subtitle becomes one
+  name. A file with no chapter headings comes in as one chapter, named after the file.
+- _Names_ are capitalised words that turn up at least twice. Ordinary words are left out:
+  a list of common ones ("And", "I'd", "I'll", with curly or straight apostrophes), and
+  any word that starts sentences but also appears in lower case ("Later", "Old"). Short
+  forms fold into full names ("Mara" into "Mara Quill") when there's only one match. A
+  name that people speak, own or act ("said Bram", "Mara's", "Nell nodded") reads as a
+  character; one that follows "in", "to" or "toward", or has a word like Harbour or
+  Tower, reads as a place; one that's mostly "the Council" starts as Skip. Shouted words
+  and abbreviations ("NO", "TV") and nationalities ("English") aren't suggested.
+  These are only guesses, which is why the checklist comes first.
+- A name that exactly matches a character or place already in the world isn't made again.
+
+**Why not AI.** It would cost money each time and send people's stories to an outside
+company, which breaks both the zero budget and "your work is never sent anywhere". A
+model that runs on the computer is a multi-gigabyte download and slow on older laptops.
+
+**Undo.** The whole import is one step: Undo removes all of it.

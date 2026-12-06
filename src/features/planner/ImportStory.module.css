@@ -1,0 +1,147 @@
+/* Import a story (D102). */
+.intro {
+  display: grid;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.intro p,
+.intro ul {
+  margin: 0;
+}
+
+.intro ul {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-5);
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.review {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-4);
+  align-items: end;
+}
+
+.kind {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.summary {
+  margin: 0 0 var(--space-1);
+  font-weight: 600;
+}
+
+.chapters {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.chapters summary {
+  cursor: pointer;
+  color: var(--color-accent);
+}
+
+.chapters ol {
+  max-height: 180px;
+  overflow: auto;
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+  display: grid;
+  gap: 2px;
+}
+
+.names {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 340px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.name:last-child {
+  border-bottom: 0;
+}
+
+.name[data-skip] .nameInput,
+.name[data-skip] .nameFixed {
+  color: var(--color-text-muted);
+}
+
+.nameText {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+
+.nameInput {
+  width: 100%;
+  padding: 2px 4px;
+  margin-left: -4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+}
+
+.nameInput:hover,
+.nameInput:focus {
+  border-color: var(--color-border);
+  outline: none;
+}
+
+.nameFixed {
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+  .name {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

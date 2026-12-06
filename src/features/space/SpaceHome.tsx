@@ -23,6 +23,7 @@ import { usePalette } from '../palette/CommandPalette'
 import { NewDocumentDialog } from '../writing/WritingHome'
 import { titleOf } from '../../core/manuscript'
 import { WritingSummary } from './WritingSummary'
+import { ImportStoryButton } from '../planner/ImportStory'
 import styles from './SpaceHome.module.css'
 import { storiesOf } from '../../core/projectLinks'
 
@@ -144,7 +145,10 @@ export function SpaceHome() {
           </p>
           <div className={styles.heroActions}>
             {doc.space.kind === 'story' ? (
-              <StoriesButton doc={doc} />
+              <>
+                <StoriesButton doc={doc} />
+                <ImportStoryButton />
+              </>
             ) : (
               quick[0] && (
                 <Button
