@@ -6,19 +6,30 @@ Omnia is free. It keeps everything on your own computer — your work is never s
 are under **Assets** at the bottom.
 
 Because Omnia isn't paid for with Apple or Microsoft, your computer will warn you the first
-time you open it ("unidentified developer" or "Windows protected your PC"). That's expected.
-The steps below get past it once; after that Omnia opens like any other app.
+time you open it. That's expected. The steps below get past it once; after that Omnia opens
+like any other app.
 
 ## Mac
 
 1. Download the file ending in **.dmg**.
 2. Open it, and drag **Omnia** into **Applications**.
-3. Open **Applications**, then **right-click Omnia → Open**. (A plain double-click only offers
-   "Move to Bin" the first time.)
-4. Click **Open** in the box that asks if you're sure.
+3. Open **Terminal** (press **⌘ Space**, type `Terminal`, press Return). Copy this line, paste
+   it in, and press Return:
 
-If the box has no Open button: open **System Settings → Privacy & Security**, scroll down to
-"Omnia was blocked", and click **Open Anyway**.
+   ```
+   xattr -dr com.apple.quarantine /Applications/Omnia.app
+   ```
+
+   Nothing appears when it works. This tells your Mac you meant to download Omnia.
+
+4. Close Terminal, and open Omnia from **Applications**.
+
+You only do this once. Updates install by themselves and don't need it again.
+
+**Why?** Apple charges developers $99 a year to approve apps. Without that, the Mac says
+Omnia "is damaged" or "can't be opened" and only offers to delete it. Omnia isn't damaged —
+that's just what the Mac says about apps it hasn't approved. (Right-click → Open no longer
+gets around it on newer Macs.)
 
 ## Windows
 
