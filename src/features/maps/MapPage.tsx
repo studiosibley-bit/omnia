@@ -96,6 +96,8 @@ export default function MapPage() {
             ))}
           </nav>
         )}
+        {/* A heading for screen readers; the name itself is a field (D96). */}
+        <h1 className="visually-hidden">{map.title.trim() || 'Untitled map'}</h1>
         <AutoTextarea
           singleLine
           className={styles.title}

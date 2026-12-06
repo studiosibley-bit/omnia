@@ -74,6 +74,10 @@ export function EntryBanner({
 
   const text = (
     <div className={styles.bannerText}>
+      {/* The name is an editable field, so screen readers get a heading too (D96). */}
+      <h1 className="visually-hidden">
+        {entity.title.trim() || `Untitled ${(type?.name ?? 'entry').toLowerCase()}`}
+      </h1>
       {above}
       <div className={styles.bannerTop}>
         <Eyebrow type={type} />

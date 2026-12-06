@@ -1853,3 +1853,17 @@ Fixes audit K1 and K2.
   Spring Book Fair — Story Studio", "People — …", "Overview — …", "Settings — Story Studio".
   Browser tabs and history can tell pages apart, and screen readers announce the page's name
   when you arrive (renaming the page you're on updates the title quietly).
+
+## D96 — Page headings, and a project map with only tasks (2026-12-05)
+
+Fixes audit K3 and E7, found while fixing batches 17–19.
+
+- **Every page has a heading (K3).** Entry, story, map and writing pages show their name in an
+  editable field, which screen readers don't treat as a heading, so those pages had none to
+  jump to. Each now has a hidden heading with the page's name ("Untitled …" when it has
+  none). The Characters and Projects workspaces get one too ("Projects"). Nothing on screen
+  changes.
+- **A project's map with only tasks (E7).** Tasks stay off the connections map (D44), so a
+  project with tasks but nothing else said "Nothing connected yet". It now says "Only tasks
+  so far — they're listed on the right", and that people, ideas and notes connected to the
+  project or one of its tasks show on the map.

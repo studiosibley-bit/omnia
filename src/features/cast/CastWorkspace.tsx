@@ -51,7 +51,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { bundledFocusLayout, networkLayout } from '../../core/castLayout'
 import { categoryOf, setCategories, typeCategories } from '../../core/categories'
 import { entitiesOfType, isLive, type SpaceDoc } from '../../core/doc'
-import { ancestors } from '../../core/fields'
+import { ancestors, projectProgress } from '../../core/fields'
 import { connectionsOf, mentionIndex, viaTasks } from '../../core/graph'
 import { plainText, readText } from '../../core/mentions'
 import type { Entity, EntityType, ID, Link as LinkRecord } from '../../core/model/types'
@@ -201,6 +201,8 @@ function Workspace({ type, scheme }: { type: EntityType; scheme: Scheme }) {
   return (
     <ActionsContext.Provider value={actions}>
       <div className={styles.shell}>
+        {/* The page's heading, for screen readers (D96). */}
+        <h1 className="visually-hidden">{type.pluralName}</h1>
         <div className={styles.workspace}>
           <Directory doc={doc} type={type} characters={homes} selectedId={selectedId} />
           <MapPane
@@ -1097,7 +1099,11 @@ function MapPane({
         )}
         {nodes.length <= 1 && selectedId && (
           <p className={styles.mapEmpty}>
-            {mode === 'focus' ? scheme.words.noTies : scheme.words.noNetwork}
+            {mode !== 'focus'
+              ? scheme.words.noNetwork
+              : scheme.words.onlyTasks && projectProgress(doc, selectedId).total > 0
+                ? scheme.words.onlyTasks
+                : scheme.words.noTies}
           </p>
         )}
         <div className={styles.zoom}>

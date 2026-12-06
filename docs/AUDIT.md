@@ -320,6 +320,10 @@ exceptions, and starter questions that turn into answers.
   page, with no "Skip to content" link.
 - **K2. Every page is called "Story Studio".** The window title never changes, so a screen
   reader doesn't say where you've landed, and browser history and tabs all look the same.
+- **K3. Entry, story and map pages have no heading.** Their names are editable fields, so a
+  screen reader's "jump to heading" finds nothing.
+- **E7. A project's map with only tasks says "Nothing connected yet".** Tasks are kept off
+  the map on purpose (D44), but the message makes the project look empty.
 
 ### Polish
 
@@ -346,6 +350,7 @@ exceptions, and starter questions that turn into answers.
 - 2026-12-05 — batch 15 (D91): M2.
 - 2026-12-05 — batch 16 (D92): M4, M5, M7, M11. Pass 2's "maps in depth" is done.
 - 2026-12-05 — batches 17–19 (D93, D94, D95): E1–E6, G1, G2, N1, K1, K2. Pass 2 is done.
+- 2026-12-05 — D96: K3, E7.
 
 ## Suggested batches
 

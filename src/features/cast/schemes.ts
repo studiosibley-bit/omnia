@@ -41,6 +41,8 @@ export interface Scheme {
     tieTitle: string
     open: string
     noTies: string
+    /** Planning: a project with tasks but nothing else connected (D96). */
+    onlyTasks?: string
     noNetwork: string
     empty: string
   }
@@ -93,6 +95,9 @@ export function schemeFor(doc: SpaceDoc, type: EntityType): Scheme | null {
       tieTitle: 'Connection',
       open: 'Open full page',
       noTies: 'Nothing connected yet. Add a connection on the right, or @mention it in some text.',
+      onlyTasks: planning
+        ? 'Only tasks so far — they’re listed on the right. People, ideas and notes connected to it, or to one of its tasks, show here.'
+        : undefined,
       noNetwork: 'Nothing is connected yet.',
       empty: `Add a ${type.name.toLowerCase()} to start your map.`,
     },

@@ -90,6 +90,8 @@ export function StoryHeader({
 
       <div className={styles.text}>
         <div className={styles.titleRow}>
+          {/* A heading for screen readers; the name itself is a field (D96). */}
+          <h1 className="visually-hidden">{story.title.trim() || 'Untitled story'}</h1>
           <AutoTextarea
             ref={titleRef}
             singleLine

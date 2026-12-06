@@ -262,6 +262,10 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
             <PanelLeft size={16} />
           </Button>
         )}
+        {/* A heading for screen readers; the name itself is a field (D96). */}
+        <h1 className="visually-hidden">
+          {title.trim() || (scene ? 'Untitled scene' : 'Untitled')}
+        </h1>
         <AutoTextarea
           singleLine
           className={styles.title}
