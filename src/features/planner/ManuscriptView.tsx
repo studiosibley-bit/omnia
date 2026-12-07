@@ -20,6 +20,7 @@ import {
   manuscriptSections,
   storyWritingKind,
   sceneDocuments,
+  startWriting,
   type ExportFormat,
 } from '../../core/manuscript'
 import { readText } from '../../core/mentions'
@@ -199,7 +200,7 @@ export function ManuscriptView({
       <div className={styles.body} data-checks={checksOpen || undefined}>
         <nav className={styles.contents} aria-label="Contents">
           {sections.length === 0 ? (
-            <p className={styles.hint}>Add scenes in the Outline to start writing.</p>
+            <p className={styles.hint}>No scenes yet.</p>
           ) : (
             <ol>
               {sections.map((s) => (
@@ -227,6 +228,20 @@ export function ManuscriptView({
         </nav>
 
         <div className={styles.pages} data-mode="read">
+          {sections.length === 0 && (
+            <div className={styles.empty}>
+              <p>Nothing written yet. Start with a blank page, or add scenes in the Outline.</p>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  const r = perform('Start writing', (ctx, d) => startWriting(d!, story.id, ctx))
+                  if (r) navigate(`/space/${doc.space.id}/write/${r.document.id}`)
+                }}
+              >
+                <PenLine size={15} aria-hidden="true" /> Start writing
+              </Button>
+            </div>
+          )}
           {sections.map((s, i) => {
             const sc = s.ref.scene
             const title = readText(sc.text) || 'Untitled scene'

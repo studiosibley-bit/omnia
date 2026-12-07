@@ -7,7 +7,7 @@
  * Click a scene (or any part) to write it; drag to reorder (onto a part to
  * put it inside); duplicate; add a scene to a part; jump back to the plan.
  */
-import { ChevronRight, Copy, Ellipsis, ListTree, Plus } from 'lucide-react'
+import { BookPlus, ChevronRight, Copy, Ellipsis, ListTree, Plus } from 'lucide-react'
 import { useState, type DragEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
@@ -17,6 +17,8 @@ import {
   ensureSceneDocument,
   placeInOutline,
   sceneDocuments,
+  startWriting,
+  storyWritingKind,
 } from '../../core/manuscript'
 import { readText } from '../../core/mentions'
 import type { ID, PlanNode, StoryPlan } from '../../core/model/types'
@@ -255,6 +257,21 @@ export function StoryOrganizer({
     <nav className={`${styles.nav} ${styles.organizer}`} aria-label="Manuscript">
       <div className={styles.navHead}>
         <span title={story?.title}>{story?.title || 'Untitled story'}</span>
+        {storyWritingKind(story?.kind) === 'novel' && (
+          <Button
+            size="sm"
+            variant="ghost"
+            iconOnly
+            aria-label="Add a chapter at the end"
+            title="Add a chapter at the end (with its first scene)"
+            onClick={() => {
+              const r = perform('Add chapter', (ctx, d) => startWriting(d!, storyId, ctx))
+              if (r) navigate(`/space/${doc.space.id}/write/${r.document.id}`)
+            }}
+          >
+            <BookPlus size={14} />
+          </Button>
+        )}
         <Button
           size="sm"
           variant="ghost"

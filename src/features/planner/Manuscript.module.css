@@ -415,3 +415,17 @@
 .issueScenes button:hover {
   color: var(--color-text);
 }
+
+/* Nothing written yet (D106): a way straight to the page. */
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8, 4rem) var(--space-4);
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.empty p {
+  margin: 0;
+}

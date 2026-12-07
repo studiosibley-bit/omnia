@@ -11,7 +11,7 @@
  *   scene, with versions) into documents — on upgrade, import and samples.
  */
 import type { SpaceDoc } from './doc'
-import { isLive } from './doc'
+import { applyPatches, isLive } from './doc'
 import { readText } from './mentions'
 import { commonSetup } from './writing'
 import type {
@@ -32,7 +32,9 @@ import {
   currentPlan,
   findInPlan,
   scenesInOrder,
+  normalizeOutline,
   setPlanNodeFields,
+  startPlan,
   updatePlan,
   type SceneRef,
 } from './plans'
@@ -98,6 +100,69 @@ export function ensureSceneDocument(
     document,
     patches: [{ table: 'documents', id: document.id, before: null, after: document }],
   }
+}
+
+/**
+ * Start writing straight away (D106, review P1-5): no structure to choose
+ * first. Adds the next chapter with one scene in it (or just a scene, for a
+ * short story or script) at the end of the story, and makes the scene's
+ * document. A story with no plan yet gets a blank one. Also used for "New
+ * chapter" while writing.
+ */
+export function startWriting(
+  doc0: SpaceDoc,
+  storyId: ID,
+  ctx: OpContext,
+  opts: { chapter?: boolean } = {},
+): { document: WritingDoc; sceneId: ID; patches: Patch[] } {
+  let doc = doc0
+  const patches: Patch[] = []
+  const apply = (p: Patch[]) => {
+    doc = applyPatches(doc, p)
+    patches.push(...p)
+  }
+  const story = doc.projects[storyId]
+  if (!story) throw new OpError('Story not found')
+  if (!currentPlan(doc, storyId)) apply(startPlan(doc, storyId, 'blank', ctx).patches)
+  const plan = currentPlan(doc, storyId)!
+  const kind = storyWritingKind(story.kind)
+  const chapters = kind === 'novel' && opts.chapter !== false
+  const count = (k: string) => {
+    let n = 0
+    const walk = (list: PlanNode[]) =>
+      list.forEach((x) => {
+        if (x.kind === k) n++
+        walk(x.children)
+      })
+    walk(plan.outline.nodes)
+    return n
+  }
+  const scene: PlanNode = {
+    id: ctx.newId(),
+    kind: 'scene',
+    text: `Scene ${count('scene') + 1}`,
+    status: 'idea',
+    children: [],
+  }
+  const node: PlanNode = chapters
+    ? {
+        id: ctx.newId(),
+        kind: 'chapter',
+        text: `Chapter ${count('chapter') + 1}`,
+        children: [scene],
+      }
+    : scene
+  apply(
+    updatePlan(
+      doc,
+      plan.id,
+      { outline: normalizeOutline({ nodes: [...plan.outline.nodes, node] }) },
+      ctx,
+    ),
+  )
+  const made = ensureSceneDocument(doc, storyId, scene.id, ctx)
+  apply(made.patches)
+  return { document: made.document, sceneId: scene.id, patches }
 }
 
 /** The scene (or part) a document is the writing of, in its story's current plan. */

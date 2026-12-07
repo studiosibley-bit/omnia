@@ -2126,3 +2126,27 @@ never picked a width gets the column.
   in the middle too.
 - **Dim the rest** (off by default): every paragraph fades except the one you're in. A
   small editor add-on marks the current paragraph (`doc-current`). No new dependencies.
+
+## D106 — Start writing without planning first (2026-12-07)
+
+Writer's review P1-5. A new story showed only structure cards, so anyone who'd rather
+discover the story by writing it had to pick a plan before typing a word.
+
+**Start writing.** A new story's "Plan this story" box now opens with **Rather just
+write?** and a **Start writing** button, above the structure cards ("Or pick a shape to
+start from…"). It makes a blank plan with **Chapter 1 → Scene 1** (just a scene for
+formats without chapters) and opens the editor on it. The plan can be shaped later; the
+Outline and every other view show the chapter and scene as usual.
+
+**The same button in an empty Manuscript.** When a plan has no scenes yet (a fresh Three
+acts, say), the Manuscript says "Nothing written yet. Start with a blank page, or add
+scenes in the Outline." with **Start writing**. It adds the chapter and scene at the end
+of the plan, after the acts.
+
+**Add a chapter from the editor.** For novels, the scene list beside the editor has an
+**Add a chapter at the end** button next to "Add a scene at the end". It makes
+"Chapter N" with one scene and opens it, so a writer never has to visit the Outline.
+
+One shared step does all three (`startWriting` in core/manuscript), and it's one undo.
+The novel's empty-page hint is now "Write this scene — just start typing…", since
+"Chapter one begins here…" was wrong on every scene after the first.

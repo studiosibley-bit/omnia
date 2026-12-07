@@ -85,7 +85,7 @@ export const WRITING_KINDS: KindInfo[] = [
     description: 'A long work in chapters and scenes, with a manuscript organizer.',
     icon: 'BookOpen',
     settings: BOOK,
-    placeholder: 'Chapter one begins here…',
+    placeholder: 'Write this scene — just start typing…',
     starter: emptyContent,
   },
   {

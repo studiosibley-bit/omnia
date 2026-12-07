@@ -30,6 +30,31 @@
   font-size: var(--text-base);
 }
 
+/* "Rather just write?" (D106): the no-planning way in, above the structures. */
+.startWrite {
+  width: 100%;
+  max-width: 40rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+}
+
+.startWrite > div {
+  flex: 1 1 16rem;
+}
+
+.startWrite p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
 .structures {
   width: 100%;
   margin: 0;

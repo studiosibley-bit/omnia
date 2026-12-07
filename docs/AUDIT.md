@@ -389,6 +389,8 @@ the settings for looks and new documents.
 - 2026-12-07 — D104: P1-3, mentions that read like prose, and other names ("Also called").
 - 2026-12-07 — D105: P1-4, a reading column by default in Continuous view (replacing D71's
   full width), typewriter scrolling and dim the rest in Focus.
+- 2026-12-07 — D106: P1-5, Start writing without planning first (new story, empty
+  Manuscript, and Add a chapter in the editor's scene list).
 
 ## Suggested batches
 

@@ -1,6 +1,7 @@
-import { ArrowRight, Check, X } from 'lucide-react'
+import { ArrowRight, Check, PenLine, X } from 'lucide-react'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
+import { startWriting, storyWritingKind } from '../../core/manuscript'
 import type { ID, SavedFramework, StructureKey } from '../../core/model/types'
 import { removeFramework, startPlan } from '../../core/plans'
 import { STRUCTURES, type Structure } from '../../core/structures'
@@ -15,6 +16,8 @@ export function StartPlanning({ projectId }: { projectId: ID }) {
   const { perform, undo } = useActions()
   const [, setParams] = useSearchParams()
   const doc = useWorkspace((s) => s.doc)!
+  const navigate = useNavigate()
+  const story = storyWritingKind(doc.projects[projectId]?.kind)
   // Built-ins, then this space's own templates (saved from other stories), then Blank.
   const builtins = STRUCTURES.filter((s) => s.key !== 'blank')
   const blank = STRUCTURES.find((s) => s.key === 'blank')!
@@ -35,8 +38,27 @@ export function StartPlanning({ projectId }: { projectId: ID }) {
       <h2 id="start-planning" className={styles.startTitle}>
         Plan this story
       </h2>
+      <div className={styles.startWrite}>
+        <div>
+          <strong>Rather just write?</strong>
+          <p>
+            Start with a blank page.{' '}
+            {story === 'novel' ? 'Chapter 1 opens' : 'The first scene opens'} ready for words, and
+            you can plan whenever you like.
+          </p>
+        </div>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            const r = perform('Start writing', (ctx, d) => startWriting(d!, projectId, ctx))
+            if (r) navigate(`/space/${doc.space.id}/write/${r.document.id}`)
+          }}
+        >
+          <PenLine size={15} aria-hidden="true" /> Start writing
+        </Button>
+      </div>
       <p className={styles.startLede}>
-        Pick a shape to start from. It sets out the acts and key moments with a hint for each —
+        Or pick a shape to start from. It sets out the acts and key moments with a hint for each —
         rename, move or delete anything.
       </p>
       <fieldset className={styles.structures}>
