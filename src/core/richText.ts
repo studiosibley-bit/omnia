@@ -135,6 +135,34 @@ export function mapContent(content: RichContent, ref: (id: ID) => ID): RichConte
   return next
 }
 
+/**
+ * A copy of a body whose mentions carry their entry's current name (B1). A
+ * mention stores the name it had when it was made; the editor shows the
+ * current one, so everything that leaves the editor — exports, the
+ * manuscript, copy and paste — must too. Unchanged bodies come back as-is.
+ */
+export function withCurrentNames<T extends RichContent | null | undefined>(
+  content: T,
+  titleOf: (id: ID) => string | undefined,
+): T {
+  if (!content) return content
+  const walk = (n: RichContent): RichContent => {
+    if (n.type === 'mention') {
+      const name = typeof n.attrs?.id === 'string' ? titleOf(n.attrs.id) : undefined
+      return name && name !== n.attrs?.label ? { ...n, attrs: { ...n.attrs, label: name } } : n
+    }
+    if (!n.content) return n
+    const kids = n.content.map(walk)
+    return kids.some((k, i) => k !== n.content![i]) ? { ...n, content: kids } : n
+  }
+  return walk(content) as T
+}
+
+/** Names for `withCurrentNames`, read from a space. */
+export function namesIn(doc: { entities: Record<ID, { title: string }> }) {
+  return (id: ID) => doc.entities[id]?.title || undefined
+}
+
 /** The headings in a body, for a document outline: level, text, and position among blocks. */
 export function headingsOf(content: RichContent | null | undefined) {
   const out: Array<{ level: number; text: string; index: number }> = []

@@ -2029,3 +2029,48 @@ company, which breaks both the zero budget and "your work is never sent anywhere
 model that runs on the computer is a multi-gigabyte download and slow on older laptops.
 
 **Undo.** The whole import is one step: Undo removes all of it.
+
+## D103 — Writer review, first fixes: safe words and true names (2026-12-07)
+
+The writer's review (docs/WRITER-REVIEW.md) found four bugs and set a Priority 1 list.
+This round fixes all four bugs and adds the first P1 item.
+
+**Automatic backups (P1-1).** In the desktop app, a backup of everything (the same file
+as "Back up everything") is written to **Documents/Omnia Backups** on its own. It runs
+at most once an hour while you work, and when you switch away from Omnia after at least
+10 minutes. It only runs if something changed since the last one. It keeps the newest 10,
+plus the newest of each day for 30 days. Older ones are deleted, but only files with
+Omnia's own backup names; nothing else in the folder is touched. Settings → Your data
+shows the folder and when the last one was made, with **Show the folder**, **Back up there
+now**, and an On/Off switch (on by default). A folder in Documents was chosen because
+people can find it, and iCloud or OneDrive often sync it, which gives an off-computer copy
+for free. Restoring is the same as for any backup: Import on the Spaces page.
+
+- The window may only make, list, write and delete files inside that folder. Its
+  permissions are scoped to `$DOCUMENT/Omnia Backups` and nothing wider.
+- A failed backup never interrupts writing. It's logged, and Settings shows the last
+  good one.
+- Automatic backups also count as backups for the weekly reminder, so the reminder only
+  shows when they're turned off.
+- The browser version can't write to a folder, so it keeps the weekly reminder.
+- "Back up when quitting" wasn't added. Backing up when you switch away covers most of
+  it without slowing down closing the window.
+
+**Current names everywhere (B1).** A mention stores the name the entry had when you
+linked it. The editor always showed the current name, but exports, the Manuscript tab,
+and copy and paste used the stored one. So after renaming Bram Hollow to Bram Hale, a
+Word file still said "Bram Hollow". Now everything that leaves the editor uses the
+current name (`withCurrentNames`), and the stored name is only a fallback for entries
+that are gone. Stored text isn't rewritten on rename, so undo and open editors are
+unaffected.
+
+**No space before punctuation (B2).** Choosing a name from the @ list still adds a space
+so you can keep typing. But if the next thing you type is punctuation (. , ; : ! ? and
+closing quotes or brackets), it takes that space's place: "Bram." rather than "Bram .".
+No space is added if punctuation or a space already follows.
+
+**Laptop layout (B3, B4).** Long theme tags on the story header shorten with "…" (the
+full tag shows on hover) instead of spilling into the Progress box. A screenplay page
+now shrinks to 12 px type (it was 14 px) and has a little less padding at the sides. So
+a whole Letter page fits a 1440-px window with the side panel open, with no sideways
+scrolling. Narrower than that, it still scrolls sideways.

@@ -63,6 +63,7 @@ import { SidePanel, type PanelTab } from './Panels'
 import type { CommentDraft } from './CommentsPanel'
 import { StoryOrganizer } from './StoryOrganizer'
 import { renameSceneDocument, sceneOf, titleOf } from '../../core/manuscript'
+import { namesIn, withCurrentNames } from '../../core/richText'
 import { scenesInOrder, unitLabel } from '../../core/plans'
 import { useNarrow } from '../../ui/useNarrow'
 import styles from './Writing.module.css'
@@ -374,7 +375,10 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
               icon: f.format === 'print' ? Printer : Download,
               onSelect: () => {
                 // The words as they are on screen, even if the last save is a moment away.
-                const content = (editor?.getJSON() as RichContent | undefined) ?? d.content
+                const content = withCurrentNames(
+                  (editor?.getJSON() as RichContent | undefined) ?? d.content,
+                  namesIn(doc),
+                )
                 void exportDocument(
                   { ...d, title, content, settings: setup },
                   f.format,

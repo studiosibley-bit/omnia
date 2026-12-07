@@ -35,6 +35,7 @@ import { Panel } from '../../ui/Panel'
 import { Segmented } from '../../ui/Segmented'
 import { toast } from '../../ui/toast'
 import { appVersion, findUpdate, type FoundUpdate } from '../../ui/updates'
+import { AutoBackupSetting } from './AutoBackupSetting'
 import { DocumentDefaultsSettings, ShortcutsSetting, TextSizeSetting } from './PreferenceSettings'
 import styles from './SettingsPage.module.css'
 
@@ -380,6 +381,7 @@ export function SettingsPage() {
       <UpdatesSetting />
 
       <Panel title="Your data">
+        <AutoBackupSetting />
         <div className={styles.row}>
           <p className={styles.hint}>
             Everything stays on this computer. A backup is one file with every space, picture and

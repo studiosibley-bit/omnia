@@ -62,6 +62,7 @@ import styles from './AppShell.module.css'
 import { storiesOf } from '../core/projectLinks'
 import { pageTitle } from './pageTitle'
 import { findUpdate } from '../ui/updates'
+import { useAutoBackup } from '../state/autoBackup'
 
 export function AppShell() {
   const spaceMatch = useMatch('/space/:spaceId/*')
@@ -70,6 +71,7 @@ export function AppShell() {
   const onMap = useMatch('/space/:spaceId/map/:mapId')
   const onWriting = useMatch('/space/:spaceId/write/:docId')
   useUndoShortcuts()
+  useAutoBackup()
   useErrorToasts()
   usePaletteShortcut()
   useUpdateOffer()

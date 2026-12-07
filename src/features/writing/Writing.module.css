@@ -111,6 +111,11 @@
   cursor: text;
 }
 
+/* A script page is a fixed width: give it the room the side padding would take (B4). */
+.scroller:has([data-script]) {
+  padding-inline: var(--space-3);
+}
+
 .page[data-focus] .scroller {
   padding-top: 12vh;
 }
@@ -2141,9 +2146,9 @@
   padding: 8ch 10ch 12ch 15ch;
   /* The whole page scales to fit (Courier is 0.6em wide, so 85 characters = 51em):
      text and margins shrink together and the layout stays true. 12pt when it fits, never
-     under 14px so it stays easy to write in; narrower than that, the page scrolls sideways
-     (audit W3). */
-  font-size: clamp(14px, calc((100cqw - 2rem) / 51), 12pt);
+     under 12px so it stays easy to write in — which fits a laptop with the side panel open
+     (B4); narrower than that, the page scrolls sideways (audit W3). */
+  font-size: clamp(12px, calc((100cqw - 2rem) / 51), 12pt);
   line-height: 1.2;
   counter-reset: scene;
 }
@@ -2316,7 +2321,7 @@
 
 /* The title page, as it prints: above the script. */
 .titlePage {
-  font-size: clamp(14px, calc((100cqw - 2rem) / 51), 12pt);
+  font-size: clamp(12px, calc((100cqw - 2rem) / 51), 12pt);
   display: grid;
   justify-items: center;
   align-content: start;

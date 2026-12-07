@@ -104,6 +104,7 @@
   align-items: center;
   gap: var(--space-2);
   min-height: 2rem;
+  min-width: 0;
 }
 
 .tagList {
@@ -121,9 +122,20 @@
   color: var(--color-accent);
   font-size: var(--text-xs);
   font-weight: 500;
+  /* A long tag shortens to fit a narrow box rather than spilling out (B3). */
+  max-width: 100%;
+  min-width: 0;
+}
+
+.tagText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tagRemove {
+  flex: none;
   display: grid;
   place-items: center;
   width: 1.1rem;
@@ -143,7 +155,7 @@
 
 .tagDraft {
   flex: 1;
-  min-width: 6rem;
+  min-width: min(6rem, 100%);
   padding: 0.2rem var(--space-1);
   border: 0;
   background: transparent;

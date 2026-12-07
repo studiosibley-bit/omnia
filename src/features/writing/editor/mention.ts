@@ -94,16 +94,20 @@ export const Mention = Node.create<Record<string, never>, MentionStorage>({
     return [{ tag: 'span[data-mention]' }]
   },
 
+  // Copying gives the entry's current name, as on screen (B1).
   renderHTML({ node, HTMLAttributes }) {
+    const name = this.storage.titleOf(String(node.attrs.id ?? '')) ?? String(node.attrs.label ?? '')
     return [
       'span',
-      mergeAttributes({ 'data-mention': '', class: 'doc-mention' }, HTMLAttributes),
-      String(node.attrs.label ?? ''),
+      mergeAttributes({ 'data-mention': '', class: 'doc-mention' }, HTMLAttributes, {
+        'data-label': name,
+      }),
+      name,
     ]
   },
 
   renderText({ node }) {
-    return String(node.attrs.label ?? '')
+    return this.storage.titleOf(String(node.attrs.id ?? '')) ?? String(node.attrs.label ?? '')
   },
 
   addStorage() {
@@ -168,6 +172,21 @@ export const Mention = Node.create<Record<string, never>, MentionStorage>({
           },
         },
         props: {
+          // "Bram ." → "Bram.": punctuation typed straight after a name's
+          // automatic space takes the space's place (B2).
+          handleTextInput: (view, from, to, text) => {
+            if (from !== to || !/^[.,;:!?)\]}”’…]$/.test(text)) return false
+            const $pos = view.state.doc.resolve(from)
+            const before = $pos.nodeBefore
+            if (!before?.isText || before.text !== ' ') return false
+            // Only at the end of what's written so far, not mid-sentence.
+            const after = $pos.nodeAfter
+            if (after?.isText && !/^\s/.test(after.text ?? '')) return false
+            const prev = $pos.parent.childBefore($pos.parentOffset - 1).node
+            if (prev?.type.name !== 'mention') return false
+            view.dispatch(view.state.tr.insertText(text, from - 1, from))
+            return true
+          },
           handleKeyDown: (view, event) => {
             if (!suggestKey.getState(view.state)?.query) return false
             return storage.onKey?.(event) ?? false

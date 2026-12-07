@@ -24,7 +24,7 @@ import {
 } from '../../core/manuscript'
 import { readText } from '../../core/mentions'
 import type { ID, Project, StoryPlan } from '../../core/model/types'
-import { toHtml } from '../../core/richText'
+import { namesIn, toHtml, withCurrentNames } from '../../core/richText'
 import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { saveFile } from '../../ui/download'
@@ -64,7 +64,13 @@ export function ManuscriptView({
   const navigate = useNavigate()
   const [flash, setFlash] = useState<ID | null>(null)
   // Each scene's writing is its document in the Writing Studio (D69).
-  const docs = useMemo(() => sceneDocuments(doc), [doc])
+  // Mentions carry each entry's current name, on screen and in every export (B1).
+  const docs = useMemo(() => {
+    const names = namesIn(doc)
+    const out = sceneDocuments(doc)
+    for (const [id, d] of out) out.set(id, { ...d, content: withCurrentNames(d.content, names) })
+    return out
+  }, [doc])
   const sections = useMemo(() => manuscriptSections(plan, docs), [plan, docs])
   const issues = useMemo(() => continuityIssues(doc, plan), [doc, plan])
   const total = sections.reduce((n, s) => n + s.words, 0)

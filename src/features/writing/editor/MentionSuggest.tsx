@@ -58,12 +58,18 @@ export function MentionSuggest({ editor }: { editor: Editor }) {
     const id = o.kind === 'entry' ? o.item.id : api.create(o.title, o.typeId)
     if (!id) return
     const label = o.kind === 'entry' ? o.item.title : o.title
+    // A space after the name, unless a space or punctuation already follows (B2).
+    const next = editor.state.doc.textBetween(
+      q.to,
+      Math.min(q.to + 1, editor.state.doc.content.size - 1),
+    )
+    const space = !next || !/^[\s.,;:!?)\]}”’"'…—-]/.test(next)
     editor
       .chain()
       .focus()
       .insertContentAt({ from: q.from, to: q.to }, [
         { type: 'mention', attrs: { id, label } },
-        { type: 'text', text: ' ' },
+        ...(space ? [{ type: 'text', text: ' ' }] : []),
       ])
       .run()
   }

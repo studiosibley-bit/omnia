@@ -383,6 +383,9 @@ the settings for looks and new documents.
 - 2026-12-05 — batches 17–19 (D93, D94, D95): E1–E6, G1, G2, N1, K1, K2. Pass 2 is done.
 - 2026-12-05 — D96: K3, E7.
 - 2026-12-05 — D97: pass 3 (research spaces and app-wide) — A1–A4, T1–T3.
+- 2026-12-07 — D103: the writer's review (WRITER-REVIEW.md) — bugs B1–B4 fixed, and P1-1
+  automatic backups. Still to do from its Priority 1 list: P1-3 to P1-8 (P1-6 needs a yes
+  for a small dependency first).
 
 ## Suggested batches
 

@@ -29,8 +29,8 @@ export function TagInput({
     <div className={styles.tags}>
       <ul className={styles.tagList} aria-label={label}>
         {tags.map((tag) => (
-          <li key={tag} className={styles.tag}>
-            {tag}
+          <li key={tag} className={styles.tag} title={tag}>
+            <span className={styles.tagText}>{tag}</span>
             <button
               type="button"
               className={styles.tagRemove}
