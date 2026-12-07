@@ -2074,3 +2074,31 @@ full tag shows on hover) instead of spilling into the Progress box. A screenplay
 now shrinks to 12 px type (it was 14 px) and has a little less padding at the sides. So
 a whole Letter page fits a 1440-px window with the side panel open, with no sideways
 scrolling. Narrower than that, it still scrolls sideways.
+
+## D104 — Mentions that read like prose, and other names (2026-12-07)
+
+Writer's review P1-3. Until now, @-linking a name always put the entry's full name in
+the sentence: "@Wren" became "Wren Calloway". Writers don't write that way, so they
+stopped using @, and everything built on mentions went without.
+
+**A mention can say something other than the full name.** It still links to the entry,
+and the entry's name is still kept (`label`). It can also hold its own wording
+(`shown`). The page, word counts, copy and paste, and every export print that wording.
+Renaming the entry doesn't change it, because it's the writer's choice of words. With no
+wording of its own, a mention shows the entry's current name, as before (D103).
+
+- **Typing keeps your words.** "@Wren" chosen from the list gives "Wren". "@calloway"
+  gives "Calloway". A partial word like "@Wr" still gives the full name, as does typing
+  the whole name.
+- **Clicking a mention** shows a small card: **Open Wren Calloway**, and **Text says**
+  with the full name, the first name, the entry's other names, and **Other…** for any
+  words ("the girl"). Picking the full name clears the wording. Hovering shows
+  "Wren (Wren Calloway)".
+
+**Other names ("Also called").** Every entry has an **Also called** line under its name
+(a list like tags), for nicknames, titles and short forms: "Gran", "the lamp-girl". The @
+list finds an entry by any of them and shows which one matched ("Wren Calloway ·
+'the lamp-girl'"). Choosing it puts that name in the text. Search (⌘K) finds them too.
+When **Import a story** makes a character, the short forms it was found by ("Mara" for
+Mara Quill) become its other names. Stored as `aliases` on the entry: optional, so older
+files and backups load as they are.

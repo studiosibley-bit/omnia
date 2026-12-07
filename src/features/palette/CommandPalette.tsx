@@ -81,6 +81,14 @@ export function CommandPalette() {
     for (const e of live) {
       const type = doc.entityTypes[e.typeId]
       let score = matchScore(e.title, q, [type?.name ?? '', ...e.tags])
+      // Its other names count nearly as much as its name (D104).
+      for (const a of e.aliases ?? []) {
+        const s = matchScore(a, q) * 0.95
+        if (s > score) {
+          score = s
+          snippets.set(e.id, `Also called ${a}`)
+        }
+      }
       if (score === 0) {
         const body = [plainText(e.summary), ...e.fields.map(displayValue)].join(' ')
         if (matchScore(body, q) > 0) {

@@ -34,6 +34,7 @@ import type { RichContent, TitlePage, WritingDoc } from '../../../core/model/typ
 import { DOC_FONTS, marginsOf, PAPERS, pageSize } from '../../../core/pageSetup'
 import { isScriptElement, type ScriptElement } from '../../../core/screenplay'
 import { scriptPages } from '../../../core/documentExport'
+import { mentionText } from '../../../core/richText'
 import { isScript, settingsOf } from '../../../core/writing'
 
 const TWIP = 1440 // per inch
@@ -91,7 +92,7 @@ function runs(
       continue
     }
     if (n.type === 'mention') {
-      out.push(new TextRun({ text: String(n.attrs?.label ?? ''), ...base }))
+      out.push(new TextRun({ text: mentionText(n), ...base }))
       continue
     }
     if (n.type !== 'text') {

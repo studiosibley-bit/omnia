@@ -48,8 +48,8 @@ export interface MentionStorage {
   open: (id: string) => void
   /** While the suggestions are open, they take ↑ ↓ Enter Tab Escape. */
   onKey: ((e: KeyboardEvent) => boolean) | null
-  /** A plain click on a mention: offer to open it (MentionCard). */
-  reveal: ((id: string, el: HTMLElement) => void) | null
+  /** A plain click on a mention: offer to open it or change its wording (MentionCard). */
+  reveal: ((id: string, el: HTMLElement, pos: number) => void) | null
 }
 
 /** "@" at the start of a line or after a space / opening bracket or quote, then up to two words. */
@@ -87,6 +87,12 @@ export const Mention = Node.create<Record<string, never>, MentionStorage>({
         parseHTML: (el) => el.getAttribute('data-label') ?? el.textContent ?? '',
         renderHTML: (a) => ({ 'data-label': a.label }),
       },
+      // What the text says, when it isn't the full name: "Gran", "Wren" (D104).
+      shown: {
+        default: null,
+        parseHTML: (el) => el.getAttribute('data-shown') || null,
+        renderHTML: (a) => (a.shown ? { 'data-shown': a.shown } : {}),
+      },
     }
   },
 
@@ -102,11 +108,12 @@ export const Mention = Node.create<Record<string, never>, MentionStorage>({
       mergeAttributes({ 'data-mention': '', class: 'doc-mention' }, HTMLAttributes, {
         'data-label': name,
       }),
-      name,
+      node.attrs.shown ? String(node.attrs.shown) : name,
     ]
   },
 
   renderText({ node }) {
+    if (node.attrs.shown) return String(node.attrs.shown)
     return this.storage.titleOf(String(node.attrs.id ?? '')) ?? String(node.attrs.label ?? '')
   },
 
@@ -122,19 +129,21 @@ export const Mention = Node.create<Record<string, never>, MentionStorage>({
 
   addNodeView() {
     const storage = this.storage
-    return ({ node }) => {
+    return ({ node, getPos }) => {
       const dom = document.createElement('span')
       dom.className = 'doc-mention'
       dom.setAttribute('data-mention', '')
       const id = String(node.attrs.id ?? '')
-      const name = storage.titleOf(id) ?? String(node.attrs.label ?? '')
-      dom.textContent = name
+      const full = storage.titleOf(id) ?? String(node.attrs.label ?? '')
+      const shown = node.attrs.shown ? String(node.attrs.shown) : ''
+      const name = shown && shown !== full ? `${shown} (${full})` : full
+      dom.textContent = shown || full
       if (!storage.isLive(id)) {
         dom.setAttribute('data-missing', '')
         dom.title = `${name} — this entry is in the trash or gone`
       } else {
         const mac = /Mac|iPhone|iPad/.test(navigator.platform)
-        dom.title = `${name} — click to see, ${mac ? '⌘' : 'Ctrl'}-click to open`
+        dom.title = `${name} — click to see or change, ${mac ? '⌘' : 'Ctrl'}-click to open`
       }
       dom.addEventListener('mousedown', (e) => {
         if (!storage.isLive(id)) return
@@ -146,7 +155,8 @@ export const Mention = Node.create<Record<string, never>, MentionStorage>({
       // A plain click places the cursor as usual and offers "Open …" beside the name.
       dom.addEventListener('click', (e) => {
         if (e.metaKey || e.ctrlKey || !storage.isLive(id)) return
-        storage.reveal?.(id, dom)
+        const pos = getPos()
+        if (pos !== undefined) storage.reveal?.(id, dom, pos)
       })
       return { dom }
     }

@@ -5,6 +5,11 @@
  */
 import type { ID, RichContent } from './model/types'
 
+/** The words a mention puts on the page: its short form if it has one, else the name (D104). */
+export function mentionText(n: RichContent): string {
+  return String(n.attrs?.shown || n.attrs?.label || '')
+}
+
 /** A new, empty document body. */
 export function emptyContent(): RichContent {
   return { type: 'doc', content: [{ type: 'paragraph' }] }
@@ -82,7 +87,7 @@ export function toPlainText(content: RichContent | null | undefined): string {
   const walk = (n: RichContent) => {
     if (n.type === 'text') line += n.text ?? ''
     else if (n.type === 'hardBreak') line += '\n'
-    else if (n.type === 'mention') line += String(n.attrs?.label ?? '')
+    else if (n.type === 'mention') line += mentionText(n)
     else if (n.type === 'footnote') return // footnotes aren't part of the running text
     for (const c of n.content ?? []) walk(c)
     if (BLOCKS.has(n.type)) {
@@ -217,7 +222,7 @@ export function toHtml(
     nodes
       .map((n) => {
         if (n.type === 'hardBreak') return '<br>'
-        if (n.type === 'mention') return esc(String(n.attrs?.label ?? ''))
+        if (n.type === 'mention') return esc(mentionText(n))
         if (n.type === 'footnote') {
           fn++
           return `<sup><a href="#fn${fn}" id="ref${fn}">${fn}</a></sup>`
@@ -304,7 +309,7 @@ export function toMarkdown(content: RichContent | null | undefined): string {
     nodes
       .map((n) => {
         if (n.type === 'hardBreak') return '  \n'
-        if (n.type === 'mention') return String(n.attrs?.label ?? '')
+        if (n.type === 'mention') return mentionText(n)
         if (n.type === 'footnote') return `[^${++fn}]`
         if (n.type !== 'text') return inline(n.content)
         let t = n.text ?? ''

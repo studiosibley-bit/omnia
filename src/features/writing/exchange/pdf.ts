@@ -15,6 +15,7 @@ import type { PdfMake } from 'pdfmake/build/pdfmake'
 import type { RichContent, TitlePage, WritingDoc } from '../../../core/model/types'
 import { marginsOf, PAPERS, pageSize } from '../../../core/pageSetup'
 import { scriptPages } from '../../../core/documentExport'
+import { mentionText } from '../../../core/richText'
 import { isScriptElement, type ScriptElement } from '../../../core/screenplay'
 import { isScript, settingsOf } from '../../../core/writing'
 
@@ -116,7 +117,7 @@ function runs(nodes: RichContent[] = [], ctx: Ctx, base: Node = {}): Inline[] {
       continue
     }
     if (n.type === 'mention') {
-      out.push({ text: pdfText(String(n.attrs?.label ?? '')), ...base })
+      out.push({ text: pdfText(mentionText(n)), ...base })
       continue
     }
     if (n.type !== 'text') {

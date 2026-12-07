@@ -92,6 +92,10 @@
   white-space: nowrap;
 }
 
+.optionAlias {
+  color: var(--color-text-muted);
+}
+
 .optionMeta {
   flex: none;
   font-size: var(--text-xs);

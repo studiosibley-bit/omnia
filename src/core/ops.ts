@@ -454,6 +454,7 @@ export function updateEntity(
     Pick<
       Entity,
       | 'title'
+      | 'aliases'
       | 'summary'
       | 'tags'
       | 'containerId'
@@ -480,9 +481,23 @@ export function updateEntity(
       // finishEntityTitle when editing ends to tidy and fill in a fallback.
       ...(changes.title !== undefined ? { title: changes.title.replace(/[\r\n]+/g, ' ') } : {}),
       ...(changes.tags ? { tags: normaliseTags(changes.tags) } : {}),
+      ...(changes.aliases ? { aliases: normaliseAliases(changes.aliases) } : {}),
     }),
     ctx,
   )
+}
+
+/** Other names: trimmed, one of each (ignoring case), in the order given. */
+export function normaliseAliases(aliases: string[]): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const a of aliases) {
+    const name = a.replace(/\s+/g, ' ').trim()
+    if (!name || seen.has(name.toLowerCase())) continue
+    seen.add(name.toLowerCase())
+    out.push(name)
+  }
+  return out
 }
 
 /** Tidy an entry's title after editing: trim, collapse spaces, never leave it empty. */

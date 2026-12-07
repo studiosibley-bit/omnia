@@ -282,6 +282,8 @@ export interface Entity extends Meta {
   containerId: ID
   typeId: ID
   title: string
+  /** Other names it goes by ("Gran", "the old man"), for @-mentions in writing (D104). */
+  aliases?: string[]
   summary: string
   fields: Field[]
   tags: string[]

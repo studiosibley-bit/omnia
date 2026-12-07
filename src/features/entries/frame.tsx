@@ -18,6 +18,7 @@ import {
   Eyebrow,
   MentionsPanel,
   SummaryEditor,
+  AliasesEditor,
   TagsEditor,
   TitleEditor,
   type EntryProps,
@@ -90,6 +91,7 @@ export function EntryBanner({
             <TitleEditor {...props} onEnter={onTitleEnter} />
           </div>
           {subtitle && <div className={styles.subtitle}>{subtitle}</div>}
+          <AliasesEditor entity={entity} />
           {summary && <SummaryEditor {...props} placeholder={summaryPlaceholder} />}
           <TagsEditor entity={entity} label={tagsLabel} />
         </>

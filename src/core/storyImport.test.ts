@@ -180,6 +180,9 @@ describe('making the imported story', () => {
         .map((e) => e.title)
     expect(titles('character')).toEqual(expect.arrayContaining(['Mara Quill', 'Bram']))
     expect(titles('character')).not.toContain('Fenn')
+    // Short forms it was found by become other names (D104).
+    const mara = Object.values(after.entities).find((e) => e.title === 'Mara Quill')!
+    expect(mara.aliases).toContain('Mara')
     expect(titles('location')).toEqual(expect.arrayContaining(['Port Ember', 'Drowned Bell']))
     expect(Object.values(after.links)).toHaveLength(0)
     const docs = Object.values(after.documents).filter((d) => d.projectId === r.projectId)

@@ -49,7 +49,9 @@ type Option = MentionOption
 export function mentionOptions(api: ReturnType<typeof useMentions>, query: string): Option[] {
   const found = api.search(query).map((item) => ({ kind: 'entry' as const, item }))
   const q = query.trim()
-  const exact = found.some((o) => o.item.title.toLowerCase() === q.toLowerCase())
+  const exact = found.some((o) =>
+    [o.item.title, o.item.alias ?? ''].some((n) => n.toLowerCase() === q.toLowerCase()),
+  )
   const creates =
     q && !exact
       ? api.createTypes().map((t) => ({
@@ -306,7 +308,10 @@ export function MentionPopup({
                 size={15}
                 style={{ color: `var(--color-cat-${o.item.color})` }}
               />
-              <span className={styles.optionTitle}>{o.item.title}</span>
+              <span className={styles.optionTitle}>
+                {o.item.title}
+                {o.item.alias && <span className={styles.optionAlias}> · “{o.item.alias}”</span>}
+              </span>
               <span className={styles.optionMeta}>{o.item.typeName}</span>
             </>
           ) : (

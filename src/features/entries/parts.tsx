@@ -247,6 +247,25 @@ export function SummaryEditor({
   )
 }
 
+/**
+ * Other names an entry goes by (D104). Typing "@Gran" in writing then finds
+ * Wren, and the text keeps saying "Gran".
+ */
+export function AliasesEditor({ entity }: { entity: Entity }) {
+  const edit = useEntityEdit(entity)
+  return (
+    <div className={styles.aliasRow}>
+      <span className={styles.aliasLabel}>Also called</span>
+      <TagInput
+        label="Also called"
+        tags={entity.aliases ?? []}
+        placeholder="A nickname, title or short name…"
+        onChange={(aliases) => edit('Edit other names', 'aliases', { aliases })}
+      />
+    </div>
+  )
+}
+
 export function TagsEditor({ entity, label = 'Tags' }: { entity: Entity; label?: string }) {
   const edit = useEntityEdit(entity)
   return (

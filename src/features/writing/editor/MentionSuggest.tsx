@@ -9,6 +9,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useMentions } from '../../mentions/MentionContext'
 import { MentionPopup, mentionOptions, type MentionOption } from '../../mentions/MentionTextarea'
+import { shownFor } from '../../../core/mentions'
 import { closeMentionSuggest, mentionQuery, type MentionStorage } from './mention'
 
 const storageOf = (editor: Editor) =>
@@ -58,6 +59,8 @@ export function MentionSuggest({ editor }: { editor: Editor }) {
     const id = o.kind === 'entry' ? o.item.id : api.create(o.title, o.typeId)
     if (!id) return
     const label = o.kind === 'entry' ? o.item.title : o.title
+    // Keep the writer's wording (D104): "@Gran" stays "Gran", "@Wren" stays "Wren".
+    const shown = o.kind === 'entry' ? shownFor(o.item.title, o.item.alias, q.query) : null
     // A space after the name, unless a space or punctuation already follows (B2).
     const next = editor.state.doc.textBetween(
       q.to,
@@ -68,7 +71,7 @@ export function MentionSuggest({ editor }: { editor: Editor }) {
       .chain()
       .focus()
       .insertContentAt({ from: q.from, to: q.to }, [
-        { type: 'mention', attrs: { id, label } },
+        { type: 'mention', attrs: { id, label, shown } },
         ...(space ? [{ type: 'text', text: ' ' }] : []),
       ])
       .run()
@@ -129,20 +132,29 @@ export function MentionSuggest({ editor }: { editor: Editor }) {
 }
 
 /**
- * Clicking a mention in the text shows a small "Open …" button under it, so
- * the entry is one click away without knowing about ⌘-click. It goes away on
- * the next click elsewhere, typing, scrolling or Escape.
+ * Clicking a mention in the text shows a small card under it: "Open …", so
+ * the entry is one click away without knowing about ⌘-click, and what the
+ * text says — the full name, a short form, one of its other names, or your
+ * own words (D104). It goes away on the next click elsewhere, typing,
+ * scrolling or Escape.
  */
 export function MentionCard({ editor }: { editor: Editor }) {
   const api = useMentions()
-  const [shown, setShown] = useState<{ id: string; left: number; top: number } | null>(null)
+  const [shown, setShown] = useState<{
+    id: string
+    pos: number
+    left: number
+    top: number
+  } | null>(null)
+  const [other, setOther] = useState<string | null>(null)
 
   useEffect(() => {
     const s = storageOf(editor)
     if (!s) return
-    s.reveal = (id, el) => {
+    s.reveal = (id, el, pos) => {
       const r = el.getBoundingClientRect()
-      setShown({ id, left: Math.min(r.left, window.innerWidth - 260), top: r.bottom + 6 })
+      setOther(null)
+      setShown({ id, pos, left: Math.min(r.left, window.innerWidth - 320), top: r.bottom + 6 })
     }
     return () => {
       s.reveal = null
@@ -156,6 +168,8 @@ export function MentionCard({ editor }: { editor: Editor }) {
       if (!(e.target as Element | null)?.closest?.('[data-mention-card], [data-mention]')) close()
     }
     const onKey = (e: KeyboardEvent) => {
+      // Typing in the card's own box is fine.
+      if ((e.target as Element | null)?.closest?.('[data-mention-card]')) return
       if (e.key === 'Escape' || e.key.length === 1 || e.key === 'Backspace') close()
     }
     document.addEventListener('mousedown', onDown, true)
@@ -170,21 +184,85 @@ export function MentionCard({ editor }: { editor: Editor }) {
     }
   }, [shown])
 
-  if (!shown || !api.isLive(shown.id)) return null
+  if (!shown || !api.isLive(shown.id) || editor.isDestroyed) return null
+  const node = editor.state.doc.nodeAt(shown.pos)
+  if (node?.type.name !== 'mention') return null
   const name = api.titleOf(shown.id) ?? 'entry'
+  const now = node.attrs.shown ? String(node.attrs.shown) : name
+  const first = name.split(/\s+/)[0] ?? name
+  const choices = [...new Set([name, first, ...api.aliasesOf(shown.id), now])].filter(Boolean)
+
+  const write = (text: string) => {
+    const t = text.replace(/\s+/g, ' ').trim()
+    editor.view.dispatch(
+      editor.state.tr.setNodeMarkup(shown.pos, undefined, {
+        ...node.attrs,
+        shown: t && t !== name ? t : null,
+      }),
+    )
+    setShown(null)
+    // After the card's box has gone, so the cursor lands back in the text.
+    requestAnimationFrame(() => editor.commands.focus())
+  }
+
   return (
-    <button
-      type="button"
+    <div
       data-mention-card=""
-      className="doc-mention-card"
+      className="doc-mention-panel"
       style={{ left: shown.left, top: shown.top }}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={() => {
-        setShown(null)
-        api.open(shown.id)
+      onMouseDown={(e) => {
+        if (!(e.target instanceof HTMLInputElement)) e.preventDefault()
       }}
     >
-      Open {name} <ArrowUpRight size={14} aria-hidden="true" />
-    </button>
+      <button
+        type="button"
+        className="doc-mention-card"
+        onClick={() => {
+          setShown(null)
+          api.open(shown.id)
+        }}
+      >
+        Open {name} <ArrowUpRight size={14} aria-hidden="true" />
+      </button>
+      <div className="doc-mention-shown" role="group" aria-label="What the text says">
+        <span className="doc-mention-shown-label">Text says</span>
+        {other === null ? (
+          <>
+            {choices.map((c) => (
+              <button
+                key={c}
+                type="button"
+                className="doc-mention-choice"
+                aria-pressed={c === now}
+                onClick={() => write(c)}
+              >
+                {c}
+              </button>
+            ))}
+            <button type="button" className="doc-mention-choice" onClick={() => setOther(now)}>
+              Other…
+            </button>
+          </>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              write(other)
+            }}
+          >
+            <input
+              autoFocus
+              className="doc-mention-input"
+              aria-label={`What the text says for ${name}`}
+              value={other}
+              onChange={(e) => setOther(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setShown(null)
+              }}
+            />
+          </form>
+        )}
+      </div>
+    </div>
   )
 }

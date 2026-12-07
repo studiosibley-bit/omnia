@@ -210,3 +210,21 @@ export function insertMention(
     caret: start + display.length + 1,
   }
 }
+
+/**
+ * What a new mention should say, when not the full name: the other name it was
+ * found by, or the words typed when they're whole words of the name ("Wren"
+ * for Wren Calloway; not "Wr").
+ */
+export function shownFor(title: string, alias: string | undefined, typed: string): string | null {
+  if (alias) return alias
+  const t = typed.trim().toLowerCase()
+  const words = title.split(/\s+/)
+  if (!t || t === title.toLowerCase()) return null
+  for (let i = 0; i < words.length; i++)
+    for (let j = i + 1; j <= words.length; j++) {
+      const run = words.slice(i, j).join(' ')
+      if (run.toLowerCase() === t && run !== title) return run
+    }
+  return null
+}

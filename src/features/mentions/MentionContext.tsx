@@ -13,11 +13,15 @@ export interface MentionItem {
   typeName: string
   icon: string
   color: string
+  /** The other name it was found by ("Gran" for Wren), if that matched better (D104). */
+  alias?: string
 }
 
 export interface MentionApi {
   /** The current name of an entry, or undefined if it's gone. */
   titleOf: (id: ID) => string | undefined
+  /** Its other names (D104). */
+  aliasesOf: (id: ID) => string[]
   isLive: (id: ID) => boolean
   search: (query: string) => MentionItem[]
   /** Types offered for "Create “…” as …": every type in the space, most used first. */
@@ -28,6 +32,7 @@ export interface MentionApi {
 
 const fallback: MentionApi = {
   titleOf: () => undefined,
+  aliasesOf: () => [],
   isLive: () => true,
   search: () => [],
   createTypes: () => [],
@@ -51,20 +56,28 @@ export function MentionProvider({ doc, children }: { doc: SpaceDoc; children: Re
     for (const e of live) counts.set(e.typeId, (counts.get(e.typeId) ?? 0) + 1)
     return {
       titleOf: (id) => doc.entities[id]?.title || undefined,
+      aliasesOf: (id) => doc.entities[id]?.aliases ?? [],
       isLive: (id) => !!doc.entities[id] && doc.entities[id]!.deletedAt === undefined,
       search: (query) => {
         const q = query.trim()
         const scored = live
           .map((e) => {
             const t = doc.entityTypes[e.typeId]
-            return { e, t, score: q ? matchScore(e.title, q, [t?.name ?? '']) : 1 }
+            let score = q ? matchScore(e.title, q, [t?.name ?? '']) : 1
+            let alias: string | undefined
+            for (const a of q ? (e.aliases ?? []) : []) {
+              const s = matchScore(a, q)
+              if (s > score) [score, alias] = [s, a]
+            }
+            return { e, t, score, alias }
           })
           .filter((x) => x.score > 0 && x.e.title)
           .sort((a, b) => b.score - a.score || b.e.updatedAt - a.e.updatedAt)
           .slice(0, 6)
-        return scored.map(({ e, t }) => ({
+        return scored.map(({ e, t, alias }) => ({
           id: e.id,
           title: e.title,
+          ...(alias ? { alias } : {}),
           typeName: t?.name ?? '',
           icon: t?.icon ?? 'StickyNote',
           color: t?.color ?? 'violet',

@@ -492,7 +492,11 @@ export function createImportedStory(
     const type = Object.values(doc.entityTypes).find((x) => x.presetKey === key && !x.deletedAt)
     if (!type)
       throw new ops.OpError(`This space has no ${n.kind === 'place' ? 'Locations' : 'Characters'}`)
-    apply(ops.createEntity(doc, { typeId: type.id, title: n.name.trim() }, ctx).patches)
+    const r = ops.createEntity(doc, { typeId: type.id, title: n.name.trim() }, ctx)
+    apply(r.patches)
+    // The short forms it was found by ("Mara" for Mara Quill) become its other names (D104).
+    const also = n.also.filter((a) => a.trim() && a.trim() !== n.name.trim())
+    if (also.length) apply(ops.updateEntity(doc, r.entity.id, { aliases: also }, ctx))
     made[n.kind]++
   }
 
