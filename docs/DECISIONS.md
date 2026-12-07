@@ -2150,3 +2150,28 @@ of the plan, after the acts.
 One shared step does all three (`startWriting` in core/manuscript), and it's one undo.
 The novel's empty-page hint is now "Write this scene — just start typing…", since
 "Chapter one begins here…" was wrong on every scene after the first.
+
+## D107 — Smart punctuation (2026-12-07)
+
+Writer's review P1-6. Typed quotes were straight (" and '), and "--" stayed two hyphens.
+Manuscripts need curly quotes and real dashes, and fixing them by hand later is easy to
+get wrong.
+
+**As you type,** in every document except scripts:
+
+- " and ' become curly. They open (“ ‘) at the start of a paragraph or after a space or
+  an opening bracket, and close (” ’) everywhere else, so "It's" gets an apostrophe.
+  After a dash a quote closes, because that's usually cut-off speech ("Wait—").
+- Two hyphens become an em dash (—), and three dots become "…".
+- **Backspace straight after** puts back exactly what you typed, for inches (5") or a
+  straight quote you meant.
+
+**Settings → Writing → Smart punctuation**, On or Off, kept on this computer (on unless
+turned off). It's checked as you type, so it applies at once, even in documents already
+open. Scripts (screenplays, stage plays) build their own editor and always keep plain
+punctuation, as screenplay format expects.
+
+**No new dependency.** The review suggested Tiptap's Typography extension (it needed a
+yes). Instead it's six input rules of our own (`editor/smartPunctuation.ts`) on Tiptap's
+built-in input-rule support, which also gives Backspace-to-undo. Text that's pasted or
+imported is left as it is; only typing changes.

@@ -9,8 +9,10 @@ import {
   applyTextSize,
   browserStorage,
   loadDocumentDefaults,
+  loadSmartPunctuation,
   loadTextSize,
   saveDocumentDefaults,
+  saveSmartPunctuation,
   saveTextSize,
   TEXT_SIZES,
   type DocumentDefaults,
@@ -45,6 +47,37 @@ export function TextSizeSetting() {
         onChange={choose}
       />
     </div>
+  )
+}
+
+export function WritingPreferences() {
+  const [on, setOn] = useState(() => loadSmartPunctuation(browserStorage()))
+  const choose = (next: 'on' | 'off') => {
+    setOn(next === 'on')
+    saveSmartPunctuation(browserStorage(), next === 'on')
+  }
+  return (
+    <Panel title="Writing">
+      <div className={styles.row}>
+        <div>
+          <h3 className={styles.label}>Smart punctuation</h3>
+          <p className={styles.hint}>
+            As you type, straight quotes become curly (“ ” ‘ ’), two hyphens become a dash (—) and
+            three dots become “…”. Press Backspace straight after to keep what you typed. Scripts
+            always keep plain punctuation.
+          </p>
+        </div>
+        <Segmented
+          label="Smart punctuation"
+          options={[
+            { value: 'on', label: 'On' },
+            { value: 'off', label: 'Off' },
+          ]}
+          value={on ? 'on' : 'off'}
+          onChange={choose}
+        />
+      </div>
+    </Panel>
   )
 }
 

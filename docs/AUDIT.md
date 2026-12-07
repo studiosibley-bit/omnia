@@ -391,6 +391,8 @@ the settings for looks and new documents.
   full width), typewriter scrolling and dim the rest in Focus.
 - 2026-12-07 — D106: P1-5, Start writing without planning first (new story, empty
   Manuscript, and Add a chapter in the editor's scene list).
+- 2026-12-07 — D107: P1-6, smart punctuation as you type (curly quotes, em dash, …), with
+  a Settings switch; no new dependency.
 
 ## Suggested batches
 

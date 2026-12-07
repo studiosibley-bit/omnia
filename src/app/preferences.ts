@@ -125,3 +125,25 @@ export function saveFocusOptions(storage: Storage | undefined, o: FocusOptions) 
     /* Not saved; it still applies until the app is closed. */
   }
 }
+
+/* ---------- Smart punctuation (D107) ---------- */
+
+const SMART_KEY = 'studio.smartPunctuation'
+
+/** Curly quotes, em dashes and "…" as you type. On unless turned off. */
+export function loadSmartPunctuation(storage: Storage | undefined): boolean {
+  try {
+    return storage?.getItem(SMART_KEY) !== 'off'
+  } catch {
+    return true
+  }
+}
+
+export function saveSmartPunctuation(storage: Storage | undefined, on: boolean) {
+  try {
+    if (on) storage?.removeItem(SMART_KEY)
+    else storage?.setItem(SMART_KEY, 'off')
+  } catch {
+    /* Not saved; it still applies until the app is closed. */
+  }
+}

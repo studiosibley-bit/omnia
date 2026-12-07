@@ -36,7 +36,12 @@ import { Segmented } from '../../ui/Segmented'
 import { toast } from '../../ui/toast'
 import { appVersion, findUpdate, type FoundUpdate } from '../../ui/updates'
 import { AutoBackupSetting } from './AutoBackupSetting'
-import { DocumentDefaultsSettings, ShortcutsSetting, TextSizeSetting } from './PreferenceSettings'
+import {
+  DocumentDefaultsSettings,
+  ShortcutsSetting,
+  TextSizeSetting,
+  WritingPreferences,
+} from './PreferenceSettings'
 import styles from './SettingsPage.module.css'
 
 function storage(): Storage | undefined {
@@ -373,6 +378,8 @@ export function SettingsPage() {
           )}
         </div>
       </Panel>
+
+      <WritingPreferences />
 
       <DocumentDefaultsSettings />
 

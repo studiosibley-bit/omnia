@@ -18,6 +18,7 @@ import { ImageView } from './ImageView'
 import { SearchReplace } from './searchReplace'
 import { Mention } from './mention'
 import { CurrentBlock } from './focusAids'
+import { SmartPunctuation } from './smartPunctuation'
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -181,6 +182,7 @@ export function documentExtensions(placeholder = 'Start writing…'): AnyExtensi
     PageBreak,
     Indent,
     Footnote,
+    SmartPunctuation,
     ...sharedExtensions(placeholder),
   ]
 }
