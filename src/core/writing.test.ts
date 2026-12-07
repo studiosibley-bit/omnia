@@ -271,7 +271,7 @@ describe('organising writing (D68)', () => {
       page: 'a4',
       font: 'garamond',
       lineHeight: 2,
-      width: 'full',
+      width: 'reading',
     })
   })
 

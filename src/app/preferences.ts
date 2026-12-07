@@ -93,3 +93,35 @@ export function browserStorage(): Storage | undefined {
     return undefined
   }
 }
+
+/* ---------- Focus mode (D105) ---------- */
+
+export interface FocusOptions {
+  /** Keep the line you're on in the middle of the screen. */
+  typewriter: boolean
+  /** Fade every paragraph but the one you're in. */
+  dim: boolean
+}
+
+const FOCUS_KEY = 'studio.focusOptions'
+export const DEFAULT_FOCUS: FocusOptions = { typewriter: true, dim: false }
+
+export function loadFocusOptions(storage: Storage | undefined): FocusOptions {
+  try {
+    const v = JSON.parse(storage?.getItem(FOCUS_KEY) ?? '{}') as Partial<FocusOptions> | null
+    return {
+      typewriter: typeof v?.typewriter === 'boolean' ? v.typewriter : DEFAULT_FOCUS.typewriter,
+      dim: typeof v?.dim === 'boolean' ? v.dim : DEFAULT_FOCUS.dim,
+    }
+  } catch {
+    return DEFAULT_FOCUS
+  }
+}
+
+export function saveFocusOptions(storage: Storage | undefined, o: FocusOptions) {
+  try {
+    storage?.setItem(FOCUS_KEY, JSON.stringify(o))
+  } catch {
+    /* Not saved; it still applies until the app is closed. */
+  }
+}

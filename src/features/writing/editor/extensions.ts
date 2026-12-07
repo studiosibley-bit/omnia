@@ -17,6 +17,7 @@ import StarterKit from '@tiptap/starter-kit'
 import { ImageView } from './ImageView'
 import { SearchReplace } from './searchReplace'
 import { Mention } from './mention'
+import { CurrentBlock } from './focusAids'
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -160,6 +161,7 @@ export function sharedExtensions(placeholder: string): AnyExtension[] {
     SearchReplace,
     Comment,
     Mention,
+    CurrentBlock,
     Placeholder.configure({ placeholder, includeChildren: false }),
   ]
 }

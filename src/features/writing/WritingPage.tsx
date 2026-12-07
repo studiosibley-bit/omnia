@@ -11,6 +11,14 @@
  */
 import type { Editor } from '@tiptap/core'
 import {
+  browserStorage,
+  loadFocusOptions,
+  saveFocusOptions,
+  type FocusOptions,
+} from '../../app/preferences'
+import { useTypewriter } from './editor/focusAids'
+import {
+  AlignVerticalJustifyCenter,
   ChevronLeft,
   Copy,
   Download,
@@ -21,6 +29,7 @@ import {
   Folder,
   PanelLeft,
   PanelRight,
+  Pilcrow,
   Plus,
   Printer,
   Star,
@@ -150,6 +159,15 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
     showPanel ? (small ? setSmallPanel(false) : setPanelOpen(false)) : openPanel()
   const [find, setFind] = useState(false)
   const [focus, setFocus] = useState(false)
+  // Focus mode's aids, remembered on this computer (D105).
+  const [focusOpts, setFocusOpts] = useState(() => loadFocusOptions(browserStorage()))
+  const setFocusOpt = (changes: Partial<FocusOptions>) =>
+    setFocusOpts((o) => {
+      const next = { ...o, ...changes }
+      saveFocusOptions(browserStorage(), next)
+      return next
+    })
+  useTypewriter(editor, focus && focusOpts.typewriter)
   const script = isScript(d.kind)
   // Paper, type, header and footer come from the story when it has one (D77).
   const setup = pageSetupOf(doc, d)
@@ -246,7 +264,12 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
   const title = scene ? titleOf(doc, d) : d.title
 
   return (
-    <div className={styles.page} data-focus={focus || undefined}>
+    <div
+      className={styles.page}
+      data-focus={focus || undefined}
+      data-typewriter={(focus && focusOpts.typewriter) || undefined}
+      data-dim={(focus && focusOpts.dim) || undefined}
+    >
       <header className={styles.head}>
         <Link className={styles.back} to={`${base}/write`} title="All writing">
           <ChevronLeft size={16} aria-hidden="true" /> Writing
@@ -316,7 +339,7 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
         {!script && (
           <span
             className={styles.viewToggle}
-            title="Continuous: the full-width writing area. Page layout: real pages, with margins, headers, footers and page breaks."
+            title="Continuous: one flowing column, easy to read. Page layout: real pages, with margins, headers, footers and page breaks."
           >
             <Segmented
               label="View"
@@ -340,6 +363,28 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
               }
             />
           </span>
+        )}
+        {focus && (
+          <>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-pressed={focusOpts.typewriter}
+              title="Keep the line you’re typing in the middle of the screen"
+              onClick={() => setFocusOpt({ typewriter: !focusOpts.typewriter })}
+            >
+              <AlignVerticalJustifyCenter size={15} aria-hidden="true" /> Typewriter
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-pressed={focusOpts.dim}
+              title="Fade every paragraph but the one you’re writing"
+              onClick={() => setFocusOpt({ dim: !focusOpts.dim })}
+            >
+              <Pilcrow size={15} aria-hidden="true" /> Dim the rest
+            </Button>
+          </>
         )}
         <Button
           variant={focus ? 'secondary' : 'ghost'}

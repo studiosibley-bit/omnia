@@ -34,9 +34,10 @@ export interface KindInfo {
   starter: () => RichContent
 }
 
-// Every kind writes full width by default (D71); paper and margins are for the page view and exports.
+// Continuous view writes in a reading column of about 70 characters by default (D105; it was
+// full width, D71); paper and margins are for the page view and exports.
 const PAGE: WritingSettings = {
-  width: 'full',
+  width: 'reading',
   page: 'letter',
   orientation: 'portrait',
   margins: { top: 1, right: 1, bottom: 1, left: 1 },

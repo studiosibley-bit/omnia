@@ -696,7 +696,7 @@ export interface WritingSettings {
   size?: number
   lineHeight?: number
   /** Width of the writing area in the continuous view: the whole page (default, D71) or a reading column. */
-  width?: 'full' | 'narrow' | 'medium' | 'wide'
+  width?: 'reading' | 'full' | 'narrow' | 'medium' | 'wide'
   /** Indent the first line of each paragraph (books) rather than spacing paragraphs apart. */
   indent?: boolean
   /** Space after each paragraph, in lines (when not indenting). */

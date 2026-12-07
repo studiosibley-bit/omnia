@@ -33,9 +33,9 @@ describe('page setup (D71)', () => {
     ).toBeCloseTo(5.83 / 2 - 0.5)
   })
 
-  it('gives each kind sensible defaults: full width, a real page', () => {
+  it('gives each kind sensible defaults: a reading column, a real page', () => {
     expect(settingsOf({ kind: 'essay', settings: {} })).toMatchObject({
-      width: 'full',
+      width: 'reading',
       page: 'letter',
       font: 'times',
       lineHeight: 2,

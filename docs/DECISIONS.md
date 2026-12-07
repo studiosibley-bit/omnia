@@ -2102,3 +2102,27 @@ list finds an entry by any of them and shows which one matched ("Wren Calloway �
 When **Import a story** makes a character, the short forms it was found by ("Mara" for
 Mara Quill) become its other names. Stored as `aliases` on the entry: optional, so older
 files and backups load as they are.
+
+## D105 — A reading column, typewriter scrolling, dim the rest (2026-12-07)
+
+Writer's review P1-4. Prose ran across the whole writing area, about 154 characters a
+line in Focus on a laptop. Comfortable reading is 60 to 75.
+
+**A reading column in Continuous view.** Prose in Continuous view is now set in a
+**Reading column** by default, about 70 characters a line (33em, measured at 65 to 73 in
+Georgia). That's true in Focus and out of it. This replaces D71's full-width default, at
+the user's request: "the column could be just for the continuous mode". It's still not a
+card: the page is unboxed and the margins just grow. **Full**, Wide, Medium and Narrow
+are still in Details → "Width while writing", and a document that chose one keeps it.
+Page layout (paper and margins) and scripts set their own line length, so they're
+unchanged. Documents only store the settings that were changed, so every document that
+never picked a width gets the column.
+
+**Two Focus options**, as buttons in Focus's faded top bar, remembered on this computer:
+
+- **Typewriter** (on by default): the line you're typing stays in the middle of the
+  screen. It follows typing and moving with the keys, but not clicks, so clicking
+  somewhere doesn't make the page jump. There's room below the last line so it can sit
+  in the middle too.
+- **Dim the rest** (off by default): every paragraph fades except the one you're in. A
+  small editor add-on marks the current paragraph (`doc-current`). No new dependencies.

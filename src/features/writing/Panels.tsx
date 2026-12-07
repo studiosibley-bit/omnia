@@ -246,9 +246,10 @@ function DetailsPanel({ doc, document: d }: { doc: SpaceDoc; document: WritingDo
           <span>Width while writing</span>
           <select
             className={styles.input}
-            value={s.width ?? 'full'}
+            value={s.width ?? 'reading'}
             onChange={(e) => set({ width: e.target.value as WritingSettings['width'] })}
           >
+            <option value="reading">Reading column — about 70 characters a line</option>
             <option value="full">Full — the whole writing area</option>
             <option value="wide">Wide column</option>
             <option value="medium">Medium column</option>

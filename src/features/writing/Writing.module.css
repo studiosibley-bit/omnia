@@ -120,6 +120,21 @@
   padding-top: 12vh;
 }
 
+/* Typewriter scrolling: room below, so even the last line can sit in the middle. */
+.page[data-typewriter] .scroller {
+  padding-bottom: 55vh;
+}
+
+/* Dim the rest: every paragraph fades but the one you're in. */
+.page[data-dim] .canvas :global(.doc-prose) > :not(:global(.doc-current)) {
+  opacity: 0.3;
+  transition: opacity 0.25s;
+}
+
+.page[data-dim] .canvas :global(.doc-prose) > :global(.doc-current) {
+  transition: opacity 0.1s;
+}
+
 /* ---------- Toolbar ---------- */
 .toolbar {
   position: relative;
@@ -301,7 +316,7 @@
 /* ---------- The page ---------- */
 .canvas {
   --doc-font: Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, serif;
-  /* Full width by default (D71); a reading column only if chosen. */
+  /* No limit unless a column is chosen; the default is the reading column (D105). */
   --doc-measure: none;
   width: 100%;
   margin: 0 auto;
@@ -313,6 +328,11 @@
 
 .canvas[data-font='courier'] {
   --doc-font: 'Courier Prime', 'Courier New', Courier, monospace;
+}
+
+.canvas[data-width='reading'] {
+  /* About 70 characters a line in a book face (D105). */
+  --doc-measure: 33em;
 }
 
 .canvas[data-width='narrow'] {

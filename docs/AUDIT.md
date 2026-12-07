@@ -387,6 +387,8 @@ the settings for looks and new documents.
   automatic backups. Still to do from its Priority 1 list: P1-3 to P1-8 (P1-6 needs a yes
   for a small dependency first).
 - 2026-12-07 — D104: P1-3, mentions that read like prose, and other names ("Also called").
+- 2026-12-07 — D105: P1-4, a reading column by default in Continuous view (replacing D71's
+  full width), typewriter scrolling and dim the rest in Focus.
 
 ## Suggested batches
 
