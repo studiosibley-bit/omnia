@@ -2196,3 +2196,52 @@ either one fits it. Prose in Page layout already shrank to fit any width.
 
 **Names stay on one line** in the Characters list, shortened with "…"; the full name
 shows on hover. Long theme tags on the story header were already done in D103 (B3).
+
+## D109 — A full-length book stays quick (2026-12-07)
+
+Writer's review P1-8. The examples are small, so nobody knew how the app copes with a
+real book. Now there's a test book to find out: **150,000 words in 80 chapters and 300
+scenes, with 200 entries and 50 pictures** (`core/examples/bigBook.ts`), built through
+ordinary operations like the other examples. Development builds offer it under
+Library → Examples → "Full-length book (speed test)"; a release build leaves it out.
+`bigBook.test.ts` checks its size and times the core work on it, with generous limits
+so only a real slowdown fails.
+
+**What it measured** (in the browser; the development build, so a release is faster):
+
+| | Time |
+| --- | --- |
+| Make the test book (with its pictures) | 0.3 s |
+| Open the space from the library | 0.13 s |
+| Writing page | 0.15 s |
+| Manuscript tab (all 150,000 words drawn) | about 0.13 s |
+| Search, per letter typed | about 30 ms |
+| Export as Markdown, text or web page (core) | under 5 ms |
+| Word export (core) | 0.16 s |
+| PDF export (core, about 500 pages) | about 3 s |
+| Back up the space with its pictures (core) | about 0.1 s |
+| **Outline tab** | **1.5 s → 60 ms** |
+| **Timeline tab** | **0.76 s → under 50 ms** |
+| **The save after a pause in typing** | **146 ms → 60 ms** |
+
+Typing itself was smooth throughout (keystrokes under 16 ms).
+
+**What changed:**
+
+- **Boxes that grow with their text are fitted together** (`ui/AutoTextarea`). Each box
+  used to measure itself straight after the one before it changed size, making the
+  browser lay out the page again for every box; the Outline has one per line (380 for
+  this book), so it froze for 1.5 s. Now they're gathered up and fitted in one pass
+  before the page is drawn. Helps every page with many such boxes, not just big books.
+- **The scene list beside the writing only redraws the scenes that changed**
+  (`StoryOrganizer`'s rows are memoised with steady actions). Every save used to redraw
+  all 300 rows and their menus.
+- **A long PDF says it's coming.** Laying out a whole book as a PDF takes about 3 s, and
+  the app can't respond meanwhile; past 20,000 words, "Making the PDF…" shows first.
+
+**What didn't need changing:** the review guessed the Manuscript tab would be the
+problem, since it draws every scene at once. It isn't: all 150,000 words take about
+0.13 s. (A first measurement said 1 s, but that was the browser pane slowing down its
+screen updates, not the app.) Holding every document's text in memory is fine at this
+size, so drawing only the scenes on screen would add complexity for no gain; worth
+revisiting only for books several times this long.

@@ -27,7 +27,9 @@ import { Menu } from '../../ui/Menu'
 import { toast } from '../../ui/toast'
 import { pickFile, saveFile, today } from '../../ui/download'
 import { backupDue, ImportError, safeName } from '../../core/exchange'
-import { EXAMPLES } from '../../core/examples'
+import { EXAMPLES, type ExampleResult } from '../../core/examples'
+import { buildBigBook } from '../../core/examples/bigBook'
+import type { OpContext } from '../../core/ops'
 import { drawPicture } from '../../ui/images'
 import { retitleSpace, uniqueSpaceTitle } from '../../core/spaceNames'
 import type { Patch } from '../../core/patch'
@@ -93,12 +95,12 @@ export function LibraryPage() {
 
   /** An example space for each kind, with everything filled in (D101). */
   const [building, setBuilding] = useState(false)
-  async function openExample(kind: SpaceKind) {
-    const example = EXAMPLES.find((e) => e.kind === kind)
-    if (!example || building) return
+  async function openExample(kind: SpaceKind, build?: (ctx: OpContext) => ExampleResult) {
+    const make = build ?? EXAMPLES.find((e) => e.kind === kind)?.build
+    if (!make || building) return
     setBuilding(true)
     try {
-      const r = perform(`Create ${kind} example`, (ctx) => unique(example.build(ctx)))
+      const r = perform(`Create ${kind} example`, (ctx) => unique(make(ctx)))
       if (!r) return
       await putRevisions(r.revisions)
       const drawn = await Promise.all(
@@ -127,7 +129,18 @@ export function LibraryPage() {
           <Sparkles size={15} aria-hidden="true" /> {building ? 'Setting up…' : 'Examples'}
         </Button>
       }
-      items={EXAMPLES.map((e) => ({ label: e.label, onSelect: () => void openExample(e.kind) }))}
+      items={[
+        ...EXAMPLES.map((e) => ({ label: e.label, onSelect: () => void openExample(e.kind) })),
+        // A 150,000-word book for speed testing (D109); development builds only.
+        ...(import.meta.env.DEV
+          ? [
+              {
+                label: 'Full-length book (speed test)',
+                onSelect: () => void openExample('story', buildBigBook),
+              },
+            ]
+          : []),
+      ]}
     />
   )
 

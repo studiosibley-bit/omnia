@@ -8,7 +8,7 @@
  * put it inside); duplicate; add a scene to a part; jump back to the plan.
  */
 import { BookPlus, ChevronRight, Copy, Ellipsis, ListTree, Plus } from 'lucide-react'
-import { useState, type DragEvent, type ReactNode } from 'react'
+import { memo, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
 import { newId } from '../../core/ids'
@@ -112,28 +112,33 @@ export function StoryOrganizer({
     open(id)
   }
 
-  const dragProps = (n: PlanNode) => ({
-    draggable: true,
-    onDragStart: (e: DragEvent) => {
-      e.dataTransfer.setData(DRAG, n.id)
-      e.dataTransfer.effectAllowed = 'move'
-    },
-    onDragOver: (e: DragEvent) => {
-      if (!e.dataTransfer.types.includes(DRAG)) return
-      e.preventDefault()
-      e.currentTarget.setAttribute('data-drop', '')
-    },
-    onDragLeave: (e: DragEvent) => e.currentTarget.removeAttribute('data-drop'),
-    onDrop: (e: DragEvent) => {
-      e.currentTarget.removeAttribute('data-drop')
-      const id = e.dataTransfer.getData(DRAG)
-      if (id) {
-        e.preventDefault()
-        move(id, n)
-      }
-    },
+  // Scene rows only redraw when their own scene changes (review P1-8, D109): with
+  // 300 scenes, redrawing every row on each save made typing stutter. So rows get
+  // these stable actions, which always call the latest versions below.
+  const latest = useRef({ open, move, duplicate, openPlan })
+  useLayoutEffect(() => {
+    latest.current = { open, move, duplicate, openPlan }
   })
+  const actions: RowActions = useMemo(
+    () => ({
+      open: (id) => latest.current.open(id),
+      move: (id, target) => latest.current.move(id, target),
+      duplicate: (id, title) => latest.current.duplicate(id, title),
+      openPlan: (id) => latest.current.openPlan(id),
+    }),
+    [],
+  )
 
+  function duplicate(id: ID, title: string) {
+    perform('Duplicate scene', (ctx, d) => duplicateScene(d!, storyId, id, ctx))
+    toast(`Duplicated “${title}”`, { action: { label: 'Undo', run: () => undo() } })
+  }
+
+  function openPlan(id: ID) {
+    navigate(`/space/${doc.space.id}/story/${storyId}?view=outline&scene=${id}`)
+  }
+
+  const dragProps = (n: PlanNode) => dragHandlers(n, move)
   const rows = (nodes: PlanNode[], depth: number): ReactNode[] =>
     nodes
       .filter((n) => n.kind !== 'note')
@@ -141,60 +146,19 @@ export function StoryOrganizer({
         const scene = isLeafKind(n.kind)
         const title = readText(n.text) || (scene ? 'Untitled scene' : 'Untitled')
         const written = docs.get(n.id)
-        if (scene) {
-          const status = n.status ?? 'idea'
+        if (scene)
           return [
-            <li
+            <SceneRow
               key={n.id}
-              className={styles.orgRow}
-              data-current={n.id === currentNodeId || undefined}
-            >
-              <button
-                type="button"
-                className={styles.orgScene}
-                style={{ paddingLeft: `${0.4 + depth * 0.6}rem` }}
-                title={`${title} — ${written?.words ? `${written.words.toLocaleString()} words` : 'not written yet'} · ${status}`}
-                onClick={() => open(n.id)}
-                {...dragProps(n)}
-              >
-                <span className={styles.orgDot} data-status={status} aria-label={status} />
-                <span className={styles.orgNum}>{numbers.get(n.id)}</span>
-                <span className={styles.navTitle}>{title}</span>
-                <span className={styles.navWords}>
-                  {written?.words ? written.words.toLocaleString() : ''}
-                </span>
-              </button>
-              <Menu
-                align="end"
-                trigger={
-                  <button type="button" className={styles.orgMenu} aria-label={`More for ${title}`}>
-                    <Ellipsis size={14} />
-                  </button>
-                }
-                items={[
-                  {
-                    label: 'Duplicate scene',
-                    icon: Copy,
-                    onSelect: () => {
-                      perform('Duplicate scene', (ctx, d) => duplicateScene(d!, storyId, n.id, ctx))
-                      toast(`Duplicated “${title}”`, {
-                        action: { label: 'Undo', run: () => undo() },
-                      })
-                    },
-                  },
-                  {
-                    label: 'Open its plan',
-                    icon: ListTree,
-                    onSelect: () =>
-                      navigate(
-                        `/space/${doc.space.id}/story/${storyId}?view=outline&scene=${n.id}`,
-                      ),
-                  },
-                ]}
-              />
-            </li>,
+              node={n}
+              depth={depth}
+              title={title}
+              number={numbers.get(n.id)}
+              words={written?.words ?? 0}
+              current={n.id === currentNodeId}
+              actions={actions}
+            />,
           ]
-        }
         // A part: act, chapter, beat… Its words are its scenes' words.
         const words = scenesWithin(n).reduce((sum, sc) => sum + (docs.get(sc.id)?.words ?? 0), 0)
         const isClosed = closed.has(n.id)
@@ -302,3 +266,84 @@ function findKind(plan: StoryPlan, id: ID) {
   }
   return walk(plan.outline.nodes)?.kind
 }
+
+interface RowActions {
+  open: (id: ID) => void
+  move: (id: ID, target: PlanNode) => void
+  duplicate: (id: ID, title: string) => void
+  openPlan: (id: ID) => void
+}
+
+/** Drag a row onto another to move it there. */
+function dragHandlers(n: PlanNode, move: (id: ID, target: PlanNode) => void) {
+  return {
+    draggable: true,
+    onDragStart: (e: DragEvent) => {
+      e.dataTransfer.setData(DRAG, n.id)
+      e.dataTransfer.effectAllowed = 'move'
+    },
+    onDragOver: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes(DRAG)) return
+      e.preventDefault()
+      e.currentTarget.setAttribute('data-drop', '')
+    },
+    onDragLeave: (e: DragEvent) => e.currentTarget.removeAttribute('data-drop'),
+    onDrop: (e: DragEvent) => {
+      e.currentTarget.removeAttribute('data-drop')
+      const id = e.dataTransfer.getData(DRAG)
+      if (id) {
+        e.preventDefault()
+        move(id, n)
+      }
+    },
+  }
+}
+
+const SceneRow = memo(function SceneRow({
+  node: n,
+  depth,
+  title,
+  number,
+  words,
+  current,
+  actions,
+}: {
+  node: PlanNode
+  depth: number
+  title: string
+  number: number | undefined
+  words: number
+  current: boolean
+  actions: RowActions
+}) {
+  const status = n.status ?? 'idea'
+  return (
+    <li className={styles.orgRow} data-current={current || undefined}>
+      <button
+        type="button"
+        className={styles.orgScene}
+        style={{ paddingLeft: `${0.4 + depth * 0.6}rem` }}
+        title={`${title} — ${words ? `${words.toLocaleString()} words` : 'not written yet'} · ${status}`}
+        onClick={() => actions.open(n.id)}
+        {...dragHandlers(n, actions.move)}
+      >
+        <span className={styles.orgDot} data-status={status} aria-label={status} />
+        <span className={styles.orgNum}>{number}</span>
+        <span className={styles.navTitle}>{title}</span>
+        <span className={styles.navWords}>{words ? words.toLocaleString() : ''}</span>
+      </button>
+      <Menu
+        align="end"
+        trigger={
+          <button type="button" className={styles.orgMenu} aria-label={`More for ${title}`}>
+            <Ellipsis size={14} />
+          </button>
+        }
+        items={[
+          { label: 'Duplicate scene', icon: Copy, onSelect: () => actions.duplicate(n.id, title) },
+          { label: 'Open its plan', icon: ListTree, onSelect: () => actions.openPlan(n.id) },
+        ]}
+      />
+    </li>
+  )
+})

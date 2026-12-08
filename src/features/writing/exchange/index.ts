@@ -21,9 +21,10 @@ import {
   printHtml,
   toFountain,
 } from '../../../core/documentExport'
-import { fromPlainText } from '../../../core/richText'
+import { countWords, fromPlainText } from '../../../core/richText'
 import { isScript, settingsOf } from '../../../core/writing'
 import { saveFile } from '../../../ui/download'
+import { toast } from '../../../ui/toast'
 import { prepareImage } from '../../../ui/images'
 import { documentExtensions } from '../editor/extensions'
 
@@ -70,6 +71,12 @@ export async function exportDocument(d: Doc, format: ExportFormat, loadImage: Lo
     case 'pdf': {
       // Also loaded only when needed: the PDF maker and its fonts.
       const { browserPdfImageLoader, toPdf } = await import('./pdf')
+      // A whole book takes a few seconds to lay out (about 3 for 150,000 words,
+      // D109), and the app can't respond meanwhile: say so first, and let it show.
+      if (countWords(d.content) > 20_000) {
+        toast('Making the PDF… this takes a few seconds for a long book.')
+        await new Promise((r) => setTimeout(r, 60))
+      }
       const blob = await toPdf(d, browserPdfImageLoader(loadImage))
       await saveFile(
         new Uint8Array(await blob.arrayBuffer()),

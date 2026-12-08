@@ -14,6 +14,31 @@ interface Props extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'onCha
   onEnter?: () => void
 }
 
+/*
+ * Fitting a box to its text means measuring it, and measuring right after
+ * another box changed size makes the browser lay the page out again. With
+ * hundreds of boxes (a full-length book's outline: 380 lines) that froze the
+ * page for over a second (review P1-8, D109). So boxes that need fitting are
+ * gathered up and fitted together, before the page is drawn: every box reset,
+ * then every box measured (one layout), then every height set.
+ */
+const waiting = new Set<HTMLTextAreaElement>()
+
+function fitLater(el: HTMLTextAreaElement) {
+  if (waiting.size === 0) queueMicrotask(fitAll)
+  waiting.add(el)
+}
+
+function fitAll() {
+  const els = [...waiting].filter((el) => el.isConnected)
+  waiting.clear()
+  for (const el of els) el.style.height = 'auto'
+  const heights = els.map((el) => el.scrollHeight)
+  els.forEach((el, i) => {
+    el.style.height = `${heights[i]}px`
+  })
+}
+
 /** A borderless textarea that grows with its content — the editing surface for entries. */
 export const AutoTextarea = forwardRef<HTMLTextAreaElement, Props>(function AutoTextarea(
   { value, onChange, singleLine, onEnter, onKeyDown, rows = 1, ...rest },
@@ -23,10 +48,7 @@ export const AutoTextarea = forwardRef<HTMLTextAreaElement, Props>(function Auto
   useImperativeHandle(forwarded, () => ref.current!, [])
 
   useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${el.scrollHeight}px`
+    if (ref.current) fitLater(ref.current)
   }, [value])
 
   // When the box gets narrower or wider (a window resize, a panel opening), its
@@ -38,8 +60,7 @@ export const AutoTextarea = forwardRef<HTMLTextAreaElement, Props>(function Auto
     const ro = new ResizeObserver(() => {
       if (el.clientWidth === width) return
       width = el.clientWidth
-      el.style.height = 'auto'
-      el.style.height = `${el.scrollHeight}px`
+      fitLater(el)
     })
     ro.observe(el)
     return () => ro.disconnect()

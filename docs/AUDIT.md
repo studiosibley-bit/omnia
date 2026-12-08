@@ -395,6 +395,9 @@ the settings for looks and new documents.
   a Settings switch; no new dependency.
 - 2026-12-07 — D108: P1-7, hide the sidebar with ⌘\ (or the top bar button), smaller
   minimum for screenplay pages, character names on one line.
+- 2026-12-07 — D109: P1-8, a 150,000-word test book (development builds) and timings;
+  Outline 1.5 s → 60 ms and Timeline 0.76 s → 50 ms (growing text boxes fitted in one
+  pass), lighter saves while writing, a notice before long PDFs.
 
 ## Suggested batches
 
