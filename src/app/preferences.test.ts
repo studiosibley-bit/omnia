@@ -74,3 +74,20 @@ describe('sidebar hidden (D108)', () => {
     expect(loadSidebarHidden(undefined)).toBe(false)
   })
 })
+
+describe('manuscript write mode (D110)', () => {
+  it('reads unless writing was chosen, and remembers', async () => {
+    const { loadManuscriptWrite, saveManuscriptWrite } = await import('./preferences')
+    const store = new Map<string, string>()
+    const storage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    } as unknown as Storage
+    expect(loadManuscriptWrite(storage)).toBe(false)
+    saveManuscriptWrite(storage, true)
+    expect(loadManuscriptWrite(storage)).toBe(true)
+    saveManuscriptWrite(storage, false)
+    expect(loadManuscriptWrite(storage)).toBe(false)
+  })
+})

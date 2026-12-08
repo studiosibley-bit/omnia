@@ -2245,3 +2245,35 @@ problem, since it draws every scene at once. It isn't: all 150,000 words take ab
 screen updates, not the app.) Holding every document's text in memory is fine at this
 size, so drawing only the scenes on screen would add complexity for no gain; worth
 revisiting only for books several times this long.
+
+## D110 — Write straight through the book (2026-12-07)
+
+Writer's review P2-1. Drafting and revising cross scene boundaries all the time, but the
+Manuscript tab could only be read; each scene meant clicking "Write" and leaving.
+
+**The Manuscript tab has Read and Write** (a switch beside Export, remembered on this
+computer; Read unless you choose Write). In Write, every scene is its own editor, one after
+another under the same chapter headings as Read, and **each still saves to its own
+document** — so versions, comments, word counts and the Writing Studio are unchanged.
+
+- **↑ / ↓ (and ← / →) at the edge of a scene carry on into the next or previous one**, so
+  you can move through the book without the mouse.
+- **One toolbar** stays in view above the pages and works on whichever scene you're in;
+  @-mentions work as usual. Comments, versions and find stay in the Writing Studio: each
+  scene's "Open" goes there.
+- **Scenes not written yet** say "Start writing it here", which makes the scene's document
+  and puts the caret in it, without leaving the page.
+- **Only scenes near the screen get an editor** (about two screens either way). The rest
+  show their words exactly as in Read, styled to match, so the page doesn't jump when an
+  editor appears. On the 150,000-word test book (D109) there are never more than about
+  three editors at once; opening Write takes about 0.3 s, and a save while typing about
+  70 ms (development build). Jumping from the contents goes straight there rather than
+  gliding, so it doesn't open and close an editor for every scene on the way.
+- Editors opened this way don't count as "opening" the document: no Recent entry, and no
+  "coming back after a break" version just for scrolling past (`DocumentEditor`'s
+  `embedded`).
+
+**Not included:** screenplays keep Read only. Script scenes use their own editor and
+pagination, and writing them one after another needs its own design. Joining or splitting
+scenes by typing (Backspace at a scene's start) isn't offered: scenes are separate
+documents, and merging is better done deliberately in the outline.

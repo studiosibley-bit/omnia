@@ -429,3 +429,58 @@
 .empty p {
   margin: 0;
 }
+
+/* ---------- Read / Write (D110) ---------- */
+
+/* The toolbar for whichever scene you're writing in, kept in view above the pages. */
+.writeBar {
+  position: sticky;
+  top: calc(var(--topbar-height) + var(--planbar-height, 0px));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin: calc(var(--space-6) * -1) calc(var(--space-7, 40px) * -1) var(--space-5);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.writeBar > p {
+  margin: 0;
+  padding: 0 var(--space-4);
+}
+
+.writeBar > * {
+  flex: 1;
+  border-bottom: 0;
+}
+
+.sceneEditor {
+  margin: 0 0 1em;
+  border-radius: var(--radius-sm);
+}
+
+/* The editor looks like Read mode's text, so nothing shifts when it appears. */
+.msEditor.msEditor :global(.doc-prose) {
+  min-height: 1.75em;
+  max-width: none;
+  padding: 0;
+}
+
+.msEditor.msEditor :global(.doc-prose) :global(p:last-child) {
+  margin-bottom: 0;
+}
+
+.startHere {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-style: normal;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

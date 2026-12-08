@@ -94,9 +94,10 @@ export function Toolbar({
 }: {
   editor: Editor
   spaceId: string
-  onFind: () => void
-  /** Comment on the selected words (D72). */
-  onComment: () => void
+  /** Find and replace; without it, no button (the Manuscript's Write mode, D110). */
+  onFind?: () => void
+  /** Comment on the selected words (D72); without it, no button. */
+  onComment?: () => void
 }) {
   const { saveImage } = useActions()
   const file = useRef<HTMLInputElement>(null)
@@ -402,13 +403,15 @@ export function Toolbar({
           <Superscript size={15} />
         </Tool>
         <CiteTool editor={editor} />
-        <Tool
-          label={st.hasSelection ? 'Comment on these words' : 'Comment (select some words first)'}
-          shortcut="⌥⌘M"
-          onRun={onComment}
-        >
-          <MessageSquarePlus size={15} />
-        </Tool>
+        {onComment && (
+          <Tool
+            label={st.hasSelection ? 'Comment on these words' : 'Comment (select some words first)'}
+            shortcut="⌥⌘M"
+            onRun={onComment}
+          >
+            <MessageSquarePlus size={15} />
+          </Tool>
+        )}
         <Tool label="Page break" shortcut="⌘Enter" onRun={() => run().setPageBreak().run()}>
           <SeparatorHorizontal size={15} />
         </Tool>
@@ -423,11 +426,13 @@ export function Toolbar({
         </Tool>
       </div>
 
-      <div className={styles.toolGroup}>
-        <Tool label="Find and replace" shortcut="⌘F" onRun={onFind}>
-          <Search size={15} />
-        </Tool>
-      </div>
+      {onFind && (
+        <div className={styles.toolGroup}>
+          <Tool label="Find and replace" shortcut="⌘F" onRun={onFind}>
+            <Search size={15} />
+          </Tool>
+        </div>
+      )}
 
       {linking !== null && (
         <form

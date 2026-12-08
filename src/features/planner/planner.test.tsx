@@ -185,6 +185,42 @@ describe('Story planner', () => {
     )
   })
 
+  it('Write mode: every scene is written right in the Manuscript, into its own document (D110)', async () => {
+    localStorage.removeItem('studio.manuscriptWrite')
+    const { s, plan, project, user } = await setup()
+    await user.click(await screen.findByRole('button', { name: /Start planning/ }))
+    await user.click(await screen.findByRole('tab', { name: 'Overview' }))
+    await user.click(screen.getByRole('button', { name: 'Add Scene' }))
+    await user.click(screen.getByRole('button', { name: 'Add Scene' }))
+    await user.click(screen.getByRole('tab', { name: 'Manuscript' }))
+    const [first, second] = scenesInOrder(plan()!.outline).map((r) => r.scene.id)
+    act(() => {
+      const r = s().perform('Write', (ctx, d) => ensureSceneDocument(d!, project.id, first!, ctx))!
+      s().perform('Write', (ctx, d) =>
+        setContent(d!, r.document.id, fromProse('It was cold.'), ctx),
+      )
+    })
+    await user.click(screen.getByRole('radio', { name: 'Write' }))
+    expect(localStorage.getItem('studio.manuscriptWrite')).toBe('yes')
+    // The written scene is an editor; the other offers to start here, without leaving.
+    const editor = await screen.findByRole('textbox', { name: 'Scene 1: Untitled scene' })
+    expect(editor).toHaveTextContent('It was cold.')
+    await user.click(screen.getByRole('button', { name: 'Start writing it here' }))
+    await waitFor(() =>
+      expect(Object.values(s().doc!.documents).filter((d) => d.planNodeId === second)).toHaveLength(
+        1,
+      ),
+    )
+    expect(
+      await screen.findByRole('textbox', { name: 'Scene 2: Untitled scene' }),
+    ).toBeInTheDocument()
+    // Back to reading.
+    await user.click(screen.getByRole('radio', { name: 'Read' }))
+    expect(screen.queryAllByRole('textbox', { name: /^Scene \d/ })).toHaveLength(0)
+    expect(screen.getByText('It was cold.')).toBeInTheDocument()
+    localStorage.removeItem('studio.manuscriptWrite')
+  })
+
   it('starts from a chosen structure and shows it as an outline', async () => {
     const { plan, user } = await setup()
     await user.click(await screen.findByRole('radio', { name: 'Save the Cat (15 beats)' }))

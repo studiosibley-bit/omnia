@@ -169,3 +169,23 @@ export function saveSidebarHidden(storage: Storage | undefined, hidden: boolean)
     /* Not saved; it still applies until the app is closed. */
   }
 }
+
+const MANUSCRIPT_KEY = 'studio.manuscriptWrite'
+
+/** Does the Manuscript tab open for writing straight through (D110)? Reading, unless chosen. */
+export function loadManuscriptWrite(storage: Storage | undefined): boolean {
+  try {
+    return storage?.getItem(MANUSCRIPT_KEY) === 'yes'
+  } catch {
+    return false
+  }
+}
+
+export function saveManuscriptWrite(storage: Storage | undefined, write: boolean) {
+  try {
+    if (write) storage?.setItem(MANUSCRIPT_KEY, 'yes')
+    else storage?.removeItem(MANUSCRIPT_KEY)
+  } catch {
+    /* Not saved; it still applies until the app is closed. */
+  }
+}

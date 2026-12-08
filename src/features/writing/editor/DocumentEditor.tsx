@@ -49,6 +49,8 @@ export function DocumentEditor({
   style,
   prepare,
   settings,
+  embedded = false,
+  label,
 }: {
   document: WritingDoc
   /** How it's set up, with its story's page setup filled in (D77); its own otherwise. */
@@ -60,6 +62,14 @@ export function DocumentEditor({
   onReady?: (editor: Editor | null) => void
   className?: string
   style?: CSSProperties
+  /**
+   * One of many editors on a page (the Manuscript tab's Write mode, D110): opening it
+   * isn't "opening the document" (no Recent entry, no version kept for coming back),
+   * since scenes open just by being scrolled past.
+   */
+  embedded?: boolean
+  /** What screen readers call it (the document's title, otherwise). */
+  label?: string
 }) {
   const { perform, keepRevision, listRevisions } = useActions()
   const store = useWorkspaceStore()
@@ -118,7 +128,7 @@ export function DocumentEditor({
         attributes: {
           class: 'doc-prose',
           spellcheck: 'true',
-          'aria-label': d.title || 'Document',
+          'aria-label': label || d.title || 'Document',
         },
       },
       onUpdate: ({ transaction: tr }) => {
@@ -213,10 +223,11 @@ export function DocumentEditor({
   useEffect(() => {
     if (!editor) return
     // Opening: note it for Recent; keep a version if coming back after a break.
-    perform('Open document', (ctx, doc) => markOpened(doc!, id, ctx), {
-      record: false,
-    })
-    if (d.words > 0 && Date.now() - d.updatedAt > SESSION)
+    if (!embedded)
+      perform('Open document', (ctx, doc) => markOpened(doc!, id, ctx), {
+        record: false,
+      })
+    if (!embedded && d.words > 0 && Date.now() - d.updatedAt > SESSION)
       void listRevisions(id).then((revs) => {
         if (!revs[0] || revs[0].createdAt < d.updatedAt) void keepRevision(id, { auto: true })
       })
@@ -351,7 +362,7 @@ export function DocumentEditor({
   useEffect(() => {
     const el = frame.current
     const scroller = el && scrollParent(el)
-    if (!editor || !scroller) return
+    if (!editor || !scroller || embedded) return
     let raf = 0
     const note = () => {
       cancelAnimationFrame(raf)
@@ -368,7 +379,7 @@ export function DocumentEditor({
       cancelAnimationFrame(raf)
       scroller.removeEventListener('scroll', note)
     }
-  }, [editor])
+  }, [editor, embedded])
   const shown = useRef(paged)
   useLayoutEffect(() => {
     if (shown.current === paged) return

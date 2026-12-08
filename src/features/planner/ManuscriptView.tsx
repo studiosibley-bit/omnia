@@ -7,9 +7,13 @@
  *
  * "Write" opens a scene in the Writing Studio, where its words, formatting and
  * version history live. Moving a scene in the outline moves its writing.
+ *
+ * Read / Write (D110): in Write mode every scene can be written right here, one
+ * after another (see ManuscriptWriter).
  */
+import type { Editor } from '@tiptap/core'
 import { Download, Maximize2, PenLine, ShieldCheck } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
 import { continuityIssues } from '../../core/continuity'
@@ -30,10 +34,16 @@ import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { saveFile } from '../../ui/download'
 import { toast } from '../../ui/toast'
-import { isScript, storySetup } from '../../core/writing'
+import { isScript, pageSetupOf, storySetup } from '../../core/writing'
+import { browserStorage, loadManuscriptWrite, saveManuscriptWrite } from '../../app/preferences'
+import { Toolbar } from '../writing/editor/Toolbar'
+import { MentionCard, MentionSuggest } from '../writing/editor/MentionSuggest'
+import { SceneWriter } from './ManuscriptWriter'
+import { useNearScenes } from './useNearScenes'
 import { exportDocument, type ExportFormat as WholeFormat } from '../writing/exchange'
 import { plural } from '../../ui/format'
 import { Menu } from '../../ui/Menu'
+import { Segmented } from '../../ui/Segmented'
 import { ContinuityPanel } from './ContinuityPanel'
 import type { PlanEdit } from './usePlanEdit'
 import styles from './Manuscript.module.css'
@@ -74,6 +84,54 @@ export function ManuscriptView({
   }, [doc])
   const sections = useMemo(() => manuscriptSections(plan, docs), [plan, docs])
   const issues = useMemo(() => continuityIssues(doc, plan), [doc, plan])
+
+  /* Write mode (D110): prose stories only; scripts are written scene by scene. */
+  const writable = !isScript(storyWritingKind(story.kind))
+  const [writeMode, setWriteMode] = useState(() => loadManuscriptWrite(browserStorage()))
+  const writing = writeMode && writable
+  const chooseWrite = (on: boolean) => {
+    setWriteMode(on)
+    saveManuscriptWrite(browserStorage(), on)
+  }
+  // The documents as stored (the editors show current names themselves).
+  const stored = useMemo(() => sceneDocuments(doc), [doc])
+  const pagesRef = useRef<HTMLDivElement>(null)
+  const sceneIds = useMemo(() => sections.map((s) => s.ref.scene.id), [sections])
+  const near = useNearScenes(pagesRef, writing, sceneIds)
+  const order = useRef(sceneIds)
+  useLayoutEffect(() => {
+    order.current = sceneIds
+  }, [sceneIds])
+  // Every scene editor that exists, and the one last written in (for the toolbar).
+  const editors = useRef(new Map<ID, Editor>())
+  const [active, setActive] = useState<Editor | null>(null)
+  const [focusNext, setFocusNext] = useState<ID | null>(null)
+  const onEditor = useCallback((id: ID, ed: Editor | null, gone?: Editor) => {
+    if (ed) {
+      editors.current.set(id, ed)
+      ed.on('focus', () => setActive(ed))
+      if (ed.isFocused) setActive(ed)
+    } else {
+      if (editors.current.get(id) === gone) editors.current.delete(id)
+      setActive((a) => (a === gone ? null : a))
+    }
+  }, [])
+  /** An arrow key past a scene's edge: on into the nearest scene with an editor that way. */
+  const onEdge = useCallback((id: ID, dir: 1 | -1) => {
+    const list = order.current
+    for (let i = list.indexOf(id) + dir; i >= 0 && i < list.length; i += dir) {
+      const ed = editors.current.get(list[i]!)
+      if (!ed) continue
+      ed.commands.focus(dir === 1 ? 'start' : 'end')
+      return true
+    }
+    return false
+  }, [])
+  /** A scene with nothing written yet: start its document and write it here. */
+  function startHere(sceneId: ID) {
+    const r = perform('Write scene', (ctx, d) => ensureSceneDocument(d!, story.id, sceneId, ctx))
+    if (r) setFocusNext(sceneId)
+  }
   const total = sections.reduce((n, s) => n + s.words, 0)
   const goal = plan.wordGoal ?? 0
   const pct = goal ? Math.min(100, Math.round((total / goal) * 100)) : 0
@@ -85,7 +143,11 @@ export function ManuscriptView({
   }
 
   const goTo = (id: ID) => {
-    document.getElementById(`ms-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    // While writing, jump straight there: gliding past every scene would open
+    // and close an editor for each one on the way (D110).
+    document
+      .getElementById(`ms-${id}`)
+      ?.scrollIntoView({ behavior: writing ? 'auto' : 'smooth', block: 'start' })
     setFlash(id)
     window.setTimeout(() => setFlash((f) => (f === id ? null : f)), 1600)
   }
@@ -153,6 +215,17 @@ export function ManuscriptView({
             <span className={styles.hint}>{pct === 0 && total > 0 ? 'under 1%' : `${pct}%`}</span>
           )}
         </div>
+        {writable && (
+          <Segmented
+            label="Read or write the book"
+            options={[
+              { value: 'read', label: 'Read' },
+              { value: 'write', label: 'Write' },
+            ]}
+            value={writing ? 'write' : 'read'}
+            onChange={(v) => chooseWrite(v === 'write')}
+          />
+        )}
         <Menu
           align="end"
           trigger={
@@ -227,7 +300,26 @@ export function ManuscriptView({
           )}
         </nav>
 
-        <div className={styles.pages} data-mode="read">
+        <div
+          className={styles.pages}
+          data-mode="read"
+          data-writing={writing || undefined}
+          ref={pagesRef}
+        >
+          {writing && sections.length > 0 && (
+            <div className={styles.writeBar}>
+              {active ? (
+                <Toolbar editor={active} spaceId={doc.space.id} />
+              ) : (
+                <p className={styles.hint}>
+                  Click into any scene to write. ↑ and ↓ carry on into the next scene. Each scene
+                  saves to its own document.
+                </p>
+              )}
+            </div>
+          )}
+          {writing && active && <MentionSuggest editor={active} />}
+          {writing && active && <MentionCard editor={active} />}
           {sections.length === 0 && (
             <div className={styles.empty}>
               <p>Nothing written yet. Start with a blank page, or add scenes in the Outline.</p>
@@ -246,11 +338,12 @@ export function ManuscriptView({
             const sc = s.ref.scene
             const title = readText(sc.text) || 'Untitled scene'
             const written = docs.get(sc.id)
-            const html = written && written.words ? toHtml(written.content) : ''
+            const text = written && written.words ? toHtml(written.content) : ''
             return (
               <section
                 key={sc.id}
                 id={`ms-${sc.id}`}
+                data-scene={sc.id}
                 className={styles.scene}
                 data-flash={flash === sc.id || undefined}
                 aria-label={`Scene ${s.ref.number}`}
@@ -273,9 +366,22 @@ export function ManuscriptView({
                   <span className={styles.hint}>
                     {s.words ? plural(s.words, 'word') : 'Not written yet'}
                   </span>
-                  <Button variant="secondary" size="sm" onClick={() => write(sc.id)}>
-                    <PenLine size={13} aria-hidden="true" /> {s.words ? 'Write' : 'Start writing'}
-                  </Button>
+                  {writing ? (
+                    stored.get(sc.id) && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        title="Open it in the Writing Studio, for comments, versions and notes"
+                        onClick={() => write(sc.id)}
+                      >
+                        Open
+                      </Button>
+                    )
+                  ) : (
+                    <Button variant="secondary" size="sm" onClick={() => write(sc.id)}>
+                      <PenLine size={13} aria-hidden="true" /> {s.words ? 'Write' : 'Start writing'}
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     size="sm"
@@ -287,14 +393,39 @@ export function ManuscriptView({
                     <Maximize2 size={13} />
                   </Button>
                 </header>
-                {i > 0 && s.headings.length === 0 && html && (
+                {i > 0 && s.headings.length === 0 && text && (
                   <p className={styles.break} aria-hidden="true">
                     * * *
                   </p>
                 )}
-                {html ? (
+                {writing ? (
+                  stored.get(sc.id) ? (
+                    <SceneWriter
+                      sceneId={sc.id}
+                      label={`Scene ${s.ref.number}: ${title}`}
+                      document={stored.get(sc.id)!}
+                      html={text}
+                      near={near.has(sc.id)}
+                      settings={pageSetupOf(doc, stored.get(sc.id)!)}
+                      autoFocus={focusNext === sc.id}
+                      onEditor={onEditor}
+                      onEdge={onEdge}
+                    />
+                  ) : (
+                    <p className={styles.unwritten}>
+                      {sc.summary ? `${readText(sc.summary)} ` : ''}
+                      <button
+                        type="button"
+                        className={styles.startHere}
+                        onClick={() => startHere(sc.id)}
+                      >
+                        Start writing it here
+                      </button>
+                    </p>
+                  )
+                ) : text ? (
                   // Our own writing, turned to HTML with every piece of text escaped (core/richText).
-                  <div className={styles.prose} dangerouslySetInnerHTML={{ __html: html }} />
+                  <div className={styles.prose} dangerouslySetInnerHTML={{ __html: text }} />
                 ) : (
                   <p className={styles.unwritten}>
                     {sc.summary ? readText(sc.summary) : `“${title}” isn’t written yet.`}
