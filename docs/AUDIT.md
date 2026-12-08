@@ -423,6 +423,8 @@ the settings for looks and new documents.
   timeline cards keep their scene number.
 - 2026-12-08 — D118: P3-1, a "Names" continuity check for names spelled two ways
   (Tamzin / Tamsin), with "Change to …" across the story or "It's another name for …".
+- 2026-12-08 — D119: P3-2, Born and Died on characters; ages beside names in scene
+  details; a continuity problem for someone in a scene before birth or after death.
 
 ## Suggested batches
 

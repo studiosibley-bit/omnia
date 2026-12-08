@@ -24,6 +24,7 @@ import {
 } from './plans'
 import { readText } from './mentions'
 import { nameSlips } from './nameSlips'
+import { lifeProblem } from './lifeDates'
 import { storyTimeline } from './storyTime'
 
 export type IssueLevel = 'problem' | 'check'
@@ -199,6 +200,40 @@ export function continuityIssues(doc: SpaceDoc, plan: StoryPlan): Issue[] {
         scenes: noPlace,
       })
     }
+  }
+
+  /* Born and died (D119): someone in a scene before they're born, or after they've died.
+     A flashback is fine: it's judged by when the scene happens, not when it's told. */
+  const lifeIssues = new Map<
+    string,
+    { id: ID; kind: 'unborn' | 'dead'; date: string; sc: SceneRef[] }
+  >()
+  for (const r of refs) {
+    if (!r.scene.when) continue
+    const ids = new Set([...(r.scene.cast ?? []), ...(r.scene.povId ? [r.scene.povId] : [])])
+    for (const id of ids) {
+      const e = doc.entities[id]
+      if (!e || e.deletedAt || !isPerson(id)) continue
+      const p = lifeProblem(e, r.scene.when)
+      if (!p) continue
+      const key = `${p.kind}:${id}`
+      const had = lifeIssues.get(key) ?? { id, kind: p.kind, date: p.date, sc: [] }
+      had.sc.push(r)
+      lifeIssues.set(key, had)
+    }
+  }
+  for (const [key, l] of lifeIssues) {
+    const where = l.sc.length === 1 ? `scene ${l.sc[0]!.number}` : `${l.sc.length} scenes`
+    add({
+      id: `life-${key}`,
+      level: 'problem',
+      area: 'people',
+      text:
+        l.kind === 'dead'
+          ? `${name(l.id)} is in ${where}, after their death (${l.date}).`
+          : `${name(l.id)} is in ${where}, before they’re born (${l.date}).`,
+      scenes: l.sc,
+    })
   }
 
   /* The writing against the cast (D112): someone named in a scene's words but not in its

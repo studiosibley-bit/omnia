@@ -261,6 +261,7 @@ export function buildStoryExample(ctx: OpContext): ExampleResult {
 
   const wren = make('character', 'Wren Calloway', '“Someone has to keep the lights.”')
   fill(wren, {
+    born: k.when('Year 395', 395),
     role: 'Protagonist',
     Age: '17',
     Occupation: 'Apprentice lamplighter',
@@ -315,6 +316,7 @@ export function buildStoryExample(ctx: OpContext): ExampleResult {
     'Keeper of Cinder Light, lost in the fog ten years ago.',
   )
   fill(mara, {
+    born: k.when('Year 364', 364),
     role: 'Supporting',
     Age: '38 (when she vanished)',
     Occupation: 'Lighthouse keeper',
@@ -351,6 +353,7 @@ export function buildStoryExample(ctx: OpContext): ExampleResult {
 
   const bram = make('character', 'Bram Hollow', 'Retired lamplighter; Wren’s teacher and guardian.')
   fill(bram, {
+    born: k.when('Year 341', 341),
     role: 'Supporting',
     Age: '71',
     Occupation: 'Retired lamplighter',
@@ -383,6 +386,7 @@ export function buildStoryExample(ctx: OpContext): ExampleResult {
     'Wren’s best friend, a fisher’s daughter from Gullhaven.',
   )
   fill(tamsin, {
+    born: k.when('Year 395', 395),
     role: 'Supporting',
     Age: '17',
     Occupation: 'Fisher',
@@ -415,6 +419,7 @@ export function buildStoryExample(ctx: OpContext): ExampleResult {
     'Magistrate of Port Ember, who wants the old lamps gone.',
   )
   fill(crane, {
+    born: k.when('Year 360', 360),
     role: 'Antagonist',
     Age: '52',
     Occupation: 'Magistrate',
@@ -448,6 +453,7 @@ export function buildStoryExample(ctx: OpContext): ExampleResult {
     'The magistrate’s daughter, who builds his fog engines.',
   )
   fill(juno, {
+    born: k.when('Year 394', 394),
     role: 'Supporting',
     Age: '18',
     Occupation: 'Engineer',
@@ -482,6 +488,7 @@ export function buildStoryExample(ctx: OpContext): ExampleResult {
     'Guildmaster of the Lamplighters, a careful old man.',
   )
   fill(fenn, {
+    born: k.when('Year 348', 348),
     role: 'Minor',
     Age: '64',
     Occupation: 'Guildmaster',
@@ -507,6 +514,7 @@ export function buildStoryExample(ctx: OpContext): ExampleResult {
 
   const ferryman = make('character', 'The Ferryman', 'Something in the fog that makes bargains.')
   fill(ferryman, {
+    born: k.when('Before the first lamp was lit', 0),
     role: 'Antagonist',
     Age: 'Older than the coast',
     Occupation: 'Ferryman of the drowned',

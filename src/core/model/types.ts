@@ -180,6 +180,8 @@ export const FIELD_KEYS = [
   'log', // a Person's dated conversation log (outline nodes with `at`)
   'followUps', // a Person's "ask next time" checklist
   'quotes', // a Source's quotes and highlights
+  'born', // a Character's birth date (D119)
+  'died', // a Character's death date (D119)
 ] as const
 export type FieldKey = (typeof FIELD_KEYS)[number]
 

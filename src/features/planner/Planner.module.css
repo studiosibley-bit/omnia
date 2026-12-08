@@ -2292,3 +2292,11 @@ li:hover > .openElement,
   color: var(--color-text);
   border-color: var(--color-border-strong);
 }
+
+/* A character's age at the scene's time, after their name (D119). */
+.age {
+  margin-left: -2px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

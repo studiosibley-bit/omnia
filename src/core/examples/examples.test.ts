@@ -40,6 +40,8 @@ describe.each(EXAMPLES.map((e) => [e.kind, e] as const))('the %s example', (_kin
       for (const f of e.fields) {
         // A task that isn't done yet is a real answer.
         if (f.key === 'done') continue
+        // Nor is no death date, for someone still alive (D119).
+        if (f.key === 'died') continue
         if (f.kind === 'entityRef') {
           // A reference is a link; only the top of a tree is part of nothing.
           const linked = Object.values(doc.links).some((l) => l.fieldId === f.id)

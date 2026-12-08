@@ -10,7 +10,8 @@ import { createEntity } from '../../core/ops'
 import { useActions } from '../../state/react'
 import { newId } from '../../core/ids'
 import { readText } from '../../core/mentions'
-import type { ID, PlanNode, SceneStatus, StoryPlan } from '../../core/model/types'
+import { ageAt } from '../../core/lifeDates'
+import type { Entity, ID, PlanNode, SceneStatus, StoryPlan } from '../../core/model/types'
 import {
   addThread,
   sceneEntityIds,
@@ -183,6 +184,7 @@ export function SceneDetails({
         {pov ? (
           <Chip onRemove={() => set('Clear point of view', { povId: null })}>
             <EntryLink doc={doc} entity={pov} />
+            <Age entity={pov} when={scene.when} />
           </Chip>
         ) : (
           <Pick
@@ -235,6 +237,7 @@ export function SceneDetails({
               }
             >
               <EntryLink doc={doc} entity={e!} />
+              <Age entity={e!} when={scene.when} />
             </Chip>
           ))}
           <Pick
@@ -293,6 +296,17 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
       <span className={styles.fieldLabel}>{label}</span>
       {children}
     </div>
+  )
+}
+
+/** "17" after a name: their age at this scene's time, when Born and the time both give a year (D119). */
+function Age({ entity, when }: { entity: Entity; when: string | null | undefined }) {
+  const age = ageAt(entity, when)
+  if (age === null) return null
+  return (
+    <span className={styles.age} title={`${age} at this scene’s time`}>
+      , {age}
+    </span>
   )
 }
 

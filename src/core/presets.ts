@@ -115,6 +115,9 @@ const storyPresets: TypePreset[] = [
       t('Age'),
       t('Occupation'),
       select('Status', ['Alive', 'Dead', 'Unknown'], 'status'),
+      // In story time, like a scene's time: ages and deaths follow from them (D119).
+      date('Born', 'born'),
+      date('Died', 'died'),
       long('Appearance'),
       long('Personality'),
       long('History'),

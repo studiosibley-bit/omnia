@@ -19,7 +19,8 @@ import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
 import { readText } from '../../core/mentions'
-import type { ID, PlanNode, SceneStatus, StoryPlan } from '../../core/model/types'
+import { ageAt } from '../../core/lifeDates'
+import type { Entity, ID, PlanNode, SceneStatus, StoryPlan } from '../../core/model/types'
 import { scenesInOrder, setNodeFields } from '../../core/plans'
 import { trashScene } from '../../core/trash'
 import { pickEvent } from '../../core/storyTime'
@@ -197,8 +198,9 @@ export function HubSceneDetails({
               <Link
                 to={entryPath(doc, e!.id)}
                 className={styles.avatar}
-                aria-label={e!.title || 'Untitled'}
-                title={e!.title}
+                // With their age at this scene's time, when it can be told (D119).
+                aria-label={withAge(e!, scene.when)}
+                title={withAge(e!, scene.when)}
               >
                 <StoredImage id={e!.imageIds[0]} alt="" fallback={<>{initials(e!.title)}</>} />
               </Link>
@@ -312,4 +314,11 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
       {children}
     </div>
   )
+}
+
+/** "Wren Calloway, 17" — a name with its age at a story time, when there is one. */
+function withAge(e: Entity, when: string | null | undefined): string {
+  const name = e.title || 'Untitled'
+  const age = ageAt(e, when)
+  return age === null ? name : `${name}, ${age}`
 }

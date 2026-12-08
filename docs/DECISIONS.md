@@ -2534,3 +2534,36 @@ book takes about 20 ms.
 
 `core/nameSlips.ts` does the finding; the check is in `continuityIssues`, and the buttons
 in `ContinuityPanel`.
+
+## D119 — Story time that knows people: ages, births and deaths (2026-12-08)
+
+Writer's review P3-2. Ages and deaths are the most common continuity slips in a long
+series, and the planner already knows when every scene happens (D51).
+
+**Characters have Born and Died**, story-time dates written like a scene's time ("Year
+395"). New story spaces get them on the character type, after Status. In an existing
+space, a date (or text) field a writer adds to a character called "Born", "Birth" or
+"Date of birth" (and "Died", "Death" or "Date of death") works the same way. The existing
+spaces aren't changed.
+
+**Ages beside names in a scene.** In Scene details, point of view and "Who's in it" read
+"Wren Calloway, 7" in a flashback set in Year 402 and "Wren Calloway, 17" in Year 412. On
+Plan → All in one, where the cast is shown as portraits, the age is in each portrait's
+name and tooltip.
+
+An age needs a year on both sides: the first number of three digits or more, the same
+rule story dates already sort by. A scene set on "Day 3" gets no age rather than a wrong
+one. Ages are whole years apart (a birthday later in the year isn't counted), and nobody
+has an age after their death.
+
+**A new problem in Continuity → People & places:** "Mara Calloway is in 2 scenes, after
+their death (Year 402)", or "before they're born". It's judged by when the scene
+happens, so a flashback to someone alive is fine. Within the same year, it's only
+judged when both dates are written the same way ("Year 402, day 3" against "Year 402,
+day 10"); otherwise it's left alone.
+
+The Lantern Coast example's characters have birth years that match their ages, so the
+flashback shows Wren at 7 and Mara at 38. Its examples test accepts an empty "Died", for
+someone still alive.
+
+`core/lifeDates.ts` has `yearOf`, `lifeDates`, `ageAt` and `lifeProblem`.
