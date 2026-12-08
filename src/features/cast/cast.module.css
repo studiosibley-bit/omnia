@@ -213,6 +213,11 @@
 }
 
 .itemName {
+  /* One line, shortened with "…" (the full name shows on hover), never "Wren / Calloway". */
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--text-base);
   font-weight: 600;
 }

@@ -402,6 +402,10 @@
     display: none; /* replaced by a menu button later */
   }
 
+  .sidebarToggle {
+    display: none; /* the sidebar is already out of the way here */
+  }
+
   .main:not([data-bleed]) {
     padding: var(--space-4);
   }
@@ -428,6 +432,20 @@
 
 .backupNudge:hover {
   background: color-mix(in srgb, var(--color-cat-amber) 24%, transparent);
+}
+
+/* The sidebar tucked away with ⌘\ or the top bar's button (D108). */
+.shell[data-sidebar='hidden'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.shell[data-sidebar='hidden'] .sidebar {
+  display: none;
+}
+
+.sidebarToggle {
+  flex: none;
+  margin-left: calc(var(--space-2) * -1);
 }
 
 /* Writing Studio focus mode (D67): only the page — the app's sidebar and top bar step aside. */

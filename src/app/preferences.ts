@@ -147,3 +147,25 @@ export function saveSmartPunctuation(storage: Storage | undefined, on: boolean) 
     /* Not saved; it still applies until the app is closed. */
   }
 }
+
+/* ---------- Sidebar (D108) ---------- */
+
+const SIDEBAR_KEY = 'studio.sidebarHidden'
+
+/** Is the main sidebar tucked away (⌘\)? Shown unless hidden. */
+export function loadSidebarHidden(storage: Storage | undefined): boolean {
+  try {
+    return storage?.getItem(SIDEBAR_KEY) === 'yes'
+  } catch {
+    return false
+  }
+}
+
+export function saveSidebarHidden(storage: Storage | undefined, hidden: boolean) {
+  try {
+    if (hidden) storage?.setItem(SIDEBAR_KEY, 'yes')
+    else storage?.removeItem(SIDEBAR_KEY)
+  } catch {
+    /* Not saved; it still applies until the app is closed. */
+  }
+}

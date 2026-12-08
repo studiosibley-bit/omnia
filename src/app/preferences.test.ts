@@ -56,3 +56,21 @@ describe('preferences (P1, D81)', () => {
     expect(preview({ nodes: [{ id: 'n', text, children: [] }] } as never)).toBe('Ask Nell about it')
   })
 })
+
+describe('sidebar hidden (D108)', () => {
+  it('is shown unless hidden, and remembers', async () => {
+    const { loadSidebarHidden, saveSidebarHidden } = await import('./preferences')
+    const store = new Map<string, string>()
+    const storage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    } as unknown as Storage
+    expect(loadSidebarHidden(storage)).toBe(false)
+    saveSidebarHidden(storage, true)
+    expect(loadSidebarHidden(storage)).toBe(true)
+    saveSidebarHidden(storage, false)
+    expect(loadSidebarHidden(storage)).toBe(false)
+    expect(loadSidebarHidden(undefined)).toBe(false)
+  })
+})

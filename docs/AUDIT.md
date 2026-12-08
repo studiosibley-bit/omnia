@@ -393,6 +393,8 @@ the settings for looks and new documents.
   Manuscript, and Add a chapter in the editor's scene list).
 - 2026-12-07 — D107: P1-6, smart punctuation as you type (curly quotes, em dash, …), with
   a Settings switch; no new dependency.
+- 2026-12-07 — D108: P1-7, hide the sidebar with ⌘\ (or the top bar button), smaller
+  minimum for screenplay pages, character names on one line.
 
 ## Suggested batches
 

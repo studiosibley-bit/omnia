@@ -2175,3 +2175,24 @@ punctuation, as screenplay format expects.
 yes). Instead it's six input rules of our own (`editor/smartPunctuation.ts`) on Tiptap's
 built-in input-rule support, which also gives Backspace-to-undo. Text that's pasted or
 imported is left as it is; only typing changes.
+
+## D108 — Room to write on a laptop (2026-12-07)
+
+Writer's review P1-7. At 1024 px the app's sidebar, the scene list and the toolbar left
+about 520 px for the page, a screenplay page scrolled sideways, and character names
+wrapped in the middle ("Wren / Calloway").
+
+**Hide the sidebar: ⌘\ (Ctrl+\ on Windows), or the button at the far left of the top
+bar.** It works on every page, even while typing, and is remembered on this computer.
+The top bar stays, so search, undo and the rest are still there. On a 1024-px screen this
+gives a screenplay page room to show whole at 14 px type, and the Characters page room
+for its profile panel. It's listed with the other shortcuts (press ?). Below 52rem the
+sidebar is already out of the way, so the button hides there.
+
+**Screenplay pages shrink further before scrolling.** The smallest script type is now
+10 px (it was 12 px, D103), so a whole page fits more laptop layouts. At exactly 1024 px
+with the sidebar and the scene list both showing, it's still about 5 px too wide; hiding
+either one fits it. Prose in Page layout already shrank to fit any width.
+
+**Names stay on one line** in the Characters list, shortened with "…"; the full name
+shows on hover. Long theme tags on the story header were already done in D103 (B3).

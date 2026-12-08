@@ -17,6 +17,7 @@ const GROUPS: Array<[string, Array<[string, string]>]> = [
       [`${MOD} K`, 'Search, jump to anything, or create'],
       [`${MOD} Z`, 'Undo'],
       [isMac ? '⌘ ⇧ Z' : 'Ctrl Y', 'Redo'],
+      [`${MOD} \\`, 'Hide or show the sidebar'],
       ['?', 'Show these shortcuts'],
     ],
   ],

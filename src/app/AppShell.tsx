@@ -24,6 +24,8 @@ import {
   ShieldCheck,
   Settings,
   Map as MapIcon,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react'
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router'
@@ -63,6 +65,7 @@ import { storiesOf } from '../core/projectLinks'
 import { pageTitle } from './pageTitle'
 import { findUpdate } from '../ui/updates'
 import { useAutoBackup } from '../state/autoBackup'
+import { browserStorage, loadSidebarHidden, saveSidebarHidden } from './preferences'
 
 export function AppShell() {
   const spaceMatch = useMatch('/space/:spaceId/*')
@@ -76,9 +79,10 @@ export function AppShell() {
   usePaletteShortcut()
   useUpdateOffer()
   const arrived = usePageTitle()
+  const sidebar = useSidebarToggle()
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-sidebar={sidebar.hidden ? 'hidden' : undefined}>
       {/* Past the sidebar and top bar in one key press (K1, D95). */}
       <a
         href="#main"
@@ -152,6 +156,7 @@ export function AppShell() {
 
       <div className={styles.content}>
         <header className={styles.topbar}>
+          <SidebarButton {...sidebar} />
           <SearchButton />
           <div className={styles.topActions}>
             <IdeaCapture />
@@ -533,6 +538,51 @@ function SpaceHeading({ space }: { space: Space }) {
       <TypeEditorDialog open={types} onOpenChange={setTypes} />
       <RenameSpaceDialog space={renaming ? space : null} onClose={() => setRenaming(false)} />
     </div>
+  )
+}
+
+/**
+ * Hide or show the main sidebar (writer review P1-7, D108): ⌘\ / Ctrl+\ on
+ * any page, even while typing, or the button at the left of the top bar.
+ * Remembered on this computer.
+ */
+function useSidebarToggle() {
+  const [hidden, setHidden] = useState(() => loadSidebarHidden(browserStorage()))
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return
+      if (e.key !== '\\' && e.code !== 'Backslash') return
+      e.preventDefault()
+      setHidden((h) => {
+        saveSidebarHidden(browserStorage(), !h)
+        return !h
+      })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  const toggle = () => {
+    saveSidebarHidden(browserStorage(), !hidden)
+    setHidden(!hidden)
+  }
+  return { hidden, toggle }
+}
+
+function SidebarButton({ hidden, toggle }: { hidden: boolean; toggle: () => void }) {
+  const mod = navigator.platform.toLowerCase().includes('mac') ? '⌘' : 'Ctrl+'
+  const label = hidden ? 'Show the sidebar' : 'Hide the sidebar'
+  return (
+    <Button
+      variant="ghost"
+      iconOnly
+      className={styles.sidebarToggle}
+      aria-label={label}
+      aria-expanded={!hidden}
+      title={`${label} (${mod}\\)`}
+      onClick={toggle}
+    >
+      {hidden ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+    </Button>
   )
 }
 
