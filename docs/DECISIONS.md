@@ -2302,3 +2302,31 @@ space" widens it to every document. Match case and Whole words work as in ⌘F.
   text with the same formatting: searching "old inn" won't find "the *old* inn".
 
 `core/replace.ts` has the finding, grouping and replacing, with tests.
+
+## D112 — "In the manuscript" on every entry (2026-12-07)
+
+Writer's review P2-3. Entries only knew about the writing where they'd been @-mentioned,
+so a character written as plain "Wren" didn't seem to be in the book at all.
+
+**People and place pages get an "In the manuscript" card.** For each story it says how
+often the entry is named, in how many chapters, and the last chapter it's in ("10 mentions
+in 3 chapters; last seen in Chapter 4 — Cinder Rock"), then lists the scenes in reading
+order with a count for each.
+
+- **What counts as a name:** the title, its aliases, the title without a leading "The",
+  "A" or "An" ("Ferryman" for "The Ferryman"), and — for people — the first name, unless
+  another entry shares it or it's a word like "The" or "Old". Whole words only, case
+  matters, longest name first, so "Wren Calloway" counts once, not twice. @-mentions
+  count too.
+- **"Link these"** turns every plain-text name in that story into an @-mention, keeping
+  the words as written (a mention can show "Wren" while pointing at Wren Calloway, D104)
+  and their formatting. One undo step, with Undo in the notice.
+- **The continuity check (Story → Check) gains a People check**, for scenes that have a
+  cast or a point of view and at least 50 words: someone named in the writing but not in
+  the cast, and someone in the cast but never named. A point-of-view character isn't
+  flagged for going unnamed — "I" or "she" is how they're often written.
+- Only scenes from the story's current plan are counted; loose documents aren't.
+
+`core/appearances.ts` has the name matching, counting and linking, with tests. The Lantern
+Coast example's scene 2 now names the two people in its cast, so the example's checks stay
+as they were.

@@ -6,7 +6,11 @@ import { routes } from '../../app/App'
 import { ancestors, dueDay, fieldByKey, isDone, projectProgress } from '../../core/fields'
 import { dayNumber } from '../../core/realDates'
 import type { SpaceKind } from '../../core/model/types'
-import { addLink, createEntity, createSpace } from '../../core/ops'
+import { ensureSceneDocument } from '../../core/manuscript'
+import { addLink, createEntity, createProject, createSpace } from '../../core/ops'
+import { startPlan, updatePlan } from '../../core/plans'
+import { fromProse } from '../../core/richText'
+import { setContent } from '../../core/writing'
 import { typeByKey } from '../../core/testing'
 import { WorkspaceProvider } from '../../state/react'
 import { createWorkspaceStore } from '../../state/workspace'
@@ -73,6 +77,52 @@ describe('page layouts', () => {
       .map((h) => h.textContent)
     expect(headings[0]).toBe('Connections')
     expect(headings.at(-1)).toBe('About')
+  })
+
+  it('Profile: "In the manuscript" counts mentions and links plain names', async () => {
+    const user = userEvent.setup()
+    const { store, space, s, make } = await setup('story')
+    const wren = make('character', 'Wren Calloway')
+    const story = s().perform('New', (ctx, d) =>
+      createProject(d!, { title: 'Book', kind: 'novel' }, ctx),
+    )!.project
+    const plan = s().perform('Plan', (ctx, d) => startPlan(d!, story.id, 'blank', ctx))!.plan
+    s().perform('Plan', (ctx, d) =>
+      updatePlan(
+        d!,
+        plan.id,
+        {
+          outline: {
+            nodes: [
+              {
+                id: 'c1',
+                text: 'The Harbour',
+                kind: 'chapter',
+                children: [{ id: 's1', text: 'Arrival', kind: 'scene', children: [] }],
+              },
+            ],
+          },
+        },
+        ctx,
+      ),
+    )
+    const sceneDoc = s().perform('Write', (ctx, d) =>
+      ensureSceneDocument(d!, story.id, 's1', ctx),
+    )!.document
+    s().perform('Write', (ctx, d) =>
+      setContent(d!, sceneDoc.id, fromProse('Wren Calloway rowed out. Wren waited.'), ctx),
+    )
+    renderAt(store, `/space/${space.id}/entry/${wren.id}`)
+    const panel = (await screen.findByRole('heading', { name: 'In the manuscript' })).closest(
+      'section',
+    )!
+    expect(
+      within(panel).getByText('2 mentions in 1 chapter; last seen in The Harbour.'),
+    ).toBeInTheDocument()
+    expect(within(panel).getByRole('link', { name: /Arrival/ })).toBeInTheDocument()
+    await user.click(within(panel).getByRole('button', { name: 'Link these' }))
+    expect(within(panel).queryByRole('button', { name: 'Link these' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Linked 2 mentions of Wren Calloway.')).toBeInTheDocument()
   })
 
   it('Place: shows where it sits and lets you add a place inside', async () => {

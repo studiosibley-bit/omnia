@@ -1164,9 +1164,9 @@ export function buildStoryExample(ctx: OpContext): ExampleResult {
   ]
   s2.draft = [
     'The Lamplighters’ Hall had never held so many people, and never so quietly.',
-    'Selwyn Crane stood on the dais where the Guildmaster usually stood, and he did not raise his voice once. He did not need to. Beside him, under a sheet, something the size of a cart ticked and hissed as it cooled.',
+    'Selwyn Crane stood on the dais where the Guildmaster usually stood — Aldous Fenn was down among the rest of them, hat in his hands — and he did not raise his voice once. He did not need to. Beside him, under a sheet, something the size of a cart ticked and hissed as it cooled.',
     '“By winter,” he said, “Port Ember will be the first city in the world lit by steam.”',
-    'He pulled the sheet away. The engine was all brass and copper pipe, beautiful in the way a knife is beautiful, and the tall girl beside it — red hair, goggles pushed up into it — was watching the crowd the way Wren watched a lamp she wasn’t sure of.',
+    'He pulled the sheet away. The engine was all brass and copper pipe, beautiful in the way a knife is beautiful, and his daughter Juno, tall beside it — red hair, goggles pushed up into it — was watching the crowd the way Wren watched a lamp she wasn’t sure of.',
     '“And what,” said Wren, before anyone could stop her, “does it do about the dead?”',
   ].join('\n\n')
   s3.draft = [

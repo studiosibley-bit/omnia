@@ -3,7 +3,7 @@ import { EntryBanner, EntryFrame, EntrySide } from '../frame'
 import { CharacterArcs } from '../CharacterArcs'
 import { Gallery } from '../Gallery'
 import { ItemList } from '../ItemList'
-import { Block, FieldList, isSection, ScenesCard, type EntryProps } from '../parts'
+import { Block, FieldList, isSection, ManuscriptCard, ScenesCard, type EntryProps } from '../parts'
 import { InEvents, Roster } from './groupTools'
 
 /**
@@ -40,6 +40,7 @@ export function ProfileLayout(props: EntryProps) {
               <>
                 {isCharacter && <InEvents doc={doc} entity={entity} />}
                 <ScenesCard doc={doc} entity={entity} />
+                <ManuscriptCard doc={doc} entity={entity} />
               </>
             }
           />

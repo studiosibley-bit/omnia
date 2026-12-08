@@ -404,6 +404,9 @@ the settings for looks and new documents.
 - 2026-12-07 — D111: P2-2, find and replace across a story or the whole space, listed by
   chapter; one undo step, a version of each changed document kept first, open editors
   follow the change.
+- 2026-12-07 — D112: P2-3, "In the manuscript" on people and place pages (mentions,
+  chapters, last seen, "Link these"); the continuity check flags people named in a scene but
+  not in its cast, and the other way round.
 
 ## Suggested batches
 

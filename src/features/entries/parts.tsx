@@ -33,6 +33,7 @@ import { mapsWithEntity } from '../../core/maps'
 import { ownMapsOf } from '../../core/atlas'
 import { mentionedIds, readText } from '../../core/mentions'
 import { scenesWithEntity } from '../../core/plans'
+import { appearancesOf, linkMentions } from '../../core/appearances'
 import { isOutline } from '../../core/outline'
 import { entityTypesInOrder } from '../../core/doc'
 import {
@@ -61,7 +62,7 @@ import {
 import { useActions, useWorkspaceStore } from '../../state/react'
 import type { ReactNode } from 'react'
 import { Button } from '../../ui/Button'
-import { timeAgo } from '../../ui/format'
+import { plural, timeAgo } from '../../ui/format'
 import { EntityIcon } from '../../ui/icons'
 import { Menu } from '../../ui/Menu'
 import { Panel } from '../../ui/Panel'
@@ -921,6 +922,66 @@ export function ScenesCard({ doc, entity }: Pick<EntryProps, 'doc' | 'entity'>) 
           </ul>
         </div>
       ))}
+    </Card>
+  )
+}
+
+/**
+ * Where this entry turns up in each story's writing: how often, in how many
+ * chapters, and the last scene it's in. Names written as plain text can be
+ * turned into @-mentions in one step.
+ */
+export function ManuscriptCard({ doc, entity }: Pick<EntryProps, 'doc' | 'entity'>) {
+  const { perform, undo } = useActions()
+  const found = useMemo(() => appearancesOf(doc, entity.id), [doc, entity.id])
+  if (found.length === 0) return null
+  const name = entity.title || 'This entry'
+  const link = (storyId: string, n: number) => {
+    const changed = perform('Link mentions', (ctx, d) => linkMentions(d!, entity.id, ctx, storyId))
+    if (!changed || changed.length === 0) return
+    toast(`Linked ${plural(n, 'mention')} of ${name}.`, {
+      action: { label: 'Undo', run: () => undo() },
+    })
+  }
+  return (
+    <Card title="In the manuscript">
+      {found.map((a) => {
+        const unit = a.lastSeen?.chapter
+        return (
+          <div key={a.story.id} className={styles.connGroup}>
+            {found.length > 1 && (
+              <h3 className={styles.connHeading}>{a.story.title || 'Untitled story'}</h3>
+            )}
+            <p className={`${styles.about} ${styles.seenSummary}`}>
+              {plural(a.total, 'mention')}
+              {a.chapters > 1 || unit ? ` in ${plural(a.chapters, 'chapter')}` : ''}
+              {unit ? `; last seen in ${unit}` : ''}.
+            </p>
+            <ul className={styles.connList}>
+              {a.scenes.map(({ ref, found: f }) => (
+                <li key={ref.scene.id}>
+                  <Link
+                    className={styles.sceneLink}
+                    to={`/space/${doc.space.id}/story/${a.story.id}?scene=${ref.scene.id}`}
+                  >
+                    <span className={styles.sceneNumber}>{ref.number}</span>
+                    {readText(ref.scene.text).trim() || 'Untitled scene'}
+                    <span className={styles.sceneNumber}>×{f.mentions + f.plain}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {a.plain > 0 && (
+              <div className={styles.linkThese}>
+                <span>{plural(a.plain, 'time')} written without a link.</span>
+                <Button size="sm" variant="secondary" onClick={() => link(a.story.id, a.plain)}>
+                  Link these
+                </Button>
+              </div>
+            )}
+          </div>
+        )
+      })}
     </Card>
   )
 }

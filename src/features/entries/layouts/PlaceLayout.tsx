@@ -4,7 +4,15 @@ import { ancestors, fieldByKey, referrersByKey } from '../../../core/fields'
 import { createLinkedEntity } from '../../../core/ops'
 import { useActions } from '../../../state/react'
 import { EntryBanner, EntryFrame, EntrySide } from '../frame'
-import { Card, EntryLink, FieldList, isSection, ScenesCard, type EntryProps } from '../parts'
+import {
+  Card,
+  EntryLink,
+  FieldList,
+  isSection,
+  ManuscriptCard,
+  ScenesCard,
+  type EntryProps,
+} from '../parts'
 import { PinMap } from '../PinMap'
 import styles from './layouts.module.css'
 
@@ -96,6 +104,7 @@ export function PlaceLayout(props: EntryProps) {
                   )}
                 </Card>
                 <ScenesCard doc={doc} entity={entity} />
+                <ManuscriptCard doc={doc} entity={entity} />
               </>
             }
           />

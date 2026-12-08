@@ -7,7 +7,9 @@
  * "check": worth a look (an open clue, a subplot that fades out, a time with
  * nothing to order it by, a part with no scenes yet).
  */
-import type { SpaceDoc } from './doc'
+import { isPersonEntry, nameIndex, whoAppears } from './appearances'
+import { liveEntities, type SpaceDoc } from './doc'
+import { sceneDocuments } from './manuscript'
 import type { ID, StoryPlan } from './model/types'
 import {
   arcMoments,
@@ -194,6 +196,48 @@ export function continuityIssues(doc: SpaceDoc, plan: StoryPlan): Issue[] {
         scenes: noPlace,
       })
     }
+  }
+
+  /* The writing against the cast (D112): someone named in a scene's words but not in its
+     cast, or in its cast but never named. Only scenes with a cast filled in, and enough
+     words to judge by; the point-of-view character may never be named ("I"), so isn't asked. */
+  const docs = sceneDocuments(doc)
+  const people = liveEntities(doc).filter((e) => isPersonEntry(doc, e))
+  if (people.length) {
+    const index = nameIndex(doc, people)
+    const personIds = new Set(people.map((e) => e.id))
+    const unlisted = new Map<ID, SceneRef[]>()
+    const unnamed = new Map<ID, SceneRef[]>()
+    const note = (m: Map<ID, SceneRef[]>, id: ID, r: SceneRef) =>
+      m.set(id, [...(m.get(id) ?? []), r])
+    for (const r of refs) {
+      const cast = r.scene.cast ?? []
+      const d = docs.get(r.scene.id)
+      if ((cast.length === 0 && !r.scene.povId) || !d || d.words < 50) continue
+      const inScene = sceneEntityIds(r.scene)
+      const named = whoAppears(d.content, index)
+      for (const id of named.keys())
+        if (personIds.has(id) && !inScene.has(id)) note(unlisted, id, r)
+      for (const id of cast) if (personIds.has(id) && !named.has(id)) note(unnamed, id, r)
+    }
+    const scenesWord = (sc: SceneRef[]) =>
+      sc.length === 1 ? `scene ${sc[0]!.number}` : `${sc.length} scenes`
+    for (const [id, sc] of unlisted)
+      add({
+        id: `unlisted:${id}`,
+        level: 'check',
+        area: 'people',
+        text: `${name(id)} is named in the writing of ${scenesWord(sc)}, but isn’t in ${sc.length === 1 ? 'its' : 'their'} cast.`,
+        scenes: sc,
+      })
+    for (const [id, sc] of unnamed)
+      add({
+        id: `unnamed:${id}`,
+        level: 'check',
+        area: 'people',
+        text: `${name(id)} is in the cast of ${scenesWord(sc)}, but never named in ${sc.length === 1 ? 'its' : 'their'} writing.`,
+        scenes: sc,
+      })
   }
 
   /* ---------- Subplots ---------- */
