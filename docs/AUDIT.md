@@ -416,6 +416,8 @@ the settings for looks and new documents.
 - 2026-12-08 — D115: P2-6, "Export the book": standard manuscript format, a reading copy or
   the story's own setup; title page with word count, dedication, chapter headings as
   written, numbered or both; and ePub. The choices stay with the story.
+- 2026-12-08 — D116: P2-7, new story spaces start with Sources (citation, quotes, where
+  used); the Lantern Coast example has two. Links across spaces left for later.
 
 ## Suggested batches
 

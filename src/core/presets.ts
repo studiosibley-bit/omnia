@@ -180,6 +180,8 @@ const storyPresets: TypePreset[] = [
     listView: 'timeline',
     fields: [date('When'), ref('Where', 'where'), long('What happened'), long('Consequences')],
   },
+  // Research for the book, next to it: who said it, where, and the quotes worth keeping (D116).
+  source,
   { ...note, pluralName: 'Notes' },
 ]
 
@@ -290,7 +292,7 @@ export const SPACE_KIND_INFO: Record<
 > = {
   story: {
     label: 'Story world',
-    description: 'Characters, places, lore and the stories set in them.',
+    description: 'Characters, places, lore, research and the stories set in them.',
     color: 'violet',
   },
   planning: {

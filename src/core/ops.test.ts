@@ -16,6 +16,17 @@ describe('spaces', () => {
     }
   })
 
+  it('a story space keeps its research next to the book: Sources, with quotes (D116)', () => {
+    const { doc } = testSpace('story')
+    const sources = typeByKey(doc, 'source')
+    expect(sources).toMatchObject({ pluralName: 'Sources', layout: 'reference' })
+    expect(
+      entityTypesInOrder(doc)
+        .map((t) => t.pluralName)
+        .slice(-2),
+    ).toEqual(['Sources', 'Notes'])
+  })
+
   it('gives each preset field a unique id', () => {
     const { doc } = testSpace('story')
     const ids = Object.values(doc.entityTypes).flatMap((t) => t.fieldDefs.map((f) => f.id))

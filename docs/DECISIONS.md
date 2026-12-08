@@ -2457,3 +2457,20 @@ spacing but browsers print their own header instead of the running head.
 `core/bookExport.ts` has the looks, the title page and the helpers; `manuscriptDocument`
 takes a `book` option; the PDF and Word makers learned a right-aligned running head that
 skips the title page (`headerRight`). The dialog is `features/planner/ExportBook.tsx`.
+
+## D116 — Research next to the book: Sources in story spaces (2026-12-08)
+
+Writer's review P2-7. Novels need research, but Sources (who wrote it, where to find it,
+the quotes worth keeping with their page, and where it's used) only came with Research
+spaces, so a writer's research lived in another space.
+
+**New story spaces now start with Sources**, between Events and Notes, the same type as
+in Research spaces. Existing story spaces aren't changed; anyone who wants them there can
+add one with "New type → Works like Source", which has always been there.
+
+The Lantern Coast example has two: the encyclopedia article on lamplighters (about Bram
+and the Lamplighters' Guild) and Longfellow's poem "The Lighthouse" (1850, public domain),
+with two quotes, marked as the tone for the Long Dark.
+
+Linking an entry to one in another space (a read-only preview) is left for later, as the
+review suggests: it's a bigger change.

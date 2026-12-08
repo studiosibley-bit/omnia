@@ -922,6 +922,56 @@ export function buildStoryExample(ctx: OpContext): ExampleResult {
   )
   tags(sequel, ['later'])
 
+  /* Sources: the research behind the book (D116) */
+  const quotes = (e: { id: string }, list: Array<[string, string]>) =>
+    k.apply(
+      ops.setFieldByKey(
+        k.doc,
+        e.id,
+        { key: 'quotes', label: 'Quotes', kind: 'outline' },
+        { nodes: list.map(([text, cite]) => ({ id: ctx.newId(), text, cite, children: [] })) },
+        ctx,
+      ),
+    )
+  const lamplighters = make(
+    'source',
+    'Lamplighter',
+    'An encyclopedia article on the people who lit the street lamps.',
+  )
+  fill(lamplighters, {
+    author: 'Wikipedia contributors',
+    link: 'https://en.wikipedia.org/wiki/Lamplighter',
+    Date: k.day(-40),
+    'Key points':
+      'Lamplighters lit the street lamps at dusk and put them out at dawn, on foot, with a long pole that carried a small flame and a hook to open the lamp. Most of the job disappeared when lamps went electric.',
+  })
+  link(lamplighters, bram, 'about')
+  link(lamplighters, guild, 'about')
+  const longfellow = make(
+    'source',
+    'The Lighthouse',
+    'Longfellow’s poem about a light that never goes out. The feeling the book is after.',
+  )
+  fill(longfellow, {
+    author: 'Henry Wadsworth Longfellow',
+    link: 'https://en.wikipedia.org/wiki/Henry_Wadsworth_Longfellow',
+    Date: k.when('1850', 1850),
+    'Key points':
+      'A lighthouse keeps its promise to the ships whatever the weather. Use for the last chapter: the lamps lit again after the Long Dark.',
+  })
+  quotes(longfellow, [
+    [
+      'The rocky ledge runs far into the sea, / And on its outer point, some miles away, / The lighthouse lifts its massive masonry',
+      'first verse',
+    ],
+    [
+      'Steadfast, serene, immovable, the same / Year after year, through all the silent night',
+      'later verse',
+    ],
+  ])
+  link(longfellow, longDark, 'about')
+  tags(longfellow, ['tone'])
+
   /* ---------- The plan ---------- */
   k.apply(startPlan(k.doc, novelId, 'blank', ctx).patches)
   const planId = k.doc.projects[novelId]!.planId!
