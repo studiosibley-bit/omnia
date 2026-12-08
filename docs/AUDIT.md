@@ -401,6 +401,9 @@ the settings for looks and new documents.
 - 2026-12-07 — D110: P2-1, Read / Write in the Manuscript tab: write straight through the
   book, each scene its own editor saving to its own document, arrows cross scenes, editors
   only near the screen.
+- 2026-12-07 — D111: P2-2, find and replace across a story or the whole space, listed by
+  chapter; one undo step, a version of each changed document kept first, open editors
+  follow the change.
 
 ## Suggested batches
 

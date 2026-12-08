@@ -153,6 +153,24 @@ export function DocumentEditor({
     [id],
   )
 
+  // The words as last loaded or saved. Different words in the store came from elsewhere
+  // (a find and replace across the story, or undoing one, D111): show those instead, so
+  // this editor's next save can't put the old words back.
+  const known = useRef<RichContent | null>(d.content)
+  useEffect(() => {
+    if (!editor) return
+    return store.subscribe((state) => {
+      const now = state.doc?.documents[id]?.content
+      if (!now || now === known.current || editor.isDestroyed) return
+      known.current = now
+      const { from } = editor.state.selection
+      editor.commands.setContent((prepare ? prepare(now) : now) ?? null, { emitUpdate: false })
+      dirty.current = false
+      editor.commands.setTextSelection(Math.min(from, editor.state.doc.content.size))
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor, id])
+
   /** Put the words in the store (which writes them to disk shortly after). */
   function save() {
     if (pauseTimer.current) {
@@ -163,6 +181,7 @@ export function DocumentEditor({
     dirty.current = false
     firstChangeAt.current = 0
     const content = editor.getJSON() as RichContent
+    known.current = content
     const skip = pasted.current
     pasted.current = 0
     perform(

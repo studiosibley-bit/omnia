@@ -6,7 +6,7 @@ import { routes } from '../../app/App'
 import { createEntity, createProject, createSpace } from '../../core/ops'
 import { currentPlan, newArc, plansOf, scenesInOrder, updatePlan } from '../../core/plans'
 import { ensureSceneDocument } from '../../core/manuscript'
-import { fromProse } from '../../core/richText'
+import { fromProse, toPlainText } from '../../core/richText'
 import { setContent } from '../../core/writing'
 import { logWords } from '../../core/writingStats'
 import { WorkspaceProvider } from '../../state/react'
@@ -219,6 +219,52 @@ describe('Story planner', () => {
     expect(screen.queryAllByRole('textbox', { name: /^Scene \d/ })).toHaveLength(0)
     expect(screen.getByText('It was cold.')).toBeInTheDocument()
     localStorage.removeItem('studio.manuscriptWrite')
+  })
+
+  it('finds and replaces across the whole story, keeping versions, as one undo step (D111)', async () => {
+    const { s, plan, project, user } = await setup()
+    await user.click(await screen.findByRole('button', { name: /Start planning/ }))
+    await user.click(await screen.findByRole('tab', { name: 'Overview' }))
+    await user.click(screen.getByRole('button', { name: 'Add Scene' }))
+    await user.click(screen.getByRole('button', { name: 'Add Scene' }))
+    const ids = scenesInOrder(plan()!.outline).map((r) => r.scene.id)
+    const docIds: string[] = []
+    act(() => {
+      ids.forEach((sceneId, i) => {
+        const r = s().perform('Write', (ctx, d) =>
+          ensureSceneDocument(d!, project.id, sceneId, ctx),
+        )!
+        docIds.push(r.document.id)
+        s().perform('Write', (ctx, d) =>
+          setContent(
+            d!,
+            r.document.id,
+            fromProse(i ? 'Wren ran. Wrenfield slept.' : 'Wren woke.'),
+            ctx,
+          ),
+        )
+      })
+    })
+    await user.click(screen.getByRole('tab', { name: 'Manuscript' }))
+    await user.click(screen.getByRole('button', { name: /Replace/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Find and replace' })
+    await user.type(within(dialog).getByRole('textbox', { name: 'Find' }), 'Wren')
+    await user.type(within(dialog).getByRole('textbox', { name: 'Replace with' }), 'Mara')
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Whole words' }))
+    expect(await within(dialog).findByText('2 matches in 2 documents')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Replace all' }))
+    const words = (i: number) => toPlainText(s().doc!.documents[docIds[i]!]!.content!)
+    await waitFor(() => expect(words(1)).toBe('Mara ran. Wrenfield slept.'))
+    expect(words(0)).toBe('Mara woke.')
+    // A version of each was kept first.
+    for (const id of docIds) {
+      const versions = await s().listRevisions(id)
+      expect(versions.some((v) => v.label === 'Before replacing “Wren”')).toBe(true)
+    }
+    // One undo puts both back.
+    act(() => void s().undo())
+    expect(words(0)).toBe('Wren woke.')
+    expect(words(1)).toBe('Wren ran. Wrenfield slept.')
   })
 
   it('starts from a chosen structure and shows it as an outline', async () => {

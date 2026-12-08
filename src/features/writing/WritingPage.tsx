@@ -58,6 +58,7 @@ import { toast } from '../../ui/toast'
 import { NotFound } from '../space/SpaceLayout'
 import { DocumentEditor } from './editor/DocumentEditor'
 import { documentExtensions } from './editor/extensions'
+import { ReplaceAcross, type ReplaceStart } from './ReplaceAcross'
 import { scriptExtensions } from './editor/screenplay'
 import { ScriptSuggest, ScriptToolbar, TitlePageCard, TitlePageDialog } from './editor/ScriptTools'
 import { liveEntities } from '../../core/doc'
@@ -158,6 +159,8 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
   const togglePanel = () =>
     showPanel ? (small ? setSmallPanel(false) : setPanelOpen(false)) : openPanel()
   const [find, setFind] = useState(false)
+  // Find and replace across the whole story or space (D111), carried on from the find bar.
+  const [across, setAcross] = useState<ReplaceStart | null>(null)
   const [focus, setFocus] = useState(false)
   // Focus mode's aids, remembered on this computer (D105).
   const [focusOpts, setFocusOpts] = useState(() => loadFocusOptions(browserStorage()))
@@ -480,7 +483,24 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
             onComment={startComment}
           />
         ))}
-      {editor && find && <FindBar editor={editor} onClose={() => setFind(false)} />}
+      {editor && find && (
+        <FindBar
+          editor={editor}
+          onClose={() => setFind(false)}
+          across={{
+            label: project ? 'In the whole story…' : 'In the whole space…',
+            open: setAcross,
+          }}
+        />
+      )}
+      {across && (
+        <ReplaceAcross
+          doc={doc}
+          storyId={project?.id ?? null}
+          start={across}
+          onClose={() => setAcross(null)}
+        />
+      )}
 
       <div className={styles.body}>
         {showNav &&

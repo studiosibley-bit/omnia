@@ -12,7 +12,7 @@
  * after another (see ManuscriptWriter).
  */
 import type { Editor } from '@tiptap/core'
-import { Download, Maximize2, PenLine, ShieldCheck } from 'lucide-react'
+import { Download, Maximize2, PenLine, Search, ShieldCheck } from 'lucide-react'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
@@ -40,6 +40,7 @@ import { Toolbar } from '../writing/editor/Toolbar'
 import { MentionCard, MentionSuggest } from '../writing/editor/MentionSuggest'
 import { SceneWriter } from './ManuscriptWriter'
 import { useNearScenes } from './useNearScenes'
+import { ReplaceAcross } from '../writing/ReplaceAcross'
 import { exportDocument, type ExportFormat as WholeFormat } from '../writing/exchange'
 import { plural } from '../../ui/format'
 import { Menu } from '../../ui/Menu'
@@ -106,6 +107,7 @@ export function ManuscriptView({
   const editors = useRef(new Map<ID, Editor>())
   const [active, setActive] = useState<Editor | null>(null)
   const [focusNext, setFocusNext] = useState<ID | null>(null)
+  const [replacing, setReplacing] = useState(false)
   const onEditor = useCallback((id: ID, ed: Editor | null, gone?: Editor) => {
     if (ed) {
       editors.current.set(id, ed)
@@ -259,6 +261,15 @@ export function ManuscriptView({
             )
             .concat([{ label: 'Print…', onSelect: () => exportWhole('print', false) }])}
         />
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={total === 0}
+          title="Find and replace across the whole story"
+          onClick={() => setReplacing(true)}
+        >
+          <Search size={14} aria-hidden="true" /> Replace
+        </Button>
         <Button
           variant={checksOpen ? 'primary' : 'secondary'}
           size="sm"
@@ -442,6 +453,9 @@ export function ManuscriptView({
           </aside>
         )}
       </div>
+      {replacing && (
+        <ReplaceAcross doc={doc} storyId={story.id} onClose={() => setReplacing(false)} />
+      )}
     </div>
   )
 }

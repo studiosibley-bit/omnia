@@ -6,7 +6,24 @@ import { useEffect, useState } from 'react'
 import { searchKey } from './searchReplace'
 import styles from '../Writing.module.css'
 
-export function FindBar({ editor, onClose }: { editor: Editor; onClose: () => void }) {
+export function FindBar({
+  editor,
+  onClose,
+  across,
+}: {
+  editor: Editor
+  onClose: () => void
+  /** Carry the search on across the whole story or space (D111). */
+  across?: {
+    label: string
+    open: (start: {
+      query: string
+      replacement: string
+      matchCase: boolean
+      wholeWord: boolean
+    }) => void
+  }
+}) {
   const [query, setQuery] = useState(() => {
     const { from, to } = editor.state.selection
     const picked = editor.state.doc.textBetween(from, to, ' ')
@@ -122,6 +139,18 @@ export function FindBar({ editor, onClose }: { editor: Editor; onClose: () => vo
         >
           Replace all
         </button>
+        {across && (
+          <button
+            type="button"
+            className={styles.findButton}
+            onClick={() => {
+              across.open({ query, replacement, matchCase: caseSensitive, wholeWord })
+              close()
+            }}
+          >
+            {across.label}
+          </button>
+        )}
       </div>
     </div>
   )

@@ -2277,3 +2277,28 @@ document** — so versions, comments, word counts and the Writing Studio are unc
 pagination, and writing them one after another needs its own design. Joining or splitting
 scenes by typing (Backspace at a scene's start) isn't offered: scenes are separate
 documents, and merging is better done deliberately in the outline.
+
+## D111 — Find and replace across the whole story (2026-12-07)
+
+Writer's review P2-2. Find and replace worked inside one document (⌘F), so renaming a
+character or fixing a repeated tic meant opening every scene.
+
+**Find and replace across a story, or the whole space.** It opens from the Manuscript
+tab's **Replace** button, or from ⌘F in the Writing Studio ("In the whole story…", which
+carries over what you'd typed). It looks in the story's writing to start with; "Whole
+space" widens it to every document. Match case and Whole words work as in ⌘F.
+
+- **Results are listed by chapter, in reading order**, each with the words around it.
+  Each one can be replaced on its own; the scene's name opens it in the Writing Studio.
+  Up to 300 are listed; Replace all changes every one.
+- **Replace all is one undo step**, and Omnia **keeps a version of every document it's
+  about to change first** ("Before replacing “Wren”"), so any one of them can be brought
+  back from its history even after other edits.
+- **Open editors follow** (`DocumentEditor`): when a document's words change from outside
+  — a replace, or undoing one — an editor showing it takes the new words, so its next
+  save can't put the old ones back. Whatever was just typed is saved before replacing.
+- **Not touched:** @-mentions (they always show the entry's current name anyway — rename
+  the entry instead), footnotes, and titles. A match has to sit within one stretch of
+  text with the same formatting: searching "old inn" won't find "the *old* inn".
+
+`core/replace.ts` has the finding, grouping and replacing, with tests.
