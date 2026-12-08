@@ -302,6 +302,45 @@ describe('Story planner', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
   })
 
+  it('flags a name spelled two ways, and fixes it in one click (D118)', async () => {
+    const { s, plan, project, user } = await setup()
+    const typeId = Object.values(s().doc!.entityTypes).find((t) => t.presetKey === 'character')!.id
+    const { entity } = s().perform('New', (ctx, d) =>
+      createEntity(d!, { typeId, title: 'Tamsin Reyes' }, ctx),
+    )!
+    await user.click(await screen.findByRole('button', { name: /Start planning/ }))
+    await view(user, 'Plan', 'All in one')
+    await user.click(screen.getByRole('button', { name: 'Add Scene' }))
+    const sceneId = scenesInOrder(plan()!.outline)[0]!.scene.id
+    let docId = ''
+    act(() => {
+      const r = s().perform('Write', (ctx, d) => ensureSceneDocument(d!, project.id, sceneId, ctx))!
+      docId = r.document.id
+      s().perform('Write', (ctx, d) =>
+        setContent(d!, docId, fromProse('Tamsin rowed out, and later Tamzin laughed.'), ctx),
+      )
+    })
+    await user.click(screen.getByRole('tab', { name: 'Manuscript' }))
+    await user.click(await screen.findByRole('button', { name: /Continuity/ }))
+    expect(
+      await screen.findByText(
+        /“Tamzin” \(written once\) looks like a slip for “Tamsin” \(Tamsin Reyes\)/,
+      ),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Change to “Tamsin”' }))
+    expect(toPlainText(s().doc!.documents[docId]!.content!)).toBe(
+      'Tamsin rowed out, and later Tamsin laughed.',
+    )
+    expect(screen.queryByText(/looks like a slip/)).not.toBeInTheDocument()
+    // Undo brings the slip back; "another name" keeps it and stops the flag.
+    act(() => s().undo())
+    await user.click(
+      await screen.findByRole('button', { name: 'It’s another name for Tamsin Reyes' }),
+    )
+    expect(s().doc!.entities[entity.id]!.aliases).toEqual(['Tamzin'])
+    expect(screen.queryByText(/looks like a slip/)).not.toBeInTheDocument()
+  })
+
   it('Write mode: every scene is written right in the Manuscript, into its own document (D110)', async () => {
     localStorage.removeItem('studio.manuscriptWrite')
     const { s, plan, project, user } = await setup()

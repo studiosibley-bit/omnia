@@ -23,10 +23,11 @@ import {
   type SceneRef,
 } from './plans'
 import { readText } from './mentions'
+import { nameSlips } from './nameSlips'
 import { storyTimeline } from './storyTime'
 
 export type IssueLevel = 'problem' | 'check'
-export type IssueArea = 'clues' | 'time' | 'people' | 'subplots' | 'structure'
+export type IssueArea = 'clues' | 'time' | 'people' | 'names' | 'subplots' | 'structure'
 
 export interface Issue {
   id: string
@@ -37,6 +38,8 @@ export interface Issue {
   scenes: SceneRef[]
   /** An entry in the Trash this is about — the panel offers to restore it (S4, D85). */
   restoreId?: ID
+  /** A name spelled two ways (D118): the panel offers to fix it, or keep it as another name. */
+  slip?: { slip: string; name: string; entityId: ID }
 }
 
 const PEOPLE = new Set(['character', 'person'])
@@ -238,6 +241,25 @@ export function continuityIssues(doc: SpaceDoc, plan: StoryPlan): Issue[] {
         text: `${name(id)} is in the cast of ${scenesWord(sc)}, but never named in ${sc.length === 1 ? 'its' : 'their'} writing.`,
         scenes: sc,
       })
+  }
+
+  /* ---------- Names (D118) ---------- */
+  // A name in the world spelled another way in the writing: "Tamzin" for Tamsin.
+  const writing = refs.flatMap((r) => {
+    const d = docs.get(r.scene.id)
+    return d ? [{ id: r.scene.id, content: d.content }] : []
+  })
+  for (const s of nameSlips(doc, writing)) {
+    const times = s.count === 1 ? 'once' : s.count === 2 ? 'twice' : `${s.count} times`
+    const whose = doc.entities[s.entityId]?.title
+    add({
+      id: `name-slip:${s.slip}`,
+      level: 'check',
+      area: 'names',
+      text: `“${s.slip}” (written ${times}) looks like a slip for “${s.name}”${whose && whose !== s.name ? ` (${whose})` : ''}.`,
+      scenes: s.where.map((id) => byId.get(id)),
+      slip: { slip: s.slip, name: s.name, entityId: s.entityId },
+    })
   }
 
   /* ---------- Subplots ---------- */

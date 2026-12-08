@@ -2,13 +2,14 @@
  * Continuity checks (D55): what may not add up in the plan, each pointing at
  * its scenes. Worked out from the scenes — nothing to fill in.
  */
-import { AlertTriangle, CheckCircle2, Info, RotateCcw } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Info, RotateCcw, SpellCheck, UserPlus } from 'lucide-react'
 import { useMemo } from 'react'
 import type { SpaceDoc } from '../../core/doc'
 import { continuityIssues, type IssueArea } from '../../core/continuity'
 import type { ID, StoryPlan } from '../../core/model/types'
 import { readText } from '../../core/mentions'
-import { restoreEntity } from '../../core/ops'
+import { restoreEntity, updateEntity } from '../../core/ops'
+import { replaceInWriting } from '../../core/replace'
 import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { toast } from '../../ui/toast'
@@ -18,6 +19,7 @@ const AREAS: Record<IssueArea, string> = {
   clues: 'Clues',
   time: 'Time',
   people: 'People & places',
+  names: 'Names',
   subplots: 'Subplots',
   structure: 'Structure',
 }
@@ -73,6 +75,50 @@ export function ContinuityPanel({
                       <RotateCcw size={14} aria-hidden="true" /> Restore{' '}
                       {doc.entities[i.restoreId]?.title || 'it'}
                     </Button>
+                  )}
+                  {i.slip && (
+                    <span className={styles.issueFixes}>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          const { slip, name } = i.slip!
+                          perform(`Change “${slip}” to “${name}”`, (ctx, d) =>
+                            replaceInWriting(
+                              d!,
+                              slip,
+                              name,
+                              { matchCase: true, wholeWord: true, storyId: plan.projectId },
+                              ctx,
+                            ),
+                          )
+                          toast(`Changed “${slip}” to “${name}” in this story`)
+                        }}
+                      >
+                        <SpellCheck size={14} aria-hidden="true" /> Change to “{i.slip.name}”
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          const { slip, entityId } = i.slip!
+                          const e = doc.entities[entityId]
+                          if (!e) return
+                          perform('Add another name', (ctx, d) =>
+                            updateEntity(
+                              d!,
+                              entityId,
+                              { aliases: [...(e.aliases ?? []), slip] },
+                              ctx,
+                            ),
+                          )
+                          toast(`“${slip}” is now another name for ${e.title || 'it'}`)
+                        }}
+                      >
+                        <UserPlus size={14} aria-hidden="true" /> It’s another name for{' '}
+                        {doc.entities[i.slip.entityId]?.title || 'them'}
+                      </Button>
+                    </span>
                   )}
                   {i.scenes.length > 0 && (
                     <span className={styles.issueScenes}>

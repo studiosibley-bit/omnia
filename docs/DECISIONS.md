@@ -2499,3 +2499,38 @@ ran into each other, e.g. around Port Ember at the opening zoom. Now:
 a small number in the corner of the picture.
 
 **Character list names on one line** was already done in D108.
+
+## D118 — Name slips: an invented name spelled two ways (2026-12-08)
+
+Writer's review P3-1. "Tamzin" for Tamsin, or "Callaway" for Calloway, is a common and
+embarrassing slip that spell-check can't catch in invented names. The world knows the
+right spelling, so Omnia can, without AI.
+
+**A new "Names" check in Continuity.** A word in the story's scenes is flagged when it is
+one letter off a word in an entry's names (its title, other names, or a character's first
+name). Two letters swapped count as one. A long name (8 letters or more) can be two letters
+off. "Tamzin’s" counts as "Tamzin". It reads: "“Tamzin” (written twice) looks like a slip
+for “Tamsin” (Tamsin Reyes)", with the scenes it's in.
+
+To keep ordinary words out, a word is only flagged when it:
+
+- is capitalised, at least 4 letters long, and starts with the same letter as the name;
+- is never also written in lower case in the story ("Bill" beside "bill" is a word);
+- isn't the name with an "s" on the end ("the two Wrens");
+- if only 4 letters long, is written mid-sentence at least once, not only where any
+  word would have a capital;
+- isn't a month or a day.
+
+None of the examples, including the 150,000-word book, flags anything, and checking that
+book takes about 20 ms.
+
+**Two one-click fixes:**
+
+- **Change to “Tamsin”** replaces the slip everywhere in this story's writing (whole
+  words, matching capitals, using the book-wide replace from D111). One undo step.
+- **It's another name for Tamsin Reyes** keeps the spelling (a nickname, a misspelling on
+  purpose) by adding it to the entry's other names, which also stops the flag and lets
+  the entry find it in the text from then on.
+
+`core/nameSlips.ts` does the finding; the check is in `continuityIssues`, and the buttons
+in `ContinuityPanel`.

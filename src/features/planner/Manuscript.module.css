@@ -552,3 +552,11 @@
   font: inherit;
   font-size: var(--text-sm);
 }
+
+/* Fixes for a name slip (D118). */
+.issueFixes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}

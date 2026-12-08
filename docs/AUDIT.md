@@ -421,6 +421,8 @@ the settings for looks and new documents.
 - 2026-12-08 — D117: P2-8, loading placeholders for map and document pages; map names
   planned at their zoomed-out size, crowded minor ones wait for a closer zoom; pictured
   timeline cards keep their scene number.
+- 2026-12-08 — D118: P3-1, a "Names" continuity check for names spelled two ways
+  (Tamzin / Tamsin), with "Change to …" across the story or "It's another name for …".
 
 ## Suggested batches
 
