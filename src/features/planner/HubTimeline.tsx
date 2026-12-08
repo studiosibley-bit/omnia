@@ -146,6 +146,12 @@ export function TimelineStrip({
                             alt=""
                             fallback={<span className={styles.thumbEmpty}>{t.ref.number}</span>}
                           />
+                          {/* A picture keeps its scene number, in the corner (D117). */}
+                          {s.imageIds?.[0] && (
+                            <span className={styles.thumbNumber} aria-hidden="true">
+                              {t.ref.number}
+                            </span>
+                          )}
                         </span>
                         <span className={styles.stripTitle} title={title}>
                           {title}

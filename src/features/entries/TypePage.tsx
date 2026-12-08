@@ -25,6 +25,7 @@ import {
   type ViewProps,
 } from './views/views'
 import styles from './TypePage.module.css'
+import { PageLoading } from '../../ui/PageLoading'
 import { storiesOf } from '../../core/projectLinks'
 
 // The characters workspace uses the canvas library; load it only when needed.
@@ -92,7 +93,7 @@ export function TypePage() {
     (doc.space.kind === 'planning' && type.presetKey === 'project')
   if (hasMap && params.get('view') !== 'cards') {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<PageLoading label="Opening the map…" />}>
         <CastWorkspace type={type} />
       </Suspense>
     )

@@ -13,6 +13,11 @@ export interface LabelSpot {
   above?: boolean
   /** Lines: how far along the line the name is centred (0–100). */
   offset?: number
+  /**
+   * Zoomed out, names grow to stay readable; one with no clear spot left waits
+   * until you zoom in (D117). Never hidden at a name's own size.
+   */
+  hidden?: boolean
 }
 
 type Box = { x1: number; y1: number; x2: number; y2: number }
@@ -76,8 +81,15 @@ export function planLabels(
   items: readonly MapItem[],
   nameOf: (m: MapItem) => string,
   widthOf: (m: MapItem) => number,
+  /** The smallest a name draws, in map units, at this zoom (`--name-min`); 0 for its own size. */
+  nameMin = 0,
 ): Map<ID, LabelSpot> {
   const plan = new Map<ID, LabelSpot>()
+  /** The size a name actually draws at (see nameStyle), and whether it grew to get there. */
+  const drawn = (size: number) => ({
+    size: clamp(nameMin, size, size * 3),
+    grown: nameMin > size,
+  })
   const taken: Box[] = []
   const rank = (m: MapItem) =>
     m.kind === 'text'
@@ -95,11 +107,11 @@ export function planLabels(
     if (m.kind === 'text') {
       taken.push({ x1: m.x - m.w / 2, y1: m.y - m.h / 2, x2: m.x + m.w / 2, y2: m.y + m.h / 2 })
     } else if (m.kind === 'area') {
-      const size = areaLabelSize(m)
+      const { size } = drawn(areaLabelSize(m))
       const w = textW(name, size) * 1.12
       taken.push({ x1: m.x - w / 2, y1: m.y - size * 0.6, x2: m.x + w / 2, y2: m.y + size * 0.6 })
     } else if (m.kind === 'icon' || m.kind === 'entry') {
-      const size = m.kind === 'entry' ? entryLabelSize(m) : iconLabelSize(m)
+      const { size, grown } = drawn(m.kind === 'entry' ? entryLabelSize(m) : iconLabelSize(m))
       const half = m.kind === 'entry' ? Math.min(m.w, m.h) / 2 : m.h / 2
       const w = textW(name, size)
       const below = {
@@ -114,12 +126,17 @@ export function planLabels(
         x2: m.x + w / 2,
         y2: m.y - half - size * 0.15,
       }
-      const useAbove =
-        taken.some((b) => overlaps(b, below)) && !taken.some((b) => overlaps(b, above))
+      const belowTaken = taken.some((b) => overlaps(b, below))
+      const aboveTaken = taken.some((b) => overlaps(b, above))
+      if (grown && belowTaken && aboveTaken) {
+        plan.set(m.id, { hidden: true })
+        continue
+      }
+      const useAbove = belowTaken && !aboveTaken
       taken.push(useAbove ? above : below)
       if (useAbove) plan.set(m.id, { above: true })
     } else if (m.kind === 'path' && m.points && m.points.length > 1) {
-      const size = lineLabelSize(widthOf(m))
+      const { size, grown } = drawn(lineLabelSize(widthOf(m)))
       const len = lineLength(m.points)
       const half = len ? Math.min(0.5, textW(name, size) / 2 / len) : 0.5
       const boxAt = (t: number): Box => {
@@ -141,7 +158,12 @@ export function planLabels(
       const tries = [0.5, 0.35, 0.65, 0.25, 0.75, 0.15, 0.85].filter(
         (t) => t - half >= 0 && t + half <= 1,
       )
-      const t = tries.find((c) => !taken.some((b) => overlaps(b, boxAt(c)))) ?? 0.5
+      const clear = tries.find((c) => !taken.some((b) => overlaps(b, boxAt(c))))
+      if (clear === undefined && grown) {
+        plan.set(m.id, { hidden: true })
+        continue
+      }
+      const t = clear ?? 0.5
       taken.push(boxAt(t))
       if (t !== 0.5) plan.set(m.id, { offset: Math.round(t * 100) })
     }

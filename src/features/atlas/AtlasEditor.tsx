@@ -72,7 +72,7 @@ import { StoredImage } from '../../ui/ImageSlot'
 import { Segmented } from '../../ui/Segmented'
 import { EntryShape } from './EntryShape'
 import { Layers } from './Layers'
-import { NAME_MIN_PX, nameStyle, planLabels } from './labels'
+import { NAME_MIN_PX, nameStyle, planLabels, type LabelSpot } from './labels'
 import { useActions, useWorkspace } from '../../state/react'
 import { ASSETS, AssetGlyph, AssetIcon, assetOf, CATEGORIES, type Asset } from './assets'
 import { leadWith, libraryOrder, LOOKS, type LibrarySection } from './looks'
@@ -906,6 +906,12 @@ export function AtlasEditor({ map }: { map: MindMap }) {
     [all],
   )
   const prepared = useMemo(() => new Map(items.map((m) => [m.id, prepare(m)])), [items, prepare])
+  /**
+   * How small names may get at this zoom, in map units. Planned in steps of
+   * zoom, not every frame of a zoom gesture (D117).
+   */
+  const zoomStep = Math.round(Math.log(cam.k) / Math.log(1.25))
+  const nameMin = NAME_MIN_PX / 1.25 ** zoomStep
   /** Where each name goes, so names don't pile onto each other (D65). */
   const spots = useMemo(
     () =>
@@ -917,9 +923,10 @@ export function AtlasEditor({ map }: { map: MindMap }) {
                 ? m.label || itemName(doc, { ...m, kind: 'icon' })
                 : (prepared.get(m.id)?.label ?? ''),
             (m) => m.strokeWidth ?? presetOf(m.asset)?.width ?? 3,
+            nameMin,
           )
-        : new Map(),
-    [items, prepared, labelsOn, doc],
+        : new Map<ID, LabelSpot>(),
+    [items, prepared, labelsOn, doc, nameMin],
   )
   const following = useMemo(
     () =>
@@ -1038,6 +1045,8 @@ export function AtlasEditor({ map }: { map: MindMap }) {
 
   const renderItem = (raw: MapItem, part: 'shape' | 'label') => {
     const m = shown(raw)
+    // A name with no room at this zoom waits until you zoom in (D117).
+    if (part === 'label' && spots.get(m.id)?.hidden) return null
     if (m.kind === 'path' || m.kind === 'area')
       return (
         <StrokeShape

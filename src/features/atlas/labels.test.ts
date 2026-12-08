@@ -84,4 +84,29 @@ describe('placing names (D65)', () => {
     expect(offset).toBeDefined()
     expect(offset).not.toBe(50)
   })
+
+  it('zoomed out, plans names at the size they grow to, and lets crowded ones wait (D117)', () => {
+    // Three icons in a row, 100 apart: at their own size (11) every name fits below.
+    const row = [
+      icon('a', 0, 0, 'Harbour Inn'),
+      icon('b', 100, 0, 'Bell Tower'),
+      icon('c', 200, 0, 'Wick Stair'),
+    ]
+    const names = (m: MapItem) => m.label!
+    expect(planLabels(row, names, () => 3).size).toBe(0)
+    // Zoomed out to a quarter, names draw at 33 (three times their size): they'd run into
+    // each other, so the middle one goes above and the last waits for a closer zoom.
+    const far = planLabels(row, names, () => 3, 44)
+    expect(far.get('a')).toBeUndefined()
+    expect(far.get('b')).toEqual({ above: true })
+    expect(far.get('c')).toEqual({ hidden: true })
+    // At a name's own size, nothing is ever hidden, even when crowded.
+    const crowded = [
+      icon('a', 0, 0, 'The Old Lighthouse'),
+      icon('b', 10, 0, 'Harbour Inn'),
+      icon('c', 20, 0, 'Mill'),
+    ]
+    for (const spot of planLabels(crowded, names, () => 3).values())
+      expect(spot.hidden).toBeUndefined()
+  })
 })

@@ -12,6 +12,7 @@ import { TypePage } from '../features/entries/TypePage'
 import { WritingHome } from '../features/writing/WritingHome'
 import { WorkspaceProvider } from '../state/react'
 import type { WorkspaceStore } from '../state/workspace'
+import { PageLoading } from '../ui/PageLoading'
 import { AppShell } from './AppShell'
 
 // The map canvas brings a large library; load it only when a map is opened.
@@ -41,7 +42,7 @@ export const routes: RouteObject[] = [
           {
             path: 'write/:docId',
             element: (
-              <Suspense fallback={null}>
+              <Suspense fallback={<PageLoading label="Opening the document…" />}>
                 <WritingPage />
               </Suspense>
             ),
@@ -49,7 +50,7 @@ export const routes: RouteObject[] = [
           {
             path: 'map/:mapId',
             element: (
-              <Suspense fallback={null}>
+              <Suspense fallback={<PageLoading label="Opening the map…" />}>
                 <MapPage />
               </Suspense>
             ),

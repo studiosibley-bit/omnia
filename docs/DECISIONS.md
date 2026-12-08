@@ -2474,3 +2474,28 @@ with two quotes, marked as the tone for the Long Dark.
 
 Linking an entry to one in another space (a read-only preview) is left for later, as the
 review suggests: it's a bigger change.
+
+## D117 — Small polish: map loading, crowded map names, timeline numbers (2026-12-08)
+
+Writer's review P2-8.
+
+**Pages that load their code on demand show a placeholder**, not a blank screen: the
+drawn map, the relationship map on the Characters page (and Topics and Projects), and a
+document in the Writing Studio. A soft panel says "Opening the map…" or "Opening the
+document…". It waits 150 ms before showing, so a quick load doesn't flash it.
+
+**Map names don't pile up when zoomed out.** Names already found a free spot (D65), but
+they were planned at their own size, and zoomed out they grow to stay readable (D92) and
+ran into each other, e.g. around Port Ember at the opening zoom. Now:
+
+- The map plans names at the size they actually draw at for the zoom, in steps of zoom, not
+  every frame.
+- Text labels and areas always show. A name for an icon, an entry or a line that has no
+  clear spot left, above or below, waits until you zoom in.
+- At a name's own size nothing is ever hidden, so pictures of the map, and maps viewed up
+  close, are unchanged.
+
+**Timeline cards keep their scene number** when they have a picture (Plan → All in one):
+a small number in the corner of the picture.
+
+**Character list names on one line** was already done in D108.

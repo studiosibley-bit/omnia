@@ -418,6 +418,9 @@ the settings for looks and new documents.
   written, numbered or both; and ePub. The choices stay with the story.
 - 2026-12-08 — D116: P2-7, new story spaces start with Sources (citation, quotes, where
   used); the Lantern Coast example has two. Links across spaces left for later.
+- 2026-12-08 — D117: P2-8, loading placeholders for map and document pages; map names
+  planned at their zoomed-out size, crowded minor ones wait for a closer zoom; pictured
+  timeline cards keep their scene number.
 
 ## Suggested batches
 
