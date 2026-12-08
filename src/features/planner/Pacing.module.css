@@ -1,0 +1,239 @@
+/* Pacing (D120): words per scene or chapter, coloured by point of view. */
+.pacing {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.summary,
+.note,
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.note {
+  font-size: var(--text-xs);
+}
+
+.empty {
+  padding: var(--space-6) 0;
+}
+
+.chart {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-surface);
+}
+
+.title {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  list-style: none;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.diamond {
+  color: var(--color-text);
+  font-size: 10px;
+}
+
+.tick {
+  width: 2px;
+  height: 8px;
+  background: var(--color-text-muted);
+}
+
+.plot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 220px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.plot[data-dense] {
+  gap: 1px;
+}
+
+.col {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.col[data-chapter] {
+  cursor: default;
+}
+
+/* A new chapter starts: a little more room, and a faint rule. */
+.col[data-chapter-start] {
+  margin-left: 4px;
+}
+
+.col[data-chapter-start]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  border-left: 1px dotted var(--color-border-strong);
+}
+
+.stack {
+  position: relative;
+  display: flex;
+  width: 100%;
+}
+
+.bar,
+.fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px 4px 0 0;
+}
+
+.fill {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.segment {
+  flex-basis: 0;
+  min-height: 1px;
+}
+
+.turn {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  color: var(--color-text);
+  font-size: 10px;
+  line-height: 1;
+  transform: translateX(-50%);
+}
+
+/* Point of view changes: a tick under the baseline. */
+.change {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 50%;
+  width: 2px;
+  height: 8px;
+  background: var(--color-text-muted);
+  transform: translateX(-50%);
+}
+
+.tip {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  display: none;
+  gap: 2px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-md);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  text-align: left;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.col[data-edge='start'] .tip {
+  left: 0;
+  transform: none;
+}
+
+.col[data-edge='end'] .tip {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.tip strong {
+  color: var(--color-text);
+}
+
+.col:hover .tip {
+  display: grid;
+}
+
+.col:hover .bar,
+.col:hover .fill {
+  filter: brightness(1.15);
+}
+
+.average {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  left: 0;
+  border-top: 1px dashed var(--color-border-strong);
+  pointer-events: none;
+}
+
+.average span {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  padding: 0 var(--space-1);
+  background: var(--color-surface);
+  color: var(--color-text-faint);
+  font-size: var(--text-xs);
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-4);
+  color: var(--color-text-faint);
+  font-size: var(--text-xs);
+}

@@ -2567,3 +2567,33 @@ flashback shows Wren at 7 and Mara at 38. Its examples test accepts an empty "Di
 someone still alive.
 
 `core/lifeDates.ts` has `yearOf`, `lifeDates`, `ageAt` and `lifeProblem`.
+
+## D120 — Pacing: the shape of the book in one chart (2026-12-08)
+
+Writer's review P3-3. A sagging middle or a lopsided chapter is hard to see scene by
+scene, and everything needed to show it is already in the plan.
+
+**Manuscript → Pacing** (beside Manuscript, under the story's Manuscript tab). One bar
+chart:
+
+- **By scene:** a bar for every scene in reading order, as tall as its writing. A faint
+  dotted rule marks where each chapter starts. Clicking a bar opens that scene in the
+  outline.
+- **By chapter:** a bar for every chapter (or act, when scenes sit straight under one),
+  split into its scenes with a thin gap between them.
+- **Colour is point of view**, one colour per character in the order they first appear
+  (the app's category colours, so it matches light and dark themes). After seven, the
+  rest share an "Others" grey; scenes with no point of view are a paler grey. A key
+  names each colour, so it never depends on colour alone.
+- **◆ over each turning point** (a scene marked as a key event), and **a tick under the
+  line wherever the point of view changes** from the scene before.
+- **A dashed line at the average**, counting only scenes (or chapters) that have writing.
+- A sentence above sums it up: how many scenes and chapters, the words, the average, the
+  longest scene and the shortest written one.
+- Hovering a bar shows its scene, chapter, words, point of view and marks. A table with
+  the same carries it for screen readers.
+
+An unwritten scene keeps its place as an empty slot, so the gaps show too. With no
+writing yet, the view says so instead of showing an empty chart.
+
+`core/pacing.ts` works out the scenes, chapters and averages; `PacingView.tsx` draws it.

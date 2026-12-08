@@ -425,6 +425,8 @@ the settings for looks and new documents.
   (Tamzin / Tamsin), with "Change to …" across the story or "It's another name for …".
 - 2026-12-08 — D119: P3-2, Born and Died on characters; ages beside names in scene
   details; a continuity problem for someone in a scene before birth or after death.
+- 2026-12-08 — D120: P3-3, Manuscript → Pacing, words per scene or chapter coloured by
+  point of view, with turning points, point-of-view changes and the average marked.
 
 ## Suggested batches
 

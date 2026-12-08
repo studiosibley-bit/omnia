@@ -25,6 +25,7 @@ import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
 import { Menu } from '../../ui/Menu'
+import { PacingView } from './PacingView'
 import { Segmented } from '../../ui/Segmented'
 import { TextField } from '../../ui/TextField'
 import { toast } from '../../ui/toast'
@@ -64,6 +65,7 @@ const VIEW_LABELS = {
   storyboard: 'Storyboard',
   mood: 'Mood',
   manuscript: 'Manuscript',
+  pacing: 'Pacing',
 } as const
 type View = keyof typeof VIEW_LABELS
 
@@ -73,7 +75,7 @@ const GROUPS: ReadonlyArray<{ id: string; label: string; views: readonly View[] 
   { id: 'time', label: 'Time', views: ['timeline'] },
   { id: 'characters', label: 'Characters', views: ['arcs', 'threads', 'clues'] },
   { id: 'pictures', label: 'Pictures', views: ['storyboard', 'mood'] },
-  { id: 'manuscript', label: 'Manuscript', views: ['manuscript'] },
+  { id: 'manuscript', label: 'Manuscript', views: ['manuscript', 'pacing'] },
 ]
 const groupOf = (v: View) => GROUPS.find((g) => g.views.includes(v))!
 
@@ -294,6 +296,9 @@ export function Planner({
               onChecks={(open) => update({ checks: open ? '1' : null })}
               onOpenElement={openElement}
             />
+          )}
+          {!element && view === 'pacing' && (
+            <PacingView doc={doc} plan={plan} onOpenScene={openScene} />
           )}
           {element && (
             <ElementWorkspace
