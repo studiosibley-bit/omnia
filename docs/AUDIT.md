@@ -413,6 +413,9 @@ the settings for looks and new documents.
 - 2026-12-08 — D114: P2-5, one Today on the Spaces page adding up every space, one daily
   goal for all of them (an app setting), and on each story its target, date, the words a
   day it needs, and its own words-per-day chart.
+- 2026-12-08 — D115: P2-6, "Export the book": standard manuscript format, a reading copy or
+  the story's own setup; title page with word count, dedication, chapter headings as
+  written, numbered or both; and ePub. The choices stay with the story.
 
 ## Suggested batches
 

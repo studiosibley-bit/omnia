@@ -107,6 +107,8 @@ export interface Project extends Meta {
   targetDate?: string
   /** Words written in its documents each day, by local date (D114). Only additions count. */
   writingDays?: Record<string, number>
+  /** How the book was last exported (D115): kept so it's the same next time. */
+  bookExport?: BookExport
   /**
    * The story's page setup (audit R3, D77): paper, type, margins, header and footer for all
    * its writing. Unset until first changed; until then it's what most of its scenes use.
@@ -728,6 +730,27 @@ export interface WritingSettings {
   sceneNumbers?: boolean
   /** Scripts: the title page (D70). */
   titlePage?: TitlePage
+  /**
+   * Manuscript style (D115): the header sits top right with the page number after it
+   * ("Smith / TITLE / 3"), and the first page (the title page) has no header.
+   */
+  headerRight?: boolean
+}
+
+/** How a book leaves the app (D115): the look, front matter and chapter headings. */
+export type BookLook = 'standard' | 'reading' | 'own'
+export type ChapterStyle = 'title' | 'number' | 'both'
+export interface BookExport {
+  look: BookLook
+  /** A page with the title (and, in a manuscript, the author's details). */
+  titlePage: boolean
+  /** The name on the title page and in a manuscript's running head. */
+  author?: string
+  /** Address, email, phone, agent — top left of a manuscript's title page. */
+  contact?: string
+  dedication?: string
+  chapterStyle: ChapterStyle
+  sceneTitles: boolean
 }
 
 export type PaperSize = 'letter' | 'a4' | 'legal' | 'a5' | 'custom'

@@ -152,6 +152,11 @@ function blocks(nodes: RichContent[] = [], ctx: Ctx, inQuote = false): Node[] {
     }
     out.push(b)
   }
+  // Headings that end a page on purpose (a chapter not written yet) stay
+  // where they are: only a heading the words run on from moves to the next page.
+  const keepHeadings = () => {
+    for (let k = out.length - 1; k >= 0 && out[k]!.headlineLevel; k--) delete out[k]!.headlineLevel
+  }
   const pt = ctx.pt
   for (const n of nodes) {
     const align = String(n.attrs?.textAlign ?? '')
@@ -219,6 +224,7 @@ function blocks(nodes: RichContent[] = [], ctx: Ctx, inQuote = false): Node[] {
       case 'pageBreak':
         ctx.breakNext = true
         first = true
+        keepHeadings()
         continue
       case 'image': {
         const img = n.attrs?.imageId ? ctx.images.get(String(n.attrs.imageId)) : null
@@ -247,6 +253,8 @@ function blocks(nodes: RichContent[] = [], ctx: Ctx, inQuote = false): Node[] {
         }
     }
   }
+  // …and so do headings at the very end.
+  if (!inQuote) keepHeadings()
   return out
 }
 
@@ -349,24 +357,35 @@ function proseDefinition(d: Doc, images: Map<string, PdfImage | null>): Node {
   // Header and footer sit in the middle of the top and bottom margins.
   const band = (inches: number) => Math.max(0, (inches * PT - 9 * LINE_BOX[font]) / 2)
   const footer = s.footer?.trim()
+  // A manuscript's running head (D115): top right, "Smith / TITLE / 3"; none on the title page.
+  const right = !!s.headerRight
+  const pageInFooter = s.pageNumbers && !right
   return {
     info: { title: d.title || 'Untitled', creator: 'Omnia', producer: 'Omnia' },
     pageSize: { width: size.width * PT, height: size.height * PT },
     pageMargins: [m.left * PT, m.top * PT, m.right * PT, m.bottom * PT],
     defaultStyle: { font, fontSize: pt, lineHeight: lead / lineBox },
-    ...(s.header?.trim()
+    ...(s.header?.trim() || (right && s.pageNumbers)
       ? {
-          header: () => ({
-            text: pdfText(s.header!.trim()),
-            ...small,
-            margin: [m.left * PT, band(m.top), m.right * PT, 0],
-          }),
+          header: (page: number) =>
+            right && page === 1
+              ? null
+              : {
+                  text: right
+                    ? [pdfText(s.header?.trim() ?? ''), s.pageNumbers ? String(page) : '']
+                        .filter(Boolean)
+                        .join(' / ')
+                    : pdfText(s.header!.trim()),
+                  ...small,
+                  ...(right ? { alignment: 'right', fontSize: 10, color: '#000000' } : {}),
+                  margin: [m.left * PT, band(m.top), m.right * PT, 0],
+                },
         }
       : {}),
-    ...(footer || s.pageNumbers
+    ...(footer || pageInFooter
       ? {
           footer: (page: number) => ({
-            text: [footer ? pdfText(footer) : '', s.pageNumbers ? String(page) : '']
+            text: [footer ? pdfText(footer) : '', pageInFooter ? String(page) : '']
               .filter(Boolean)
               .join('  ·  '),
             ...small,

@@ -329,8 +329,19 @@ async function proseDocx(
   const small = { font, size: Math.max(16, Math.round(pt * 1.5)), color: '555555' }
   const footParts: ParagraphChild[] = []
   if (s.footer?.trim()) footParts.push(new TextRun({ text: s.footer.trim(), ...small }))
-  if (s.footer?.trim() && s.pageNumbers) footParts.push(new TextRun({ text: '  ·  ', ...small }))
-  if (s.pageNumbers) footParts.push(new TextRun({ children: [PageNumber.CURRENT], ...small }))
+  // A manuscript's running head (D115) carries the page number instead.
+  const right = !!s.headerRight
+  const pageInFooter = s.pageNumbers && !right
+  if (s.footer?.trim() && pageInFooter) footParts.push(new TextRun({ text: '  ·  ', ...small }))
+  if (pageInFooter) footParts.push(new TextRun({ children: [PageNumber.CURRENT], ...small }))
+  const headParts: ParagraphChild[] = []
+  if (s.header?.trim())
+    headParts.push(new TextRun({ text: s.header.trim(), ...(right ? { font } : small) }))
+  if (right && s.pageNumbers)
+    headParts.push(
+      new TextRun({ text: headParts.length ? ' / ' : '', font }),
+      new TextRun({ children: [PageNumber.CURRENT], font }),
+    )
   const heading = (size: number) => ({
     run: { font, size: Math.round(pt * size * 2), bold: true, color: '000000' },
     paragraph: {
@@ -380,17 +391,20 @@ async function proseDocx(
               footer: tw(Math.max(0.3, m.bottom / 2)),
             },
           },
+          ...(right ? { titlePage: true } : {}),
         },
-        headers: s.header?.trim()
+        headers: headParts.length
           ? {
               default: new Header({
                 children: [
                   new Paragraph({
-                    alignment: AlignmentType.CENTER,
-                    children: [new TextRun({ text: s.header.trim(), ...small })],
+                    alignment: right ? AlignmentType.RIGHT : AlignmentType.CENTER,
+                    children: headParts,
                   }),
                 ],
               }),
+              // The title page of a manuscript has no running head.
+              ...(right ? { first: new Header({ children: [new Paragraph('')] }) } : {}),
             }
           : undefined,
         footers: footParts.length

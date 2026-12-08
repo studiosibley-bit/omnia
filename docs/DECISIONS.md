@@ -2410,3 +2410,50 @@ count, as before.
 `core/writingStats.ts` has `dayStats`, `allSpacesToday`, `effectiveGoal` and
 `projectWords`; the chart is `features/writing/DayChart.tsx`, shared by Progress and the
 story. History starts now: days before this change were only recorded per space.
+
+## D115 — Exporting the book: its look, front matter and chapter headings (2026-12-08)
+
+Writer's review P2-6. Exporting a book used the story's own page setup and nothing else:
+there was no way to make the standard manuscript agents and editors ask for, no title
+page with a word count, no dedication, and no ePub to read a draft on a phone or Kindle.
+
+**Export → PDF, Word document, ePub or Print opens "Export the book"** (prose stories;
+scripts keep their own export). It asks:
+
+- **File:** PDF, Word, ePub or Print.
+- **Look** (not for ePub, where the reader chooses the font and size):
+  - *Standard manuscript* — Times 12, double-spaced, indented paragraphs, US Letter, 1-inch
+    margins; "Surname / TITLE / page" at the top right of every page but the first; a
+    centred "#" between scenes and "# # #" at the end.
+  - *Reading copy* — a comfortable A5 book page, numbered.
+  - *My page setup* — the story's own Page setup, as before.
+- **A title page.** In standard format: name and contact details top left, "about 85,000
+  words" top right (rounded to the nearest thousand, or hundred under 10,000), the title
+  in capitals halfway down, then "by Author". Otherwise the title and author, centred.
+- **Author name**, **Contact details** (standard format only), **Dedication** (its own
+  page, centred, in italics).
+- **Chapter headings:** as written ("The Harbour"), numbered ("Chapter One"), or both.
+  Parts keep their names; numbers run through the whole book.
+- **Scene titles before each scene.**
+
+The choices are kept with the story (`Project.bookExport`, one undo step), so the next
+export starts from them. Markdown, plain text and web page exports are unchanged.
+
+**The ePub** is made in the app (`core/epub.ts`, with fflate, already a dependency): one
+page for each new page of the book (title page, dedication, each part or chapter), and a
+contents list with every part and chapter ("Chapter One: The Harbour" when both are
+used). It opens in Apple Books, Google Play Books and Kobo, and on a Kindle through Send
+to Kindle.
+
+**Also fixed on the way:** a scene not written yet no longer leaves a scene break behind
+it, or one straight under a chapter heading; and in a PDF a heading with nothing after it
+on purpose (a chapter not written yet) no longer jumps to the next page away from its
+part.
+
+Limits, for now: chapters start at the top of their page, not a third of the way down as
+some guides ask; pictures are left out of the ePub; Print keeps the look's paper and
+spacing but browsers print their own header instead of the running head.
+
+`core/bookExport.ts` has the looks, the title page and the helpers; `manuscriptDocument`
+takes a `book` option; the PDF and Word makers learned a right-aligned running head that
+skips the title page (`headerRight`). The dialog is `features/planner/ExportBook.tsx`.

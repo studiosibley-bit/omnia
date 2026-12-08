@@ -10,11 +10,13 @@
  * - `liftDrafts` moves drafts written before D69 (plain text kept on the
  *   scene, with versions) into documents — on upgrade, import and samples.
  */
+import { frontMatter, lookSettings, numberWord } from './bookExport'
 import type { SpaceDoc } from './doc'
 import { applyPatches, isLive } from './doc'
 import { readText } from './mentions'
 import { commonSetup } from './writing'
 import type {
+  BookExport,
   DocRevision,
   ID,
   PlanNode,
@@ -343,6 +345,8 @@ export function manuscriptDocument(
     sceneTitles?: boolean
     /** The story's page setup (D77); without one, the setup most of its scenes use. */
     setup?: WritingSettings
+    /** A prose book's look, front matter and chapter headings (D115). */
+    book?: BookExport
   } = {},
   docs: SceneDocs = new Map(),
 ): Pick<WritingDoc, 'kind' | 'content' | 'settings' | 'title'> {
@@ -350,35 +354,84 @@ export function manuscriptDocument(
   const sections = manuscriptSections(plan, docs)
   const body = (s: ManuscriptSection) => docs.get(s.ref.scene.id)?.content?.content ?? []
   const script = kind === 'screenplay' || kind === 'tv'
-  const settings = opts.setup ?? commonSetup(sections.map((x) => docs.get(x.ref.scene.id)))
+  const own = opts.setup ?? commonSetup(sections.map((x) => docs.get(x.ref.scene.id)))
   if (script)
     return {
       kind,
       title,
-      settings: { ...settings, titlePage: { title, ...settings.titlePage } },
+      settings: { ...own, titlePage: { title, ...own.titlePage } },
       content: { type: 'doc', content: sections.flatMap(body) },
     }
+  const book = opts.book
+  const sceneTitles = book ? book.sceneTitles : !!opts.sceneTitles
   const text = (t: string): RichContent[] => (t ? [{ type: 'text', text: t }] : [])
-  const out: RichContent[] = [
-    { type: 'heading', attrs: { level: 1, textAlign: 'center' }, content: text(title) },
-    { type: 'pageBreak' },
-  ]
+  const words = sections.reduce((n, s) => n + s.words, 0)
+  const out: RichContent[] = book
+    ? frontMatter(book, title, words)
+    : [
+        { type: 'heading', attrs: { level: 1, textAlign: 'center' }, content: text(title) },
+        { type: 'pageBreak' },
+      ]
+  // Chapters are the inner headings when a book has parts and chapters, else the only ones.
+  const chapterLevel = sections.some((s) => s.headings.some((h) => h.level === 2)) ? 2 : 1
+  let chapter = 0
+  const standard = book?.look === 'standard'
   sections.forEach((s, i) => {
     if (s.headings.length && i > 0) out.push({ type: 'pageBreak' })
-    for (const h of s.headings)
-      out.push({ type: 'heading', attrs: { level: h.level + 1 }, content: text(h.text) })
-    if (i > 0 && !s.headings.length) out.push({ type: 'horizontalRule' })
-    if (opts.sceneTitles)
+    for (const h of s.headings) {
+      const level = h.level + 1
+      if (!book || h.level !== chapterLevel || book.chapterStyle === 'title') {
+        out.push({ type: 'heading', attrs: { level }, content: text(h.text) })
+        continue
+      }
+      chapter++
+      out.push({
+        type: 'heading',
+        attrs: { level },
+        content: text(`Chapter ${numberWord(chapter)}`),
+      })
+      if (book.chapterStyle === 'both')
+        // Marked, so an ePub's contents can join it to its number.
+        out.push({
+          type: 'heading',
+          attrs: { level: level + 1, chapterTitle: true },
+          content: text(h.text),
+        })
+    }
+    const words = body(s)
+    const filled = words.some((n) => n.type !== 'paragraph' || (n.content ?? []).length > 0)
+    // A break only goes between scenes with words in them: never straight
+    // under a heading, or for a scene not written yet.
+    const last = out.at(-1)
+    const afterWords =
+      !!last &&
+      last.type !== 'heading' &&
+      last.type !== 'pageBreak' &&
+      last.type !== 'horizontalRule' &&
+      !(last.attrs?.textAlign === 'center' && toPlainText({ type: 'doc', content: [last] }) === '#')
+    if (i > 0 && !s.headings.length && afterWords && (filled || sceneTitles))
+      // A manuscript marks a scene break with a centred #, as editors expect.
+      out.push(
+        standard
+          ? { type: 'paragraph', attrs: { textAlign: 'center' }, content: text('#') }
+          : { type: 'horizontalRule' },
+      )
+    if (sceneTitles)
       out.push({
         type: 'heading',
         attrs: { level: 4 },
         content: text(readText(s.ref.scene.text) || 'Untitled scene'),
       })
-    out.push(...body(s))
+    if (filled) out.push(...words)
   })
+  if (standard)
+    out.push({ type: 'paragraph', attrs: { textAlign: 'center' }, content: text('# # #') })
   // A title page of its own is made above; a header or footer still comes along.
+  const settings = book ? lookSettings(book.look, own, title, book.author) : own
   const { titlePage: _titlePage, ...prose } = settings
-  return { kind, title, settings: prose, content: { type: 'doc', content: out } }
+  // Only a manuscript with a title page leaves its first page bare.
+  const bare = prose.headerRight && !book?.titlePage ? { ...prose, headerRight: false } : prose
+  return { kind, title, settings: bare, content: { type: 'doc', content: out } }
 }
 
 const esc = (s: string) =>

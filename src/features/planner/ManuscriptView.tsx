@@ -40,10 +40,11 @@ import { Toolbar } from '../writing/editor/Toolbar'
 import { MentionCard, MentionSuggest } from '../writing/editor/MentionSuggest'
 import { SceneWriter } from './ManuscriptWriter'
 import { useNearScenes } from './useNearScenes'
+import { ExportBook, type BookFormat } from './ExportBook'
 import { ReplaceAcross } from '../writing/ReplaceAcross'
 import { exportDocument, type ExportFormat as WholeFormat } from '../writing/exchange'
 import { plural } from '../../ui/format'
-import { Menu } from '../../ui/Menu'
+import { Menu, type MenuItem } from '../../ui/Menu'
 import { Segmented } from '../../ui/Segmented'
 import { ContinuityPanel } from './ContinuityPanel'
 import type { PlanEdit } from './usePlanEdit'
@@ -108,6 +109,7 @@ export function ManuscriptView({
   const [active, setActive] = useState<Editor | null>(null)
   const [focusNext, setFocusNext] = useState<ID | null>(null)
   const [replacing, setReplacing] = useState(false)
+  const [exporting, setExporting] = useState<BookFormat | null>(null)
   const onEditor = useCallback((id: ID, ed: Editor | null, gone?: Editor) => {
     if (ed) {
       editors.current.set(id, ed)
@@ -178,6 +180,19 @@ export function ManuscriptView({
     )
   }
 
+  const wholeItems: MenuItem[] = isScript(storyWritingKind(story.kind))
+    ? [
+        { label: 'PDF (.pdf)', onSelect: () => exportWhole('pdf', false) },
+        { label: 'Word document (.docx)', onSelect: () => exportWhole('docx', false) },
+        { label: 'Fountain (.fountain)', onSelect: () => exportWhole('fountain', false) },
+      ]
+    : // A book: PDF, Word, ePub or print, with its look and front matter (D115).
+      [
+        { label: 'PDF…', opensDialog: true, onSelect: () => setExporting('pdf') },
+        { label: 'Word document…', opensDialog: true, onSelect: () => setExporting('docx') },
+        { label: 'ePub (e-readers)…', opensDialog: true, onSelect: () => setExporting('epub') },
+      ]
+
   return (
     <div className={styles.ms}>
       <div className={styles.bar}>
@@ -235,17 +250,7 @@ export function ManuscriptView({
               <Download size={14} aria-hidden="true" /> Export
             </Button>
           }
-          items={[
-            { label: 'PDF (.pdf)', onSelect: () => exportWhole('pdf', false) },
-            { label: 'Word document (.docx)', onSelect: () => exportWhole('docx', false) },
-            {
-              label: 'Word document, with scene titles',
-              onSelect: () => exportWhole('docx', true),
-            },
-            ...(isScript(storyWritingKind(story.kind))
-              ? [{ label: 'Fountain (.fountain)', onSelect: () => exportWhole('fountain', false) }]
-              : []),
-          ]
+          items={wholeItems
             .concat(
               FORMATS.flatMap((f) => [
                 { label: f.label, onSelect: () => download(f.format, false) },
@@ -259,7 +264,11 @@ export function ManuscriptView({
                   : []),
               ]),
             )
-            .concat([{ label: 'Print…', onSelect: () => exportWhole('print', false) }])}
+            .concat([
+              isScript(storyWritingKind(story.kind))
+                ? { label: 'Print…', onSelect: () => exportWhole('print', false) }
+                : { label: 'Print…', opensDialog: true, onSelect: () => setExporting('print') },
+            ])}
         />
         <Button
           variant="secondary"
@@ -455,6 +464,16 @@ export function ManuscriptView({
       </div>
       {replacing && (
         <ReplaceAcross doc={doc} storyId={story.id} onClose={() => setReplacing(false)} />
+      )}
+      {exporting && (
+        <ExportBook
+          doc={doc}
+          story={story}
+          plan={plan}
+          docs={docs}
+          initialFormat={exporting}
+          onClose={() => setExporting(null)}
+        />
       )}
     </div>
   )

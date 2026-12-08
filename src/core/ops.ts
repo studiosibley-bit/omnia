@@ -201,6 +201,7 @@ export function updateProject(
       | 'wordTarget'
       | 'targetDate'
       | 'writingDays'
+      | 'bookExport'
     >
   >,
   ctx: OpContext,

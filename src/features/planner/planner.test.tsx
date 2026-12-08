@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { routes } from '../../app/App'
 import { createEntity, createProject, createSpace } from '../../core/ops'
 import { currentPlan, newArc, plansOf, scenesInOrder, updatePlan } from '../../core/plans'
@@ -10,8 +10,11 @@ import { fromProse, toPlainText } from '../../core/richText'
 import { setContent } from '../../core/writing'
 import { logWords } from '../../core/writingStats'
 import { WorkspaceProvider } from '../../state/react'
+import { saveFile } from '../../ui/download'
 import { createWorkspaceStore } from '../../state/workspace'
 import { createMemoryAdapter } from '../../storage/memory'
+
+vi.mock('../../ui/download', () => ({ saveFile: vi.fn(async () => true) }))
 
 async function setup() {
   const store = createWorkspaceStore({ adapter: createMemoryAdapter(), saveDelay: 10_000 })
@@ -250,6 +253,53 @@ describe('Story planner', () => {
     expect(Object.values(s().doc!.documents).filter((d) => d.planNodeId === sceneId)).toHaveLength(
       1,
     )
+  })
+
+  it('exports the book: its look, title page and chapter style stay with the story (D115)', async () => {
+    const { s, plan, project, user } = await setup()
+    await user.click(await screen.findByRole('button', { name: /Start planning/ }))
+    await view(user, 'Plan', 'All in one')
+    await user.click(screen.getByRole('button', { name: 'Add Scene' }))
+    const sceneId = scenesInOrder(plan()!.outline)[0]!.scene.id
+    act(() => {
+      const r = s().perform('Write', (ctx, d) => ensureSceneDocument(d!, project.id, sceneId, ctx))!
+      s().perform('Write', (ctx, d) =>
+        setContent(d!, r.document.id, fromProse('It was cold.'), ctx),
+      )
+    })
+    await user.click(screen.getByRole('tab', { name: 'Manuscript' }))
+    await user.click(await screen.findByRole('button', { name: 'Export' }))
+    await user.click(screen.getByRole('menuitem', { name: 'PDF…' }))
+    let dialog = await screen.findByRole('dialog', { name: 'Export the book' })
+    // Standard manuscript format is the starting look, and asks for contact details.
+    expect(within(dialog).getByRole('radio', { name: /Standard manuscript/ })).toBeChecked()
+    await user.click(within(dialog).getByRole('radio', { name: /Reading copy/ }))
+    expect(within(dialog).queryByLabelText('Contact details')).not.toBeInTheDocument()
+    await user.type(within(dialog).getByLabelText('Author name'), 'Jane Smith')
+    await user.selectOptions(within(dialog).getByLabelText('Chapter headings'), 'number')
+    // An ePub has no look of its own: the reader chooses.
+    await user.click(within(dialog).getByRole('radio', { name: 'ePub' }))
+    expect(within(dialog).queryByRole('radio', { name: /Reading copy/ })).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Export' }))
+    await waitFor(() =>
+      expect(saveFile).toHaveBeenCalledWith(
+        expect.any(Uint8Array),
+        'Book one.epub',
+        'application/epub+zip',
+      ),
+    )
+    expect(s().doc!.projects[project.id]!.bookExport).toMatchObject({
+      look: 'reading',
+      author: 'Jane Smith',
+      chapterStyle: 'number',
+    })
+    // Next time it starts from those choices.
+    await user.click(screen.getByRole('button', { name: 'Export' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Word document…' }))
+    dialog = await screen.findByRole('dialog', { name: 'Export the book' })
+    expect(within(dialog).getByRole('radio', { name: /Reading copy/ })).toBeChecked()
+    expect(within(dialog).getByLabelText('Author name')).toHaveValue('Jane Smith')
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
   })
 
   it('Write mode: every scene is written right in the Manuscript, into its own document (D110)', async () => {

@@ -484,3 +484,71 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* Export the book (D115) */
+.exportForm {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.looks {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.exportLabel {
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.look {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.look:has(input:checked) {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 6%, transparent);
+}
+
+.look input {
+  margin-top: 3px;
+}
+
+.look > span {
+  display: grid;
+  gap: 2px;
+  font-size: var(--text-sm);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.exportField {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.exportSelect {
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-strong, var(--color-border));
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
