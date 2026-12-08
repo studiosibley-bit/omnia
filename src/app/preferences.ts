@@ -189,3 +189,23 @@ export function saveManuscriptWrite(storage: Storage | undefined, write: boolean
     /* Not saved; it still applies until the app is closed. */
   }
 }
+
+const STORY_HEAD_KEY = 'studio.storyHeaderFolded'
+
+/** The story header folded to one line on the Overview too (D113). */
+export function loadStoryHeadFolded(storage: Storage | undefined): boolean {
+  try {
+    return storage?.getItem(STORY_HEAD_KEY) === 'yes'
+  } catch {
+    return false
+  }
+}
+
+export function saveStoryHeadFolded(storage: Storage | undefined, folded: boolean) {
+  try {
+    if (folded) storage?.setItem(STORY_HEAD_KEY, 'yes')
+    else storage?.removeItem(STORY_HEAD_KEY)
+  } catch {
+    /* Not saved; it still applies until the app is closed. */
+  }
+}

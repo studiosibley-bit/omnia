@@ -2330,3 +2330,42 @@ order with a count for each.
 `core/appearances.ts` has the name matching, counting and linking, with tests. The Lantern
 Coast example's scene 2 now names the two people in its cast, so the example's checks stay
 as they were.
+
+## D113 — A calmer story page (2026-12-08)
+
+Writer's review P2-4. The story page had ten tabs, and the Overview repeated most of them
+in small, so there was a lot to take in and it didn't fit a 1024 px screen.
+
+**Six tabs, each with its views inside.** A small switch under the tabs picks the view:
+
+- **Overview**
+- **Plan:** Outline · Board · Map · All in one
+- **Time:** Timeline
+- **Characters:** Arcs · Subplots · Clues (the open-clues count shows on the tab)
+- **Pictures:** Storyboard · Mood
+- **Manuscript**
+
+Coming back to a tab shows the view last open in it. Links still name the view itself
+(`?view=board`), so every older link lands in the right place. Clues used to share a tab
+with Subplots; it's a view of its own now (`?view=clues` used to open Subplots).
+
+**The Overview is a short dashboard.** It answers "where am I?":
+
+- **Progress:** words written (and the target, if the story has one), and scenes done and
+  drafted. The header already shows the overall percentage, so this doesn't repeat it.
+- **Next to write:** the first scene in reading order that isn't done, with its chapter
+  and summary, a Write button and "Show in the outline".
+- **Continuity:** how many checks there are, the first three, and "See all".
+- **Recently written:** the last five scenes with writing, newest first.
+- Then premise and synopsis, cast and places, the playlist and the story's own entries,
+  as before.
+
+**The mockup layout (D52) is kept as Plan → All in one**, the user's choice: every view
+on one screen for the days that suits. Nothing in it changed.
+
+**The header folds to one line** on the Overview too: the arrow beside the title folds it
+and unfolds it, and it stays as you left it (`studio.storyHeaderFolded`). On the other tabs
+it's always one line, as before (R1).
+
+`StoryOverview.tsx` is the dashboard; `StoryDashboard.tsx` keeps the All in one layout
+(`StoryHub`) and the pieces both use.

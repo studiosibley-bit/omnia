@@ -1,6 +1,7 @@
 import { Globe } from 'lucide-react'
 import { StoryMapsList } from '../planner/StoryMaps'
 import { useState } from 'react'
+import { loadStoryHeadFolded, saveStoryHeadFolded } from '../../app/preferences'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { entityTypesInOrder, liveEntities } from '../../core/doc'
 import { trashStory } from '../../core/trash'
@@ -33,6 +34,8 @@ export function StoryPage() {
   const [params] = useSearchParams()
   const view = params.get('view')
   const [confirm, setConfirm] = useState(false)
+  // Folded to one line by choice, on the Overview too (D113).
+  const [folded, setFolded] = useState(() => loadStoryHeadFolded(globalThis.localStorage))
   const story = doc.projects[projectId]
 
   if (!story || story.deletedAt !== undefined) {
@@ -54,6 +57,7 @@ export function StoryPage() {
     .filter((g) => g.entries.length > 0)
 
   const plan = currentPlan(doc, story.id)
+  const working = !!plan && ((!!view && view !== 'overview') || !!params.get('el'))
   // The story's own entries and the shared world: in a grid of their own when
   // there's no plan yet, or laid into the overview's lower grid (D60).
   const storyPanels = (
@@ -110,7 +114,12 @@ export function StoryPage() {
           story={story}
           plan={plan}
           onRemove={() => setConfirm(true)}
-          compact={!!plan && ((!!view && view !== 'overview') || !!params.get('el'))}
+          compact={working || folded}
+          folded={working ? undefined : folded}
+          onFold={(f) => {
+            setFolded(f)
+            saveStoryHeadFolded(globalThis.localStorage, f)
+          }}
         />
 
         {plan ? (

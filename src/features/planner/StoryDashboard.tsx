@@ -1,5 +1,6 @@
 /**
- * The story's overview (D49 → D52): laid out as the user's mockup.
+ * Plan → All in one (D49 → D52, moved off the Overview in D113): every view of
+ * the plan on one screen, laid out as the user's mockup.
  *
  *   ┌ Story outline ┐┌ Story map ─────────────────┐┌ Scene ┐
  *   │               ││                            ││details│
@@ -8,7 +9,9 @@
  *   └─────────────────────────────────┘└──────────┘└───────┘
  *   ┌ Subplots ──────────┐┌ Storyboards ───────────┐┌ Quick ┐
  *   └────────────────────┘└────────────────────────┘└───────┘
- *   then premise & synopsis, cast & places, and the story's other panels.
+ *
+ * The pieces below the hub (premise & synopsis, cast & places, the playlist)
+ * are on the Overview now (StoryOverview).
  *
  * Every panel opens its own full view, and all of them read and write the
  * same plan — pick a scene anywhere and the details follow.
@@ -90,14 +93,12 @@ import styles from './Planner.module.css'
 const PEOPLE = new Set(['character', 'person'])
 const PLACES = new Set(['location'])
 
-export function StoryDashboard({
+export function StoryHub({
   doc,
   plan,
-  storyId,
   storyTitle,
   edit,
   onView,
-  after,
   selectedId,
   onSelect,
   onOpenElement,
@@ -106,13 +107,10 @@ export function StoryDashboard({
 }: {
   doc: SpaceDoc
   plan: StoryPlan
-  storyId: ID
   storyTitle: string
   edit: PlanEdit
   /** Jump to another view of the plan ("map", "threads"…). */
   onView: (view: string) => void
-  /** The story's other panels (what belongs to it, the shared world). */
-  after: ReactNode
   selectedId: ID | null
   onSelect: (id: ID | null) => void
   onOpenElement: (id: ID) => void
@@ -295,16 +293,6 @@ export function StoryDashboard({
             onView={onView}
           />
         </HubPanel>
-      </div>
-
-      <StoryWords plan={plan} edit={edit} />
-      {/* One grid for everything below the hub, so its columns line up and each row ends
-          level (D60): Cast · Places · Playlist, then this story's own entries (two wide) ·
-          the shared world. */}
-      <div className={hub.lower}>
-        <CastAndPlaces doc={doc} plan={plan} />
-        <StoryPlaylist doc={doc} plan={plan} storyId={storyId} />
-        {after}
       </div>
     </div>
   )
@@ -1065,7 +1053,15 @@ function QuickActions({
  * The story's playlist (D59): its own songs, and below them the songs on its
  * scenes and on the people and places in it — one place to hear the story.
  */
-function StoryPlaylist({ doc, plan, storyId }: { doc: SpaceDoc; plan: StoryPlan; storyId: ID }) {
+export function StoryPlaylist({
+  doc,
+  plan,
+  storyId,
+}: {
+  doc: SpaceDoc
+  plan: StoryPlan
+  storyId: ID
+}) {
   const { perform } = useActions()
   const story = doc.projects[storyId]
   if (!story) return null
@@ -1097,7 +1093,7 @@ function StoryPlaylist({ doc, plan, storyId }: { doc: SpaceDoc; plan: StoryPlan;
   )
 }
 
-function StoryWords({ plan, edit }: { plan: StoryPlan; edit: PlanEdit }) {
+export function StoryWords({ plan, edit }: { plan: StoryPlan; edit: PlanEdit }) {
   return (
     <section className={styles.overviewSheet} data-hub="" aria-label="The story">
       <label className={styles.overviewField}>
@@ -1126,7 +1122,7 @@ function StoryWords({ plan, edit }: { plan: StoryPlan; edit: PlanEdit }) {
   )
 }
 
-function CastAndPlaces({ doc, plan }: { doc: SpaceDoc; plan: StoryPlan }) {
+export function CastAndPlaces({ doc, plan }: { doc: SpaceDoc; plan: StoryPlan }) {
   const stats = storyStats(plan)
   const entries = stats.entries
     .map((c) => ({ ...c, entity: doc.entities[c.id] }))

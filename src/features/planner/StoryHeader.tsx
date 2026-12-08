@@ -7,7 +7,16 @@
  * Genre, themes and conflict belong to the plan (a variation can try others);
  * the title, logline, format and cover belong to the story.
  */
-import { BarChart3, BookOpen, Ellipsis, Pencil, ShieldAlert, Trash2 } from 'lucide-react'
+import {
+  BarChart3,
+  BookOpen,
+  ChevronDown,
+  ChevronUp,
+  Ellipsis,
+  Pencil,
+  ShieldAlert,
+  Trash2,
+} from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { continuityIssues } from '../../core/continuity'
@@ -47,6 +56,8 @@ export function StoryHeader({
   plan,
   onRemove,
   compact,
+  folded,
+  onFold,
 }: {
   doc: SpaceDoc
   story: Project
@@ -57,6 +68,9 @@ export function StoryHeader({
    * so the outline, board or map gets the screen. The rest is on Overview.
    */
   compact?: boolean
+  /** Folded by choice (D113): offers to fold or unfold. Left out where it's always slim. */
+  folded?: boolean
+  onFold?: (folded: boolean) => void
 }) {
   const { perform } = useActions()
   const titleRef = useRef<HTMLTextAreaElement>(null)
@@ -112,6 +126,19 @@ export function StoryHeader({
           >
             <Pencil size={14} />
           </button>
+          {folded !== undefined && onFold && (
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={folded ? 'Show the story details' : 'Fold the header to one line'}
+              title={folded ? 'Show the story details' : 'Fold the header to one line'}
+              aria-expanded={!folded}
+              onClick={() => onFold(!folded)}
+            >
+              {folded ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+            </Button>
+          )}
           <Menu
             align="end"
             trigger={

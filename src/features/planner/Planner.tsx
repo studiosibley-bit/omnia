@@ -25,6 +25,7 @@ import { useActions } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
 import { Menu } from '../../ui/Menu'
+import { Segmented } from '../../ui/Segmented'
 import { TextField } from '../../ui/TextField'
 import { toast } from '../../ui/toast'
 import { PlanBoard } from './PlanBoard'
@@ -39,25 +40,42 @@ import { CluesView } from './PlanTools'
 import { CharactersView, SubplotsView } from './PlanArcs'
 import { ElementWorkspace } from './ElementWorkspace'
 import { SceneDetails } from './SceneDetails'
-import { StoryDashboard } from './StoryDashboard'
+import { StoryHub } from './StoryDashboard'
+import { StoryOverview } from './StoryOverview'
 import { StructureMenu } from './StructureMenu'
 import { usePlanEdit } from './usePlanEdit'
 import styles from './Planner.module.css'
 
-// The tabs, as in the mockup (D52). Older links still work: ?view=clues shows Subplots.
-const VIEWS = [
-  ['overview', 'Overview'],
-  ['outline', 'Outline'],
-  ['map', 'Story Map'],
-  ['timeline', 'Timeline'],
-  ['arcs', 'Arcs'],
-  ['threads', 'Subplots'],
-  ['board', 'Scene board'],
-  ['storyboard', 'Storyboard'],
-  ['mood', 'Mood Board'],
-  ['manuscript', 'Manuscript'],
-] as const
-type View = (typeof VIEWS)[number][0]
+/*
+ * Six tabs (D113, writer's review P2-4), each a group of views — so there's
+ * less to take in, and it fits a small screen. Links name the view itself
+ * (?view=board), so older links still land in the right place.
+ */
+const VIEW_LABELS = {
+  overview: 'Overview',
+  outline: 'Outline',
+  board: 'Board',
+  map: 'Map',
+  hub: 'All in one',
+  timeline: 'Timeline',
+  arcs: 'Arcs',
+  threads: 'Subplots',
+  clues: 'Clues',
+  storyboard: 'Storyboard',
+  mood: 'Mood',
+  manuscript: 'Manuscript',
+} as const
+type View = keyof typeof VIEW_LABELS
+
+const GROUPS: ReadonlyArray<{ id: string; label: string; views: readonly View[] }> = [
+  { id: 'overview', label: 'Overview', views: ['overview'] },
+  { id: 'plan', label: 'Plan', views: ['outline', 'board', 'map', 'hub'] },
+  { id: 'time', label: 'Time', views: ['timeline'] },
+  { id: 'characters', label: 'Characters', views: ['arcs', 'threads', 'clues'] },
+  { id: 'pictures', label: 'Pictures', views: ['storyboard', 'mood'] },
+  { id: 'manuscript', label: 'Manuscript', views: ['manuscript'] },
+]
+const groupOf = (v: View) => GROUPS.find((g) => g.views.includes(v))!
 
 export function Planner({
   doc,
@@ -84,8 +102,11 @@ export function Planner({
     return () => io.disconnect()
   }, [])
   const edit = usePlanEdit(plan.id)
-  const asked = params.get('view') === 'clues' ? 'threads' : params.get('view')
-  const view: View = VIEWS.some(([v]) => v === asked) ? (asked as View) : 'overview'
+  const asked = params.get('view')
+  const view: View = asked && asked in VIEW_LABELS ? (asked as View) : 'overview'
+  const group = groupOf(view)
+  // Coming back to a group shows the view you last had open in it.
+  const [lastIn, setLastIn] = useState<Record<string, View>>({})
   const sceneId = params.get('scene')
   const scene = sceneId ? owningScene(plan.outline.nodes, sceneId) : undefined
   // A part's own workspace (D50): ?el=<line id>, over whichever view you came from.
@@ -104,6 +125,10 @@ export function Planner({
       },
       { replace: true },
     )
+  const show = (v: View) => {
+    setLastIn((l) => ({ ...l, [groupOf(v).id]: v }))
+    update({ view: v === 'overview' ? null : v, el: null })
+  }
   const select = (id: ID | null) => update({ scene: id })
   const openElement = (id: ID) => update({ el: id, scene: null })
   /** From Arcs/Threads: show the scene beside the outline. */
@@ -115,7 +140,7 @@ export function Planner({
   const showPanel =
     !element &&
     scene &&
-    ['outline', 'board', 'timeline', 'map', 'storyboard', 'arcs', 'threads'].includes(view)
+    ['outline', 'board', 'timeline', 'map', 'storyboard', 'arcs', 'threads', 'clues'].includes(view)
   const props = { doc, plan, edit, onOpenScene: openScene }
 
   return (
@@ -131,19 +156,19 @@ export function Planner({
             {story.title || 'Untitled story'}
           </button>
         )}
-        <div role="tablist" aria-label="Plan views" className={styles.tabs}>
-          {VIEWS.map(([v, label]) => (
+        <div role="tablist" aria-label="Story views" className={styles.tabs}>
+          {GROUPS.map((g) => (
             <button
-              key={v}
+              key={g.id}
               type="button"
               role="tab"
-              aria-selected={view === v}
+              aria-selected={group.id === g.id}
               className={styles.tab}
-              onClick={() => update({ view: v === 'overview' ? null : v, el: null })}
+              onClick={() => show(lastIn[g.id] ?? g.views[0]!)}
             >
-              {v === 'overview' && <LayoutDashboard size={14} aria-hidden="true" />}
-              {label}
-              {v === 'threads' && openClues > 0 && (
+              {g.id === 'overview' && <LayoutDashboard size={14} aria-hidden="true" />}
+              {g.label}
+              {g.id === 'characters' && openClues > 0 && (
                 <span
                   className={styles.tabCount}
                   data-alert
@@ -155,6 +180,14 @@ export function Planner({
             </button>
           ))}
         </div>
+        {group.views.length > 1 && (
+          <Segmented
+            label={`${group.label} views`}
+            options={group.views.map((v) => ({ value: v, label: VIEW_LABELS[v] }))}
+            value={view}
+            onChange={show}
+          />
+        )}
         <div className={styles.barActions}>
           {view !== 'overview' && <StructureMenu plan={plan} storyTitle={story.title} />}
           <VersionMenu doc={doc} story={story} plan={plan} />
@@ -162,11 +195,7 @@ export function Planner({
       </div>
 
       <div className={styles.body} data-panel={showPanel || undefined}>
-        <div
-          className={styles.main}
-          role="tabpanel"
-          aria-label={VIEWS.find(([v]) => v === view)![1]}
-        >
+        <div className={styles.main} role="tabpanel" aria-label={VIEW_LABELS[view]}>
           {!element && view === 'outline' && (
             // The outline, with what's not placed yet beside it (D66).
             <div className={styles.withWaiting}>
@@ -211,17 +240,28 @@ export function Planner({
             />
           )}
           {!element && view === 'threads' && (
-            <div className={styles.stacked}>
-              <SubplotsView
-                doc={doc}
-                plan={plan}
-                edit={edit}
-                selectedId={scene?.id ?? null}
-                onSelect={select}
-              />
-              <h2 className={styles.stackedHead}>Clues</h2>
-              <CluesView {...props} />
-            </div>
+            <SubplotsView
+              doc={doc}
+              plan={plan}
+              edit={edit}
+              selectedId={scene?.id ?? null}
+              onSelect={select}
+            />
+          )}
+          {!element && view === 'clues' && <CluesView {...props} />}
+          {!element && view === 'hub' && (
+            <StoryHub
+              doc={doc}
+              plan={plan}
+              storyTitle={story.title}
+              edit={edit}
+              onView={(v) => show(v as View)}
+              selectedId={scene?.id ?? null}
+              onSelect={select}
+              onOpenElement={openElement}
+              order={order}
+              onOrder={setOrder}
+            />
           )}
           {!element && view === 'map' && (
             <StoryMapView
@@ -266,19 +306,15 @@ export function Planner({
             />
           )}
           {!element && view === 'overview' && (
-            <StoryDashboard
+            <StoryOverview
               doc={doc}
+              story={story}
               plan={plan}
-              storyId={story.id}
-              storyTitle={story.title}
               edit={edit}
-              onView={(v) => update({ view: v, el: null })}
               after={overview}
-              selectedId={scene?.id ?? null}
-              onSelect={select}
-              onOpenElement={openElement}
-              order={order}
-              onOrder={setOrder}
+              onOpenScene={openScene}
+              onView={(v) => show(v as View)}
+              onChecks={() => update({ view: 'manuscript', checks: '1', el: null })}
             />
           )}
         </div>

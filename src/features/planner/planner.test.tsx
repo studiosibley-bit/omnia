@@ -37,11 +37,17 @@ async function setup() {
   return { s, project, plan, user: userEvent.setup() }
 }
 
+/** Open one of the story's tabs, and a view inside it (D113). */
+async function view(user: ReturnType<typeof userEvent.setup>, tab: string, sub?: string) {
+  await user.click(await screen.findByRole('tab', { name: tab }))
+  if (sub) await user.click(screen.getByRole('radio', { name: sub }))
+}
+
 describe('Story planner', () => {
-  it('the overview hub shows every tool, and its quick actions work on the same plan', async () => {
+  it('Plan → All in one shows every tool, and its quick actions work on the same plan', async () => {
     const { plan, user } = await setup()
     await user.click(await screen.findByRole('button', { name: /Start planning/ }))
-    await user.click(await screen.findByRole('tab', { name: 'Overview' }))
+    await view(user, 'Plan', 'All in one')
     for (const name of [
       'Story Outline',
       'Story Map',
@@ -54,11 +60,6 @@ describe('Story planner', () => {
     ]) {
       expect(screen.getByRole('region', { name })).toBeInTheDocument()
     }
-    // The header band: genre, format, themes, conflict, progress.
-    expect(screen.getByRole('textbox', { name: 'Genre' })).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Format' })).toBeInTheDocument()
-    expect(screen.getByRole('progressbar', { name: 'Story progress' })).toBeInTheDocument()
-
     await user.click(screen.getByRole('button', { name: 'Add Scene' }))
     await waitFor(() => expect(scenesInOrder(plan()!.outline)).toHaveLength(1))
     const details = screen.getByRole('region', { name: 'Scene Details' })
@@ -75,12 +76,52 @@ describe('Story planner', () => {
     await waitFor(() => expect(scenesInOrder(plan()!.outline)[0]!.scene.status).toBe('drafted'))
   })
 
+  it('Overview: progress, the next scene to write and the checks; tabs remember their view (D113)', async () => {
+    const { user } = await setup()
+    await user.click(await screen.findByRole('button', { name: /Start planning/ }))
+    await view(user, 'Plan', 'All in one')
+    await user.click(screen.getByRole('button', { name: 'Add Scene' }))
+    const details = screen.getByRole('region', { name: 'Scene Details' })
+    await user.type(within(details).getByRole('textbox', { name: 'Scene title' }), 'Arrival')
+
+    await view(user, 'Overview')
+    const panel = (name: string) => screen.getByRole('heading', { name }).closest('section')!
+    expect(within(panel('Progress')).getByText('0 of 1 scene done · 0 drafted')).toBeInTheDocument()
+    const next = panel('Next to write')
+    expect(within(next).getByText('Arrival')).toBeInTheDocument()
+    expect(within(next).getByRole('button', { name: 'Write this scene' })).toBeInTheDocument()
+    expect(panel('Continuity')).toBeInTheDocument()
+    // The full views aren't repeated here.
+    expect(screen.queryByRole('region', { name: 'Story Outline' })).not.toBeInTheDocument()
+
+    // "Show in the outline" opens the scene beside the outline.
+    await user.click(within(next).getByRole('button', { name: 'Show in the outline' }))
+    expect(screen.getByRole('radio', { name: 'Outline', checked: true })).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: /Scene 1 details/ })).toBeInTheDocument()
+
+    // A tab comes back to the view you last had open in it.
+    await view(user, 'Characters', 'Clues')
+    await view(user, 'Overview')
+    await view(user, 'Characters')
+    expect(screen.getByRole('radio', { name: 'Clues', checked: true })).toBeInTheDocument()
+
+    // The header folds to one line on the Overview too, and stays folded.
+    await view(user, 'Overview')
+    expect(screen.getByRole('textbox', { name: 'Genre' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Fold the header to one line' }))
+    expect(screen.queryByRole('textbox', { name: 'Genre' })).not.toBeInTheDocument()
+    expect(localStorage.getItem('studio.storyHeaderFolded')).toBe('yes')
+    await user.click(screen.getByRole('button', { name: 'Show the story details' }))
+    expect(screen.getByRole('textbox', { name: 'Genre' })).toBeInTheDocument()
+    expect(localStorage.getItem('studio.storyHeaderFolded')).toBeNull()
+  })
+
   it('weaves a scene into a subplot, and adds a step to a character’s journey', async () => {
     const { s, plan, user } = await setup()
     await user.click(await screen.findByRole('button', { name: /Start planning/ }))
-    await user.click(await screen.findByRole('tab', { name: 'Overview' }))
+    await view(user, 'Plan', 'All in one')
     await user.click(screen.getByRole('button', { name: 'Add Scene' }))
-    await user.click(screen.getByRole('tab', { name: 'Subplots' }))
+    await view(user, 'Characters', 'Subplots')
     await user.type(screen.getByRole('textbox', { name: 'New subplot' }), 'The romance{Enter}')
     await user.click(await screen.findByRole('button', { name: 'The romance not in scene 1' }))
     await waitFor(() =>
@@ -95,7 +136,7 @@ describe('Story planner', () => {
     s().perform('Arc', (ctx, d) =>
       updatePlan(d!, plan()!.id, { arcs: [newArc(entity.id, () => 'arc1')] }, ctx),
     )
-    await user.click(screen.getByRole('tab', { name: 'Arcs' }))
+    await view(user, 'Characters', 'Arcs')
     const card = await screen.findByRole('region', { name: 'Maren’s arc' })
     await user.type(within(card).getByRole('textbox', { name: 'Maren: Wants' }), 'To be left alone')
     await user.selectOptions(
@@ -115,7 +156,7 @@ describe('Story planner', () => {
   it('starts a plot board from the plan, with scenes as cards', async () => {
     const { s, project, user } = await setup()
     await user.click(await screen.findByRole('button', { name: /Start planning/ }))
-    await user.click(await screen.findByRole('tab', { name: 'Overview' }))
+    await view(user, 'Plan', 'All in one')
     await user.click(screen.getByRole('button', { name: 'Add Scene' }))
     await user.type(
       within(screen.getByRole('region', { name: 'Scene Details' })).getByRole('textbox', {
@@ -123,7 +164,7 @@ describe('Story planner', () => {
       }),
       'Arrival',
     )
-    await user.click(screen.getByRole('tab', { name: 'Story Map' }))
+    await view(user, 'Plan', 'Map')
     expect(screen.getByRole('radio', { name: 'Structure', checked: true })).toBeInTheDocument()
     await user.click(screen.getByRole('radio', { name: 'Plot board' }))
     await user.click(screen.getByRole('button', { name: 'Start the plot board' }))
@@ -138,7 +179,7 @@ describe('Story planner', () => {
   it('runs a writing sprint that counts the words written', async () => {
     const { s, plan, project, user } = await setup()
     await user.click(await screen.findByRole('button', { name: /Start planning/ }))
-    await user.click(await screen.findByRole('tab', { name: 'Overview' }))
+    await view(user, 'Plan', 'All in one')
     await user.click(screen.getByRole('button', { name: 'Add Scene' }))
     await user.click(screen.getByRole('button', { name: /Sprint/ }))
     await user.click(screen.getByRole('radio', { name: '10 min' }))
@@ -164,7 +205,7 @@ describe('Story planner', () => {
   it('reads the story as one book; Write opens the scene’s one document', async () => {
     const { s, plan, project, user } = await setup()
     await user.click(await screen.findByRole('button', { name: /Start planning/ }))
-    await user.click(await screen.findByRole('tab', { name: 'Overview' }))
+    await view(user, 'Plan', 'All in one')
     await user.click(screen.getByRole('button', { name: 'Add Scene' }))
     await user.click(screen.getByRole('tab', { name: 'Manuscript' }))
     expect(screen.getByText('Not written yet')).toBeInTheDocument()
@@ -189,7 +230,7 @@ describe('Story planner', () => {
     localStorage.removeItem('studio.manuscriptWrite')
     const { s, plan, project, user } = await setup()
     await user.click(await screen.findByRole('button', { name: /Start planning/ }))
-    await user.click(await screen.findByRole('tab', { name: 'Overview' }))
+    await view(user, 'Plan', 'All in one')
     await user.click(screen.getByRole('button', { name: 'Add Scene' }))
     await user.click(screen.getByRole('button', { name: 'Add Scene' }))
     await user.click(screen.getByRole('tab', { name: 'Manuscript' }))
@@ -224,7 +265,7 @@ describe('Story planner', () => {
   it('finds and replaces across the whole story, keeping versions, as one undo step (D111)', async () => {
     const { s, plan, project, user } = await setup()
     await user.click(await screen.findByRole('button', { name: /Start planning/ }))
-    await user.click(await screen.findByRole('tab', { name: 'Overview' }))
+    await view(user, 'Plan', 'All in one')
     await user.click(screen.getByRole('button', { name: 'Add Scene' }))
     await user.click(screen.getByRole('button', { name: 'Add Scene' }))
     const ids = scenesInOrder(plan()!.outline).map((r) => r.scene.id)
@@ -272,7 +313,8 @@ describe('Story planner', () => {
     await user.click(await screen.findByRole('radio', { name: 'Save the Cat (15 beats)' }))
     await user.click(screen.getByRole('button', { name: /Start planning/ }))
     expect(plan()?.structure).toBe('save-the-cat')
-    expect(await screen.findByRole('tab', { name: 'Outline', selected: true })).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: 'Plan', selected: true })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Outline', checked: true })).toBeInTheDocument()
     expect(screen.getByDisplayValue('Catalyst')).toBeInTheDocument()
   })
 
@@ -292,7 +334,7 @@ describe('Story planner', () => {
       await screen.findByRole('complementary', { name: /Scene 1 details/ }),
     ).toBeInTheDocument()
 
-    await user.click(screen.getByRole('tab', { name: 'Scene board' }))
+    await view(user, 'Plan', 'Board')
     const act1 = screen.getByRole('region', { name: 'Act 1 — Setup' })
     expect(within(act1).getByRole('button', { name: /The bell goes quiet/ })).toBeInTheDocument()
   })
@@ -300,7 +342,7 @@ describe('Story planner', () => {
   it('adds scenes from the board and moves them by dragging', async () => {
     const { plan, user } = await setup()
     await user.click(await screen.findByRole('button', { name: /Start planning/ }))
-    await user.click(screen.getByRole('tab', { name: 'Scene board' }))
+    await view(user, 'Plan', 'Board')
     const act1 = screen.getByRole('region', { name: 'Act 1 — Setup' })
     await user.click(within(act1).getAllByRole('button', { name: 'Scene' })[0]!)
     await user.keyboard('Wick at dawn{Enter}Ilse arrives{Enter}{Escape}')

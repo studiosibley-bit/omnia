@@ -1909,18 +1909,6 @@ li:hover > .openElement,
   }
 }
 
-/* ---------- Subplots tab: subplots, then clues (D52) ---------- */
-.stacked {
-  display: grid;
-  gap: var(--space-5);
-}
-
-.stackedHead {
-  margin: var(--space-3) 0 0;
-  font-size: var(--text-lg);
-  font-weight: 600;
-}
-
 /* ---------- Storyboard & manuscript (D52) ---------- */
 .boardScene {
   width: 100%;

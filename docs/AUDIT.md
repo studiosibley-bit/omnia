@@ -407,6 +407,9 @@ the settings for looks and new documents.
 - 2026-12-07 — D112: P2-3, "In the manuscript" on people and place pages (mentions,
   chapters, last seen, "Link these"); the continuity check flags people named in a scene but
   not in its cast, and the other way round.
+- 2026-12-08 — D113: P2-4, a calmer story page: six tabs instead of ten, each with its views
+  inside; a short Overview dashboard; the mockup layout kept as Plan → All in one; the
+  header folds to one line.
 
 ## Suggested batches
 
