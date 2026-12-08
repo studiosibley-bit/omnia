@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
+import { effectiveGoal } from '../core/writingStats'
 import type { WorkspaceState, WorkspaceStore } from './workspace'
 
 const StoreContext = createContext<WorkspaceStore | null>(null)
@@ -34,4 +35,11 @@ export function useWorkspaceShallow<T>(selector: (s: WorkspaceState) => T): T {
 /** The workspace actions (stable; never cause re-renders). */
 export function useActions() {
   return useWorkspaceStore().getState()
+}
+
+/** The daily writing goal for all spaces (D114), or undefined for none. */
+export function useDailyGoal(): number | undefined {
+  const setting = useWorkspace((s) => s.dailyGoal)
+  const spaces = useWorkspace((s) => s.spaces)
+  return effectiveGoal(setting, spaces)
 }

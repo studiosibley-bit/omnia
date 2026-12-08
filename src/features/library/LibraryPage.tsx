@@ -34,6 +34,7 @@ import { drawPicture } from '../../ui/images'
 import { retitleSpace, uniqueSpaceTitle } from '../../core/spaceNames'
 import type { Patch } from '../../core/patch'
 import { NewSpaceDialog } from './NewSpaceDialog'
+import { TodayStrip } from './TodayStrip'
 import { RenameSpaceDialog } from '../space/RenameSpaceDialog'
 import styles from './LibraryPage.module.css'
 
@@ -200,6 +201,8 @@ export function LibraryPage() {
               </Button>
             </div>
           </header>
+
+          <TodayStrip />
 
           {reminder && (
             <div className={styles.reminder} role="status">

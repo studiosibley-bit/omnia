@@ -6,8 +6,8 @@ import type { Editor } from '@tiptap/core'
 import { useEditorState } from '@tiptap/react'
 import { Check, CircleAlert, LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useWorkspace } from '../../../state/react'
-import { dayKey } from '../../../core/writingStats'
+import { useDailyGoal, useWorkspace } from '../../../state/react'
+import { allSpacesToday } from '../../../core/writingStats'
 import { pagesKey } from './screenplay'
 import { setPageZoom, usePageZoom } from './zoom'
 import styles from '../Writing.module.css'
@@ -124,18 +124,18 @@ export function StatusBar({
   )
 }
 
-/** Words written today in this space, against the daily goal (D72). */
+/** Words written today in every space, against the one daily goal (D72, D114). */
 function TodayWords() {
-  const log = useWorkspace((s) => s.doc?.space.writing)
-  const today = log?.days?.[dayKey(Date.now())] ?? 0
-  const goal = log?.dailyGoal
+  const spaces = useWorkspace((s) => s.spaces)
+  const goal = useDailyGoal()
+  const today = allSpacesToday(spaces, Date.now()).today
   if (!goal && !today) return null
   const met = !!goal && today >= goal
   return (
     <span
       className={styles.today}
       data-met={met || undefined}
-      title="Words written today in this space (set a daily goal on the Writing page)"
+      title="Words written today, in all your spaces (set a daily goal on Writing → Progress)"
     >
       Today {today.toLocaleString()}
       {goal ? ` / ${goal.toLocaleString()}` : ''}

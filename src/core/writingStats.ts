@@ -7,7 +7,7 @@
  * number per day.
  */
 import type { SpaceDoc } from './doc'
-import type { ID, Project } from './model/types'
+import type { ID, Project, Space } from './model/types'
 import { OpError, updateProject, updateSpace, type OpContext } from './ops'
 import type { Patch } from './patch'
 import { liveDocuments } from './writing'
@@ -26,13 +26,36 @@ function daysBefore(key: string, n = 1): string {
   return dayKey(new Date(y, m - 1, d - n))
 }
 
-/** Note words written now (an increase in a document's count); nothing for a decrease. */
-export function logWords(doc: SpaceDoc, added: number, ctx: OpContext): Patch[] {
+/**
+ * Note words written now (an increase in a document's count); nothing for a
+ * decrease. They count for the space, and for the project the document is in
+ * (D114), so a story has its own day-by-day record.
+ */
+export function logWords(
+  doc: SpaceDoc,
+  added: number,
+  ctx: OpContext,
+  projectId?: ID | null,
+): Patch[] {
   if (!(added > 0)) return []
+  const n = Math.round(added)
   const log = doc.space.writing ?? {}
   const today = dayKey(ctx.now())
-  const days = { ...log.days, [today]: (log.days?.[today] ?? 0) + Math.round(added) }
-  return updateSpace(doc.space, { writing: { ...log, days } }, ctx)
+  const days = { ...log.days, [today]: (log.days?.[today] ?? 0) + n }
+  const out = updateSpace(doc.space, { writing: { ...log, days } }, ctx)
+  const project = projectId ? doc.projects[projectId] : undefined
+  if (project && !project.deletedAt) {
+    const own = project.writingDays ?? {}
+    out.push(
+      ...updateProject(
+        doc,
+        project.id,
+        { writingDays: { ...own, [today]: (own[today] ?? 0) + n } },
+        ctx,
+      ),
+    )
+  }
+  return out
 }
 
 export function setDailyGoal(doc: SpaceDoc, goal: number | undefined, ctx: OpContext): Patch[] {
@@ -90,8 +113,8 @@ export interface WritingStats {
   daysWritten: number
 }
 
-export function writingStats(doc: SpaceDoc, now: number, span = 30): WritingStats {
-  const days = doc.space.writing?.days ?? {}
+/** Today, the streak, the week and the last `span` days from a day-by-day log. */
+export function dayStats(days: Record<string, number>, now: number, span = 30) {
   const today = dayKey(now)
   const recent = Array.from({ length: span }, (_, i) => {
     const day = daysBefore(today, span - 1 - i)
@@ -107,6 +130,71 @@ export function writingStats(doc: SpaceDoc, now: number, span = 30): WritingStat
   const weekday = (new Date(now).getDay() + 6) % 7 // Monday = 0
   let week = 0
   for (let i = 0; i <= weekday; i++) week += days[daysBefore(today, i)] ?? 0
+  return { today: days[today] ?? 0, streak, week, recent }
+}
+
+/**
+ * The one daily goal (D114) — an app setting. Until one is set there, the
+ * highest goal any space had (D72) stands in, so nobody loses theirs.
+ */
+export function effectiveGoal(
+  setting: number | null | undefined,
+  spaces: readonly Pick<Space, 'writing' | 'deletedAt'>[],
+): number | undefined {
+  if (setting !== undefined) return setting && setting > 0 ? setting : undefined
+  // An example's goal is part of its made-up history, not the writer's.
+  const own = spaces
+    .filter((s) => !s.deletedAt && s.writing?.sample?.dailyGoal !== s.writing?.dailyGoal)
+    .map((s) => s.writing?.dailyGoal ?? 0)
+  return Math.max(0, ...own) || undefined
+}
+
+/** A space's real words each day: its log less any example history (D114). */
+export function realDays(space: Pick<Space, 'writing'>): Record<string, number> {
+  const days = space.writing?.days ?? {}
+  const sample = space.writing?.sample?.days
+  if (!sample) return days
+  const out: Record<string, number> = {}
+  for (const [d, w] of Object.entries(days)) {
+    const real = w - (sample[d] ?? 0)
+    if (real > 0) out[d] = real
+  }
+  return out
+}
+
+export interface AllSpacesToday {
+  today: number
+  streak: number
+  week: number
+  /** Spaces written in today, most first. */
+  bySpace: Array<{ space: Space; words: number }>
+}
+
+/** Words written across every space (D114): one Today for the whole library. */
+export function allSpacesToday(spaces: readonly Space[], now: number): AllSpacesToday {
+  const live = spaces.filter((s) => !s.deletedAt)
+  const days: Record<string, number> = {}
+  for (const s of live)
+    for (const [d, w] of Object.entries(realDays(s))) days[d] = (days[d] ?? 0) + w
+  const { today, streak, week } = dayStats(days, now, 1)
+  const key = dayKey(now)
+  const bySpace = live
+    .map((space) => ({ space, words: realDays(space)[key] ?? 0 }))
+    .filter((x) => x.words > 0)
+    .sort((a, b) => b.words - a.words)
+  return { today, streak, week, bySpace }
+}
+
+/** All the words in a project's documents — what its target counts. */
+export function projectWords(doc: SpaceDoc, projectId: ID): number {
+  return liveDocuments(doc)
+    .filter((d) => d.role === 'document' && !d.template && d.projectId === projectId)
+    .reduce((n, d) => n + d.words, 0)
+}
+
+export function writingStats(doc: SpaceDoc, now: number, span = 30): WritingStats {
+  const days = doc.space.writing?.days ?? {}
+  const { today, streak, week, recent } = dayStats(days, now, span)
   const written = Object.entries(days).filter(([, w]) => w > 0)
   const best = written.reduce<{ day: string; words: number } | null>(
     (b, [day, words]) => (!b || words > b.words ? { day, words } : b),
@@ -116,7 +204,7 @@ export function writingStats(doc: SpaceDoc, now: number, span = 30): WritingStat
     .filter((d) => d.role === 'document' && !d.template)
     .reduce((n, d) => n + d.words, 0)
   return {
-    today: days[today] ?? 0,
+    today,
     goal: doc.space.writing?.dailyGoal,
     streak,
     week,
@@ -141,11 +229,10 @@ export interface TargetProgress {
 
 /** Projects with a word target, and how far along each is. */
 export function projectTargets(doc: SpaceDoc, now: number): TargetProgress[] {
-  const docs = liveDocuments(doc).filter((d) => d.role === 'document' && !d.template)
   return Object.values(doc.projects)
     .filter((p) => !p.deletedAt && p.wordTarget)
     .map((project) => {
-      const words = docs.filter((d) => d.projectId === project.id).reduce((n, d) => n + d.words, 0)
+      const words = projectWords(doc, project.id)
       const target = project.wordTarget!
       const out: TargetProgress = { project, words, target }
       if (project.targetDate) {

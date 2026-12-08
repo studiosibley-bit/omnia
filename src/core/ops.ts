@@ -200,6 +200,7 @@ export function updateProject(
       | 'moodboard'
       | 'wordTarget'
       | 'targetDate'
+      | 'writingDays'
     >
   >,
   ctx: OpContext,

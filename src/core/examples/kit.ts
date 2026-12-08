@@ -215,7 +215,14 @@ export function startExample(
     wordsPerDay.forEach((n, i) => {
       if (n > 0) days[dayKey(ctx.now() - (wordsPerDay.length - 1 - i) * DAY)] = n
     })
-    apply(ops.updateSpace(doc.space, { writing: { dailyGoal, days } }, ctx))
+    // Marked as sample, so the library's Today and goal don't count it (D114).
+    apply(
+      ops.updateSpace(
+        doc.space,
+        { writing: { dailyGoal, days, sample: { days: { ...days }, dailyGoal } } },
+        ctx,
+      ),
+    )
   }
 
   /* ---------- Pictures ---------- */

@@ -5,18 +5,26 @@
  * panels. The full outline, map, timeline and the rest live in their own tabs;
  * the user's all-on-one-screen layout (D52) is Plan → All in one.
  */
-import { AlertTriangle, CheckCircle2, Info, PenLine } from 'lucide-react'
-import { useMemo, type ReactNode } from 'react'
+import { AlertTriangle, CheckCircle2, Info, PenLine, Target } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { continuityIssues } from '../../core/continuity'
 import type { SpaceDoc } from '../../core/doc'
-import { manuscriptWords, sceneDocuments } from '../../core/manuscript'
+import { sceneDocuments } from '../../core/manuscript'
+import {
+  dayStats,
+  projectTargets,
+  projectWords,
+  type TargetProgress,
+} from '../../core/writingStats'
 import { readText } from '../../core/mentions'
 import type { ID, Project, StoryPlan } from '../../core/model/types'
 import { scenesInOrder, storyProgress, storyStats } from '../../core/plans'
 import { Button } from '../../ui/Button'
 import { plural, timeAgo } from '../../ui/format'
 import { Panel } from '../../ui/Panel'
+import { DayChart } from '../writing/DayChart'
+import { TargetDialog } from '../writing/Progress'
 import { CastAndPlaces, StoryPlaylist, StoryWords } from './StoryDashboard'
 import type { PlanEdit } from './usePlanEdit'
 import { WriteSceneButton } from './WriteSceneButton'
@@ -24,6 +32,20 @@ import hub from './Hub.module.css'
 import styles from './StoryOverview.module.css'
 
 const sceneName = (text: string) => readText(text).trim() || 'Untitled scene'
+
+/** "612 words a day to reach it by 1 June", or where the target stands. */
+function paceLine(t: TargetProgress): string {
+  const by = t.project.targetDate
+    ? new Date(`${t.project.targetDate}T12:00:00`).toLocaleDateString(undefined, {
+        day: 'numeric',
+        month: 'long',
+      })
+    : null
+  if (t.words >= t.target) return 'Target reached.'
+  if (!by) return `${(t.target - t.words).toLocaleString()} words to go.`
+  if (t.daysLeft === 0) return `The date (${by}) has passed.`
+  return `${(t.perDay ?? 0).toLocaleString()} words a day to reach it by ${by}.`
+}
 
 export function StoryOverview({
   doc,
@@ -51,8 +73,17 @@ export function StoryOverview({
   const docs = useMemo(() => sceneDocuments(doc), [doc])
   const stats = storyStats(plan)
   const pct = storyProgress(stats)
-  const words = manuscriptWords(plan, docs)
+  // All the writing in the story, as its word target counts it (D114).
+  const words = projectWords(doc, story.id)
   const target = story.wordTarget ?? 0
+  const [now] = useState(() => Date.now())
+  const [setting, setSetting] = useState(false)
+  const pace =
+    target > 0 ? projectTargets(doc, now).find((t) => t.project.id === story.id) : undefined
+  const daily =
+    story.writingDays && Object.keys(story.writingDays).length > 0
+      ? dayStats(story.writingDays, now, 30).recent
+      : null
   // Toward the word target if there is one; otherwise how many scenes are done.
   const barPct = target > 0 ? Math.min(100, Math.round((words / target) * 100)) : pct
   const next = refs.find((r) => r.scene.status !== 'done')
@@ -67,7 +98,14 @@ export function StoryOverview({
   return (
     <div className={hub.page}>
       <div className={styles.tiles}>
-        <Panel title="Progress">
+        <Panel
+          title="Progress"
+          action={
+            <Button variant="ghost" size="sm" onClick={() => setSetting(true)}>
+              <Target size={14} aria-hidden="true" /> {target > 0 ? 'Target' : 'Set a target'}
+            </Button>
+          }
+        >
           <p className={styles.big}>
             {words.toLocaleString()}
             <span className={styles.unit}>
@@ -91,6 +129,7 @@ export function StoryOverview({
               ? `${stats.byStatus.done} of ${plural(stats.scenes, 'scene')} done · ${stats.byStatus.drafted} drafted`
               : 'No scenes yet'}
           </p>
+          {pace && <p className={styles.note}>{paceLine(pace)}</p>}
         </Panel>
 
         <Panel title="Next to write">
@@ -164,6 +203,16 @@ export function StoryOverview({
         </Panel>
       </div>
 
+      {daily && (
+        <DayChart
+          title={`Words written in ${story.title || 'this story'}, last 30 days`}
+          days={daily}
+          now={now}
+          goal={pace?.perDay || undefined}
+          goalLabel="needed a day"
+        />
+      )}
+
       {recent.length > 0 && (
         <Panel title="Recently written">
           <ul className={styles.recent}>
@@ -183,6 +232,7 @@ export function StoryOverview({
         </Panel>
       )}
 
+      {setting && <TargetDialog doc={doc} projectId={story.id} onClose={() => setSetting(false)} />}
       <StoryWords plan={plan} edit={edit} />
       <div className={hub.lower}>
         <CastAndPlaces doc={doc} plan={plan} />

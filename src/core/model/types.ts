@@ -62,6 +62,12 @@ export interface WritingLog {
   dailyGoal?: number
   /** Words written on each day, by local date ("2026-12-03"). Only additions count. */
   days?: Record<string, number>
+  /**
+   * An example's made-up history (D114): these words are in `days` so the space's own
+   * Progress page has something to show, but the library's Today, streak and goal leave
+   * them out. Words written in it for real still count.
+   */
+  sample?: { days: Record<string, number>; dailyGoal?: number }
 }
 
 /**
@@ -99,6 +105,8 @@ export interface Project extends Meta {
   /** A word target for all its writing (D72), and the day to reach it by. */
   wordTarget?: number
   targetDate?: string
+  /** Words written in its documents each day, by local date (D114). Only additions count. */
+  writingDays?: Record<string, number>
   /**
    * The story's page setup (audit R3, D77): paper, type, margins, header and footer for all
    * its writing. Unset until first changed; until then it's what most of its scenes use.

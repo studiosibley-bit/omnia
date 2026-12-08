@@ -410,6 +410,9 @@ the settings for looks and new documents.
 - 2026-12-08 — D113: P2-4, a calmer story page: six tabs instead of ten, each with its views
   inside; a short Overview dashboard; the mockup layout kept as Plan → All in one; the
   header folds to one line.
+- 2026-12-08 — D114: P2-5, one Today on the Spaces page adding up every space, one daily
+  goal for all of them (an app setting), and on each story its target, date, the words a
+  day it needs, and its own words-per-day chart.
 
 ## Suggested batches
 

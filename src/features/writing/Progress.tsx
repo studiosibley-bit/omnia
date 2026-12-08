@@ -9,27 +9,25 @@ import { writingProjects } from '../../core/projectLinks'
 import type { SpaceDoc } from '../../core/doc'
 import type { ID } from '../../core/model/types'
 import {
-  dayKey,
+  allSpacesToday,
   projectTargets,
-  setDailyGoal,
   setProjectTarget,
   writingStats,
 } from '../../core/writingStats'
-import { useActions } from '../../state/react'
+import { useActions, useDailyGoal, useWorkspace } from '../../state/react'
 import { Button } from '../../ui/Button'
 import { Dialog } from '../../ui/Dialog'
 import { TextField } from '../../ui/TextField'
+import { DayChart } from './DayChart'
 import styles from './Writing.module.css'
 
 const n = (x: number) => x.toLocaleString()
-const dayLabel = (key: string, opts: Intl.DateTimeFormatOptions) => {
-  const [y, m, d] = key.split('-').map(Number) as [number, number, number]
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, opts)
-}
 
 /** The small "today" card at the foot of the Writing rail. */
-export function TodayCard({ doc, onOpen }: { doc: SpaceDoc; onOpen: () => void }) {
-  const s = writingStats(doc, Date.now(), 1)
+export function TodayCard({ onOpen }: { onOpen: () => void }) {
+  const spaces = useWorkspace((x) => x.spaces)
+  const goal = useDailyGoal()
+  const s = { ...allSpacesToday(spaces, Date.now()), goal }
   const pct = s.goal ? Math.min(100, (s.today / s.goal) * 100) : 0
   return (
     <button type="button" className={styles.todayCard} onClick={onOpen}>
@@ -61,7 +59,9 @@ export function TodayCard({ doc, onOpen }: { doc: SpaceDoc; onOpen: () => void }
 }
 
 export function ProgressView({ doc }: { doc: SpaceDoc }) {
-  const { perform, getSetting } = useActions()
+  const { getSetting, setDailyGoal } = useActions()
+  const goal = useDailyGoal()
+  const spaces = useWorkspace((x) => x.spaces)
   const [now] = useState(() => Date.now())
   // Sprints in this space (and older ones that didn't record a space) — D79.
   const [sprints, setSprints] = useState<SprintResult[]>([])
@@ -72,53 +72,57 @@ export function ProgressView({ doc }: { doc: SpaceDoc }) {
   }, [getSetting, doc.space.id])
   const bestPace = sprints.reduce((b, r) => Math.max(b, wordsPerHour(r)), 0)
   const s = writingStats(doc, now, 30)
+  // Today and the streak count every space, against the one daily goal (D114).
+  const all = allSpacesToday(spaces, now)
+  const here = s.today
   const targets = projectTargets(doc, now)
   const [editingGoal, setEditingGoal] = useState(false)
   const [targetFor, setTargetFor] = useState<ID | null>(null)
   const projects = writingProjects(doc)
   const untargeted = projects.filter((p) => !p.wordTarget)
-  const top = Math.max(s.goal ?? 0, ...s.recent.map((r) => r.words), 1)
-  const pct = s.goal ? Math.min(100, Math.round((s.today / s.goal) * 100)) : null
+  const pct = goal ? Math.min(100, Math.round((all.today / goal) * 100)) : null
 
   return (
     <section className={styles.dashMain} aria-label="Progress">
       <header className={styles.dashHead}>
         <h1 className={styles.homeTitle}>Progress</h1>
         <p className={styles.homeLede}>
-          Words you’ve written in this space, day by day. Only words added count — cutting while you
-          revise never takes away from your day.
+          Words you’ve written, day by day. Today and your streak count every space; the rest is
+          this space. Only words added count — cutting while you revise never takes away from your
+          day.
         </p>
       </header>
 
       <div className={styles.statRow}>
         <div className={styles.statTile}>
           <span className={styles.statLabel}>Today</span>
-          <span className={styles.statValue}>{n(s.today)}</span>
-          {s.goal ? (
+          <span className={styles.statValue}>{n(all.today)}</span>
+          {goal ? (
             <>
               <span className={styles.goalBar} aria-hidden="true">
                 <span style={{ width: `${pct}%` }} />
               </span>
               <span className={styles.statNote}>
-                {s.today >= s.goal
-                  ? `Goal met — ${n(s.goal)} a day`
-                  : `${pct}% of ${n(s.goal)} · ${n(s.goal - s.today)} to go`}
+                {all.today >= goal
+                  ? `Goal met — ${n(goal)} a day`
+                  : `${pct}% of ${n(goal)} · ${n(goal - all.today)} to go`}
               </span>
             </>
           ) : (
             <span className={styles.statNote}>No daily goal yet</span>
           )}
+          {all.today !== here && <span className={styles.statNote}>{n(here)} in this space</span>}
           <Button size="sm" variant="ghost" onClick={() => setEditingGoal(true)}>
-            <Target size={14} aria-hidden="true" /> {s.goal ? 'Change goal' : 'Set a daily goal'}
+            <Target size={14} aria-hidden="true" /> {goal ? 'Change goal' : 'Set a daily goal'}
           </Button>
         </div>
         <div className={styles.statTile}>
           <span className={styles.statLabel}>Streak</span>
           <span className={styles.statValue}>
-            {s.streak} {s.streak === 1 ? 'day' : 'days'}
+            {all.streak} {all.streak === 1 ? 'day' : 'days'}
           </span>
           <span className={styles.statNote}>
-            {s.streak ? 'In a row with words written' : 'Write something today to start one'}
+            {all.streak ? 'In a row with words written' : 'Write something today to start one'}
           </span>
         </div>
         <div className={styles.statTile}>
@@ -139,55 +143,13 @@ export function ProgressView({ doc }: { doc: SpaceDoc }) {
         </div>
       </div>
 
-      <figure className={styles.chart}>
-        <figcaption className={styles.chartTitle}>Words written, last 30 days</figcaption>
-        <div className={styles.chartPlot} aria-hidden="true">
-          {s.goal ? (
-            <span
-              className={styles.chartGoal}
-              style={{ bottom: `${(s.goal / top) * 100}%` }}
-              title={`Daily goal: ${n(s.goal)}`}
-            >
-              <span>goal {n(s.goal)}</span>
-            </span>
-          ) : null}
-          {s.recent.map((r) => (
-            <span key={r.day} className={styles.chartCol}>
-              <span
-                className={styles.chartBar}
-                data-met={(s.goal && r.words >= s.goal) || undefined}
-                data-today={r.day === dayKey(now) || undefined}
-                style={{ height: r.words ? `max(3px, ${(r.words / top) * 100}%)` : 0 }}
-              />
-              <span className={styles.chartTip}>
-                {dayLabel(r.day, { weekday: 'short', month: 'short', day: 'numeric' })}
-                <strong>{n(r.words)} words</strong>
-              </span>
-            </span>
-          ))}
-        </div>
-        <div className={styles.chartAxis} aria-hidden="true">
-          <span>{dayLabel(s.recent[0]!.day, { month: 'short', day: 'numeric' })}</span>
-          <span>Today</span>
-        </div>
-        <table className="visually-hidden">
-          <caption>Words written each day, last 30 days</caption>
-          <thead>
-            <tr>
-              <th scope="col">Day</th>
-              <th scope="col">Words</th>
-            </tr>
-          </thead>
-          <tbody>
-            {s.recent.map((r) => (
-              <tr key={r.day}>
-                <td>{dayLabel(r.day, { weekday: 'long', month: 'long', day: 'numeric' })}</td>
-                <td>{r.words}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </figure>
+      <DayChart
+        title="Words written in this space, last 30 days"
+        days={s.recent}
+        now={now}
+        goal={goal}
+        goalLabel="daily goal"
+      />
 
       <section className={styles.targets} aria-label="Project targets">
         <h2 className={styles.railHead}>Project targets</h2>
@@ -281,11 +243,11 @@ export function ProgressView({ doc }: { doc: SpaceDoc }) {
       {editingGoal && (
         <NumberDialog
           title="Daily writing goal"
-          description="Words to aim for each day, across everything you write in this space. Leave it empty for no goal."
+          description="Words to aim for each day, across everything you write in every space. Leave it empty for no goal."
           label="Words a day"
-          initial={s.goal}
+          initial={goal}
           onClose={() => setEditingGoal(false)}
-          onSave={(goal) => perform('Daily goal', (ctx, x) => setDailyGoal(x!, goal, ctx))}
+          onSave={(g) => void setDailyGoal(g)}
         />
       )}
       {targetFor && doc.projects[targetFor] && (
@@ -295,7 +257,7 @@ export function ProgressView({ doc }: { doc: SpaceDoc }) {
   )
 }
 
-function NumberDialog({
+export function NumberDialog({
   title,
   description,
   label,
@@ -346,7 +308,7 @@ function NumberDialog({
   )
 }
 
-function TargetDialog({
+export function TargetDialog({
   doc,
   projectId,
   onClose,

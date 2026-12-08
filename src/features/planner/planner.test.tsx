@@ -116,6 +116,32 @@ describe('Story planner', () => {
     expect(localStorage.getItem('studio.storyHeaderFolded')).toBeNull()
   })
 
+  it('a story’s target and date give a pace; its own words chart by day (D114)', async () => {
+    const { s, project, user } = await setup()
+    await user.click(await screen.findByRole('button', { name: /Start planning/ }))
+    await view(user, 'Overview')
+    const panel = (name: string) => screen.getByRole('heading', { name }).closest('section')!
+    expect(screen.queryByText(/last 30 days/)).not.toBeInTheDocument()
+    await user.click(within(panel('Progress')).getByRole('button', { name: 'Set a target' }))
+    await user.type(screen.getByRole('spinbutton', { name: 'Words' }), '10000')
+    const year = new Date().getFullYear() + 1
+    await user.type(screen.getByLabelText('Reach it by (optional)'), `${year}-06-01`)
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(s().doc!.projects[project.id]!.wordTarget).toBe(10000)
+    expect(panel('Progress')).toHaveTextContent('0 of 10,000 words')
+    expect(within(panel('Progress')).getByText(/words a day to reach it by/)).toBeInTheDocument()
+
+    // Words written in the story are kept day by day, and charted.
+    act(() => {
+      s().perform('Write', (ctx, d) => logWords(d!, 420, ctx, project.id))
+    })
+    const caption = await screen.findByText('Words written in Book one, last 30 days', {
+      selector: 'figcaption',
+    })
+    const chart = caption.closest('figure')!
+    expect(within(chart).getByRole('table')).toBeInTheDocument()
+  })
+
   it('weaves a scene into a subplot, and adds a step to a character’s journey', async () => {
     const { s, plan, user } = await setup()
     await user.click(await screen.findByRole('button', { name: /Start planning/ }))

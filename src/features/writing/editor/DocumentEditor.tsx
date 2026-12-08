@@ -195,7 +195,7 @@ export function DocumentEditor({
           ...patches,
           ...markSceneDrafted(doc!, id, words, ctx),
           // Today's words (D72): what this save added, less anything pasted in (W5).
-          ...(d.template ? [] : logWords(doc!, words - before - skip, ctx)),
+          ...(d.template ? [] : logWords(doc!, words - before - skip, ctx, d.projectId)),
         ]
       },
       { record: false },

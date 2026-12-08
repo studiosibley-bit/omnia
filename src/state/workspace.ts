@@ -59,6 +59,12 @@ export interface WorkspaceState {
   save: SaveState
   /** The last user-facing error (e.g. an invalid operation), for a toast. */
   lastError: string | null
+  /**
+   * The one daily writing goal, for all spaces (D114), as saved in the app's
+   * settings: a number, 0 for "no goal", or undefined if it's never been set.
+   * Read it through `effectiveGoal` (core/writingStats).
+   */
+  dailyGoal: number | undefined
 
   init(): Promise<void>
   openSpace(id: ID): Promise<boolean>
@@ -117,6 +123,8 @@ export interface WorkspaceState {
   restoreSnapshot(id: ID): Promise<Space | undefined>
   getSetting<T>(key: string): Promise<T | undefined>
   setSetting<T>(key: string, value: T): Promise<void>
+  /** Set the daily goal for all spaces; undefined or 0 means no goal. */
+  setDailyGoal(goal: number | undefined): Promise<void>
   /** Permanently delete a space (not undoable — confirm first). */
   purgeSpace(id: ID): Promise<void>
   clearError(): void
@@ -214,10 +222,12 @@ export function createWorkspaceStore({
       history: emptyHistory(),
       save: { status: 'saved' },
       lastError: null,
+      dailyGoal: undefined,
 
       async init() {
         const spaces = await adapter.listSpaces()
-        set({ spaces, ready: true })
+        const dailyGoal = await adapter.getSetting<number>('dailyGoal').catch(() => undefined)
+        set({ spaces, dailyGoal, ready: true })
       },
 
       async openSpace(id) {
@@ -454,6 +464,12 @@ export function createWorkspaceStore({
 
       getSetting: (key) => adapter.getSetting(key),
       setSetting: (key, value) => adapter.setSetting(key, value),
+
+      async setDailyGoal(goal) {
+        const value = goal && goal > 0 ? Math.round(goal) : 0
+        set({ dailyGoal: value })
+        await adapter.setSetting('dailyGoal', value)
+      },
 
       async purgeSpace(id) {
         await get().flush()

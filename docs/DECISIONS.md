@@ -2369,3 +2369,44 @@ it's always one line, as before (R1).
 
 `StoryOverview.tsx` is the dashboard; `StoryDashboard.tsx` keeps the All in one layout
 (`StoryHub`) and the pieces both use.
+
+## D114 — Goals across spaces, and story deadlines (2026-12-08)
+
+Writer's review P2-5. Goals were per space (D72): a writer with a novel in one space and
+notes in another had two "Todays" and two goals, and a story's deadline only showed on
+the Writing → Progress page.
+
+**One Today for the whole library.** The Spaces page has a Today strip once there's
+anything to show: words written today in every space, against the daily goal, the
+streak, this week, and which spaces you wrote in today. The status bar's "Today" and the
+Today card in Writing count every space too.
+
+**One daily goal, for all spaces.** It's an app setting (`dailyGoal`), set from the Spaces
+page or Writing → Progress. Until one is set, the highest goal any space already had stands
+in, so nobody loses theirs. 0 means "no goal", chosen.
+
+- Writing → Progress: Today and the streak count every space ("N in this space" shows
+  when they differ); the week, the totals and the chart are still this space's.
+
+**Examples don't count towards your day.** The examples come with two weeks of made-up
+writing so their Progress page has something to show. That history is marked as sample
+(`WritingLog.sample`), and the library's Today, streak and goal leave it out; words
+written in an example for real still count. Examples added before this change aren't
+marked, so their made-up days still count until they're moved to the Trash.
+
+**Each story keeps its own day-by-day record** (`Project.writingDays`): every save adds
+the new words to the story the document is in, as well as to the space. Only additions
+count, as before.
+
+**On the story's Overview:**
+
+- The Progress tile has **Set a target** (words and an optional date, the same dialog as
+  Writing → Progress). With a date it says the pace: "612 words a day to reach it by
+  1 June"; otherwise how many words are left, or that it's reached.
+- Words now count all the writing in the story, as its target does, not only the scenes.
+- A **Words per day** chart shows the story's last 30 days once it has any, with the
+  words a day still needed as its line.
+
+`core/writingStats.ts` has `dayStats`, `allSpacesToday`, `effectiveGoal` and
+`projectWords`; the chart is `features/writing/DayChart.tsx`, shared by Progress and the
+story. History starts now: days before this change were only recorded per space.

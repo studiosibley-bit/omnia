@@ -555,10 +555,7 @@ export function WritingHome() {
             </div>
           </>
         )}
-        <TodayCard
-          doc={doc}
-          onOpen={() => go({ view: 'progress', place: null, folder: null, tag: null })}
-        />
+        <TodayCard onOpen={() => go({ view: 'progress', place: null, folder: null, tag: null })} />
       </aside>
 
       {view === 'progress' ? (

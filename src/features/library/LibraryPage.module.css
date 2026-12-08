@@ -295,3 +295,75 @@
   gap: var(--space-2);
   margin-top: var(--space-6);
 }
+
+/* One "Today" for the whole library (D114) */
+.today {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.todayMain {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.todayLabel {
+  color: var(--color-text-faint);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.todayWords {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+.todayWords span {
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.todayBar {
+  width: 8rem;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-surface-sunken);
+  overflow: hidden;
+}
+
+.todayBar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+}
+
+.todayNote {
+  flex: 1;
+  min-width: 12rem;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.todayNote svg {
+  vertical-align: -2px;
+  color: var(--color-warning);
+}
+
+.todayNote a {
+  color: inherit;
+}
