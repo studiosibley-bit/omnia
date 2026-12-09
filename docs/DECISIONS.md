@@ -2730,3 +2730,40 @@ places weren't:
 
 Short previews (a line of text on a document's card) stay plain: they're for finding a
 document, not reading it.
+
+## D125 — Production scripts: locked scene numbers and revision colours (2026-12-08)
+
+P3-5, round 2. When a script goes into production, people break it down, schedule it and
+mark up their pages, so its scene numbers must never move and every change must be easy to
+find. A **Production** button (padlock) on the script toolbar now offers:
+
+- **Lock scene numbers.** Each scene heading keeps its number for good, across the whole
+  story (every scene's writing), stored on the heading. A scene added later takes the number
+  before it with a letter (12A, then 12B); one added before scene 1 is A1, then B1. A number
+  is stored the moment the new heading is written, so adding another later never shifts it.
+  Numbers of cut scenes are simply skipped. **Unlock** clears them and numbers run 1, 2, 3
+  again. Locking turns scene numbers on.
+- **Revisions,** in the industry colour order: Blue, Pink, Yellow, Green, Goldenrod, Buff,
+  Salmon, Cherry, then Double Blue… Starting one notes the date; every line changed while
+  it's on is marked (stored on the line), and the current revision's changes get an
+  asterisk (*) in the right margin. "Start the next" moves to the next colour (earlier
+  marks stop showing); "Clear the change marks" wipes the asterisks; "Stop revisions"
+  returns to a clean draft. The toolbar shows the current revision's colour and date.
+- Changes made outside the script editor (Replace across the story) aren't marked.
+
+**Everywhere a script shows or goes out** (D124's rule):
+- The editor and the Manuscript read-through show the same numbers. Fixed on the way:
+  each scene's editor used to number its scene 1; now it carries on from the story's
+  earlier scenes, like the read-through.
+- **PDF and Print:** scene numbers in both margins, asterisks in the right margin, and the
+  revision's colour and date at the top of every script page. The text keeps its industry
+  margins (1.5in left, 1in right); the PDF's page margins are narrower so the numbers and
+  marks sit outside the text, as on real pages.
+- **Word:** scene numbers in both margins and the revision in the page header. Word has no
+  dependable way to put an asterisk in the margin without changing where lines wrap, so
+  revision pages for production are best sent as PDF.
+- **Fountain:** numbers are written the Fountain way (`INT. HOUSE - DAY #12A#`), and read
+  back onto the headings when a Fountain file comes in.
+
+Not done (could come later): "OMITTED" placeholders for cut scenes, and locked page
+numbers (A-pages). Next: P3-5 round 3, Final Draft (.fdx) import and export.

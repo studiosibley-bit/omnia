@@ -564,7 +564,8 @@
 /* A script reads as a screenplay (D124): 12-point Courier, ten characters to the inch, so
    widths are in ch, as in the script editor. Text runs 60ch wide; character cues 22ch in,
    dialogue 10ch–45ch, parentheticals 16ch–40ch, transitions to the right. The page scales
-   to fit the column (Courier is 0.6em wide, so 70ch = 42em), never under 10px. */
+   to fit the column (Courier is 0.6em wide, so 72ch = 43.2em), never under 10px; the
+   margins either side hold scene numbers and revision marks. */
 .pages[data-script] {
   max-width: 52rem;
   container-type: inline-size;
@@ -572,9 +573,9 @@
 
 .script {
   margin: 0 0 1.2em;
-  padding-left: 5ch;
+  padding: 0 7ch 0 5ch;
   font-family: 'Courier Prime', 'Courier New', Courier, monospace;
-  font-size: clamp(10px, calc(100cqw / 42), 12pt);
+  font-size: clamp(10px, calc(100cqw / 43.2), 12pt);
   line-height: 1.2;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -640,6 +641,7 @@
   content: attr(data-n);
   position: absolute;
   top: 0;
+  white-space: nowrap;
   color: var(--color-text-muted);
 }
 
@@ -648,5 +650,23 @@
 }
 
 .script [data-n]::after {
-  left: 62ch;
+  left: calc(100% + 2ch);
+}
+
+/* A revision's changed lines (D125): an asterisk in the right margin, lined up whatever the
+   line's indent (the script block is the anchor). */
+.script {
+  position: relative;
+}
+
+.script [data-changed]:not([data-el='sceneHeading'])::before,
+.script [data-el='sceneHeading'][data-changed]:not([data-n])::after {
+  content: '*';
+  position: absolute;
+  right: 1ch;
+  font-weight: 700;
+}
+
+.script [data-n][data-changed]::after {
+  content: attr(data-n) ' *';
 }

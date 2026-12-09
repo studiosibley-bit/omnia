@@ -228,6 +228,10 @@ export function toHtml(
     imageSrc?: (imageId: string) => string | undefined
     /** Script lines (by position) whose character cue shows (CONT'D) (D124). */
     contd?: ReadonlySet<number>
+    /** Scripts: each line's scene number (headings), by index (D125). */
+    numbers?: ReadonlyArray<string | null>
+    /** Scripts: lines changed in the current revision, by index (D125). */
+    changed?: ReadonlySet<number>
   } = {},
 ): string {
   let fn = 0
@@ -270,7 +274,10 @@ export function toHtml(
     // A script's lines keep their element, so a page can lay them out as a screenplay (D124).
     if (SCRIPT_BLOCKS.has(n.type)) {
       const contd = n.type === 'character' && opts.contd?.has(at) ? ' data-contd' : ''
-      return `<p data-el="${n.type}"${contd}>${inline(n.content)}</p>`
+      const num = opts.numbers?.[at]
+      const marks =
+        (num ? ` data-n="${esc(num)}"` : '') + (opts.changed?.has(at) ? ' data-changed' : '')
+      return `<p data-el="${n.type}"${contd}${marks}>${inline(n.content)}</p>`
     }
     switch (n.type) {
       case 'heading': {

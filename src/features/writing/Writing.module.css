@@ -2175,7 +2175,6 @@
      (B4, D108); narrower than that, the page scrolls sideways (audit W3). */
   font-size: clamp(10px, calc((100cqw - 2rem) / 51), 12pt);
   line-height: 1.2;
-  counter-reset: scene;
 }
 
 .canvas[data-script] :global(.doc-prose [data-el]) {
@@ -2248,26 +2247,50 @@
   float: right;
 }
 
-/* Scene numbers in both margins, as shooting scripts have them. */
-.canvas[data-scene-numbers] :global(.doc-prose [data-el='sceneHeading']:not(.is-empty)) {
+/* Scene numbers in both margins, as shooting scripts have them. They run on across a
+   story's scenes, and once locked each heading keeps its own (12, 12A…), so the editor
+   draws the number it's given (D125). */
+.canvas[data-scene-numbers] :global(.doc-prose [data-el='sceneHeading'][data-n]) {
   position: relative;
-  counter-increment: scene;
 }
 
-.canvas[data-scene-numbers] :global(.doc-prose [data-el='sceneHeading']:not(.is-empty)::before),
-.canvas[data-scene-numbers] :global(.doc-prose [data-el='sceneHeading']:not(.is-empty)::after) {
-  content: counter(scene);
+.canvas[data-scene-numbers] :global(.doc-prose [data-el='sceneHeading'][data-n]::before),
+.canvas[data-scene-numbers] :global(.doc-prose [data-el='sceneHeading'][data-n]::after) {
+  content: attr(data-n);
   position: absolute;
   top: 0;
   color: var(--color-text-muted);
 }
 
-.canvas[data-scene-numbers] :global(.doc-prose [data-el='sceneHeading']:not(.is-empty)::before) {
+.canvas[data-scene-numbers] :global(.doc-prose [data-el='sceneHeading'][data-n]::before) {
   left: -7ch;
 }
 
-.canvas[data-scene-numbers] :global(.doc-prose [data-el='sceneHeading']:not(.is-empty)::after) {
-  right: -7ch;
+.canvas[data-scene-numbers] :global(.doc-prose [data-el='sceneHeading'][data-n]::after) {
+  left: calc(100% + 2ch);
+  white-space: nowrap;
+}
+
+/* A revision's changed lines (D125): an asterisk in the right margin. The page is the
+   anchor, so it lines up whatever the line's indent. */
+.canvas[data-script] :global(.doc-prose) {
+  position: relative;
+}
+
+.canvas[data-script] :global(.doc-prose [data-changed]:not([data-el='sceneHeading'])::before),
+.canvas[data-script] :global(.doc-prose [data-el='sceneHeading'][data-changed]::after) {
+  content: '*';
+  position: absolute;
+  right: 5ch;
+  left: auto;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.canvas[data-scene-numbers] :global(.doc-prose [data-el='sceneHeading'][data-n][data-changed]::after) {
+  content: attr(data-n) ' *';
+  right: auto;
+  font-weight: 400;
 }
 
 /* Where a new page starts (by the industry line rule), with its number top right. */
@@ -2291,6 +2314,21 @@
   min-width: 12rem;
   max-width: 14rem;
   font-weight: 600;
+}
+
+.revisionChip {
+  margin-left: auto;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm, 4px);
+  border-left: 4px solid var(--rev-tint);
+  background: color-mix(in srgb, var(--rev-tint) 18%, transparent);
+  font-size: var(--text-xs);
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.revisionChip + .scriptPages {
+  margin-left: var(--space-2);
 }
 
 .scriptPages {

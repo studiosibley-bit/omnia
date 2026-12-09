@@ -18,7 +18,9 @@
  *  - Live page breaks and the page count by the industry line rule, and
  *    (CONT'D) when a speaker continues after action — shown, not stored.
  */
-import { Extension, Node, mergeAttributes, type AnyExtension } from '@tiptap/core'
+import { Extension, Node, mergeAttributes, type AnyExtension, type Editor } from '@tiptap/core'
+import type { RichContent } from '../../../core/model/types'
+import { sceneLabels, startNumbering, type Numbering } from '../../../core/production'
 import Bold from '@tiptap/extension-bold'
 import Document from '@tiptap/extension-document'
 import Italic from '@tiptap/extension-italic'
@@ -56,6 +58,23 @@ const elementNodes = SCRIPT_ELEMENTS.map((el, i) =>
     // Action is the default line (what an empty document or a split becomes).
     priority: el.type === 'action' ? 1100 : 1000 - i,
     parseHTML: () => [{ tag: `p[data-el="${el.type}"]` }],
+    // The revision a line was last changed in, and a locked scene number (D125).
+    addAttributes: () => ({
+      rev: {
+        default: null,
+        parseHTML: (e) => Number(e.getAttribute('data-rev')) || null,
+        renderHTML: (a) => (a.rev ? { 'data-rev': a.rev } : {}),
+      },
+      ...(el.type === 'sceneHeading'
+        ? {
+            number: {
+              default: null,
+              parseHTML: (e) => e.getAttribute('data-number') || null,
+              renderHTML: (a) => (a.number ? { 'data-number': a.number } : {}),
+            },
+          }
+        : {}),
+    }),
     renderHTML: ({ HTMLAttributes }) => [
       'p',
       mergeAttributes(HTMLAttributes, { 'data-el': el.type }),
@@ -128,6 +147,131 @@ const Pages = Extension.create({
     ]
   },
 })
+
+/* ---------- Scene numbers and revisions (D125) ---------- */
+
+export interface ProductionState {
+  /** Numbers are locked: headings keep their stored ones. */
+  locked: boolean
+  /** Where numbering stands as this document begins (fresh each time it's asked). */
+  numbering: () => Numbering
+  /** The revision being made (0: none): changed lines are marked with it. */
+  revision: number
+}
+
+export const productionKey = new PluginKey<DecorationSet>('scriptProduction')
+/** Set on a transaction that only re-reads the production state (or sets marks itself). */
+export const PRODUCTION_META = 'scriptProduction'
+
+/** Just what numbering reads (each line's kind, words and stored number): cheap on every keystroke. */
+function asContent(doc: PMNode): RichContent {
+  const content: RichContent[] = []
+  doc.forEach((n) =>
+    content.push({
+      type: n.type.name,
+      ...(n.attrs.number ? { attrs: { number: n.attrs.number } } : {}),
+      content: n.textContent ? [{ type: 'text', text: n.textContent }] : [],
+    }),
+  )
+  return { type: 'doc', content }
+}
+
+function productionDecorations(doc: PMNode, p: ProductionState) {
+  const labels = sceneLabels(asContent(doc), p.locked, p.numbering())
+  const decos: Decoration[] = []
+  doc.forEach((node, offset, i) => {
+    const attrs: Record<string, string> = {}
+    if (labels[i]) attrs['data-n'] = labels[i]!
+    if (p.revision && node.attrs.rev === p.revision) attrs['data-changed'] = ''
+    if (Object.keys(attrs).length)
+      decos.push(Decoration.node(offset, offset + node.nodeSize, attrs))
+  })
+  return DecorationSet.create(doc, decos)
+}
+
+/** The top-level lines a change touched: what differs between the two documents. */
+function changedRange(before: PMNode, after: PMNode): [number, number] | null {
+  if (before === after) return null
+  let a = 0
+  const min = Math.min(before.childCount, after.childCount)
+  while (a < min && before.child(a) === after.child(a)) a++
+  let b = 0
+  while (
+    b < min - a &&
+    before.child(before.childCount - 1 - b) === after.child(after.childCount - 1 - b)
+  )
+    b++
+  const end = after.childCount - b
+  if (a === after.childCount && end === a) return null
+  // Lines only taken away: mark the line where they were.
+  return end > a
+    ? [a, end]
+    : [Math.min(a, after.childCount - 1), Math.min(a, after.childCount - 1) + 1]
+}
+
+const Production = Extension.create<{ state: () => ProductionState }>({
+  name: 'scriptProduction',
+  addOptions: () => ({
+    state: () => ({ locked: false, numbering: startNumbering, revision: 0 }),
+  }),
+  addProseMirrorPlugins() {
+    const get = this.options.state
+    return [
+      new Plugin({
+        key: productionKey,
+        state: {
+          init: (_, state) => productionDecorations(state.doc, get()),
+          apply: (tr, prev, _old, state) =>
+            tr.docChanged || tr.getMeta(PRODUCTION_META)
+              ? productionDecorations(state.doc, get())
+              : prev,
+        },
+        props: { decorations: (state) => productionKey.getState(state) },
+        // While a revision is on, every line changed is marked with it.
+        // While a revision is on, every line changed is marked with it; while numbers are
+        // locked, a new scene keeps the number it's given (12A) from the moment it's written.
+        appendTransaction(trs, oldState, newState) {
+          if (!trs.some((t) => t.docChanged && !t.getMeta(PRODUCTION_META))) return null
+          const p = get()
+          const range = p.revision ? changedRange(oldState.doc, newState.doc) : null
+          const labels = p.locked ? sceneLabels(asContent(newState.doc), true, p.numbering()) : []
+          const tr = newState.tr
+          newState.doc.forEach((node, offset, i) => {
+            let attrs = node.attrs
+            if (range && i >= range[0] && i < range[1] && elementInfo(node.type.name))
+              if (attrs.rev !== p.revision) attrs = { ...attrs, rev: p.revision }
+            if (labels[i] && node.type.name === 'sceneHeading' && !attrs.number)
+              attrs = { ...attrs, number: labels[i] }
+            if (attrs !== node.attrs) tr.setNodeMarkup(offset, undefined, attrs)
+          })
+          return tr.docChanged ? tr.setMeta(PRODUCTION_META, true) : null
+        },
+      }),
+    ]
+  },
+})
+
+/** Give the open script's lines new attributes (numbers, marks), line for line, as one step. */
+export function setLineAttrs(editor: Editor, content: RichContent) {
+  const lines = content.content ?? []
+  const tr = editor.state.tr
+  editor.state.doc.forEach((node, offset, i) => {
+    const want = lines[i]?.attrs ?? {}
+    const next = { ...node.attrs }
+    for (const k of ['rev', 'number'])
+      if (k in next) next[k] = (want as Record<string, unknown>)[k] ?? null
+    if (JSON.stringify(next) !== JSON.stringify(node.attrs))
+      tr.setNodeMarkup(offset, undefined, next)
+  })
+  tr.setMeta(PRODUCTION_META, true)
+  editor.view.dispatch(tr)
+}
+
+/** Read the production state again (after it changes outside the editor). */
+export function refreshProduction(editor: Editor) {
+  if (editor.isDestroyed) return
+  editor.view.dispatch(editor.state.tr.setMeta(PRODUCTION_META, true))
+}
 
 /* ---------- Suggestions ---------- */
 
@@ -377,7 +521,10 @@ const Keys = Extension.create({
 })
 
 /** The screenplay editor's extensions. `names` gives extra character names (the space's Characters). */
-export function scriptExtensions(names: () => string[]): AnyExtension[] {
+export function scriptExtensions(
+  names: () => string[],
+  production?: () => ProductionState,
+): AnyExtension[] {
   return [
     Document.extend({ content: 'block+' }),
     Text,
@@ -400,5 +547,6 @@ export function scriptExtensions(names: () => string[]): AnyExtension[] {
     Keys,
     Suggest.configure({ names }),
     Pages,
+    ...(production ? [Production.configure({ state: production })] : []),
   ]
 }

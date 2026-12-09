@@ -440,6 +440,10 @@ the settings for looks and new documents.
 - 2026-12-08 — D124: scripts always read as scripts: the Manuscript read-through in
   screenplay layout (indents, CONT'D, scene numbers across the story); a script story
   exports only in screenplay formats.
+- 2026-12-08 — D125: production scripts: lock scene numbers (12A, 12B for added scenes,
+  across the story) and revision colours with * marks; shown in the editor, read-through,
+  PDF, Print, Word (numbers and header) and Fountain (#12A#). Each scene's editor now
+  numbers on from the story's earlier scenes.
 
 ## Suggested batches
 

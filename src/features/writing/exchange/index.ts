@@ -92,7 +92,7 @@ export async function exportDocument(d: Doc, format: ExportFormat, loadImage: Lo
       return saveFile(bytes(exportMarkdown(d)), fileName(title, 'md'), 'text/markdown')
     case 'fountain':
       return saveFile(
-        bytes(toFountain(d.content, settingsOf(d).titlePage, d.title)),
+        bytes(toFountain(d.content, settingsOf(d).titlePage, d.title, settingsOf(d))),
         fileName(title, 'fountain'),
         'text/plain',
       )

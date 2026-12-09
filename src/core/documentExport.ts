@@ -21,6 +21,7 @@ import {
   type ScriptLine,
 } from './screenplay'
 import { isScript, settingsOf } from './writing'
+import { changedLines, revisionLabel, sceneLabels } from './production'
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -40,14 +41,16 @@ export function fileName(title: string, ext: string): string {
 /* ------------------------------------------------------------------ */
 
 export function exportText(d: Pick<WritingDoc, 'kind' | 'content' | 'settings' | 'title'>): string {
-  if (isScript(d.kind)) return toFountain(d.content, settingsOf(d).titlePage, d.title)
+  if (isScript(d.kind))
+    return toFountain(d.content, settingsOf(d).titlePage, d.title, settingsOf(d))
   return `${toPlainText(d.content).replace(/\n{3,}/g, '\n\n')}\n`
 }
 
 export function exportMarkdown(
   d: Pick<WritingDoc, 'kind' | 'content' | 'settings' | 'title'>,
 ): string {
-  if (isScript(d.kind)) return toFountain(d.content, settingsOf(d).titlePage, d.title)
+  if (isScript(d.kind))
+    return toFountain(d.content, settingsOf(d).titlePage, d.title, settingsOf(d))
   return `${toMarkdown(d.content)}\n`
 }
 
@@ -78,8 +81,11 @@ export function toFountain(
   content: RichContent | null | undefined,
   titlePage?: TitlePage,
   title?: string,
+  /** Scene numbers go on headings as #12A# when they're shown (D125). */
+  s: WritingSettings = {},
 ): string {
   const out: string[] = []
+  const numbers = s.sceneNumbers ? sceneLabels(content, !!s.numbersLocked) : []
   const t = { title: title, ...titlePage }
   const head: Array<[string, string | undefined]> = [
     ['Title', t.title],
@@ -99,7 +105,7 @@ export function toFountain(
     out.push('')
   }
   let prev: ScriptElement | 'pageBreak' | null = null
-  for (const n of content?.content ?? []) {
+  for (const [i, n] of (content?.content ?? []).entries()) {
     const type = n.type
     const text = fountainInline(n).trim()
     if (type === 'pageBreak') {
@@ -119,7 +125,10 @@ export function toFountain(
       out.push('')
     switch (type) {
       case 'sceneHeading':
-        out.push(HEADING.test(text) ? text.toUpperCase() : `.${text.toUpperCase()}`)
+        out.push(
+          (HEADING.test(text) ? text.toUpperCase() : `.${text.toUpperCase()}`) +
+            (numbers[i] ? ` #${numbers[i]}#` : ''),
+        )
         break
       case 'actHeading':
         out.push(`# ${text}`)
@@ -266,7 +275,10 @@ export function fromFountain(source: string): {
     const sceneNumber = /\s*#[\w.-]+#\s*$/
     if ((/^\.(?!\.)/.test(line) || HEADING.test(line)) && blankBefore(i)) {
       flush()
-      nodes.push(el('sceneHeading', line.replace(/^\./, '').replace(sceneNumber, '').toUpperCase()))
+      // A scene number (#12A#) is kept on the heading, as a locked script stores it (D125).
+      const num = sceneNumber.exec(line)?.[0].trim().slice(1, -1)
+      const h = el('sceneHeading', line.replace(/^\./, '').replace(sceneNumber, '').toUpperCase())
+      nodes.push(num ? { ...h, attrs: { number: num } } : h)
       continue
     }
     if (/^>.*<$/.test(line)) {
@@ -413,13 +425,26 @@ function inlineHtml(n: RichContent): string {
 }
 
 /** A script's pages: its lines split by the industry rule (and page breaks you put in). */
+export interface ScriptPageLine {
+  node: RichContent
+  line: ScriptLine
+  contd: boolean
+  /** The scene number, on a heading when numbers are shown (D125). */
+  number: string | null
+  /** Changed in the current revision: an asterisk in the margin (D125). */
+  changed: boolean
+}
+
 export function scriptPages(
   content: RichContent | null | undefined,
-): Array<Array<{ node: RichContent; line: ScriptLine; contd: boolean }>> {
+  s: WritingSettings = {},
+): ScriptPageLine[][] {
   const nodes = content?.content ?? []
   const lines = scriptLines(content)
   const contd = continuedCues(lines)
-  const pages: Array<Array<{ node: RichContent; line: ScriptLine; contd: boolean }>> = []
+  const numbers = s.sceneNumbers ? sceneLabels(content, !!s.numbersLocked) : []
+  const changed = changedLines(content, s.revision?.level ?? 0)
+  const pages: ScriptPageLine[][] = []
   // Pieces between page breaks you inserted, each paginated by the rule.
   let start = 0
   const pieces: Array<[number, number]> = []
@@ -440,9 +465,13 @@ export function scriptPages(
     let from = 0
     for (const at of [...breaks, kept.length]) {
       pages.push(
-        kept
-          .slice(from, at)
-          .map((i) => ({ node: nodes[i]!, line: lines[i]!, contd: contd.has(i) })),
+        kept.slice(from, at).map((i) => ({
+          node: nodes[i]!,
+          line: lines[i]!,
+          contd: contd.has(i),
+          number: numbers[i] ?? null,
+          changed: changed.has(i),
+        })),
       )
       from = at
     }
@@ -456,7 +485,8 @@ function printScript(d: Pick<WritingDoc, 'kind' | 'content' | 'settings' | 'titl
   const W = a4 ? 8.27 : 8.5
   const H = a4 ? 11.69 : 11
   const t: TitlePage = { title: d.title, credit: 'Written by', ...s.titlePage }
-  const pages = scriptPages(d.content)
+  const pages = scriptPages(d.content, s)
+  const rev = s.revision?.level ? revisionLabel(s.revision) : ''
   const titlePage = `<section class="page title">
   <div class="tp-main">
     <p class="tp-title">${esc((t.title || 'Untitled').toUpperCase())}</p>
@@ -469,15 +499,22 @@ function printScript(d: Pick<WritingDoc, 'kind' | 'content' | 'settings' | 'titl
   const body = pages
     .map((lines, p) => {
       const rows = lines
-        .map(({ node, contd }, k) => {
+        .map(({ node, contd, number, changed }, k) => {
           const type = isScriptElement(node.type) ? node.type : 'action'
           const gap = k === 0 ? 0 : BEFORE[type]
-          const html = inlineHtml(node) + (contd ? ' (CONT’D)' : '')
+          // Scene numbers in both margins and a revision's asterisk (D125), set against the page.
+          const side =
+            (number ? `<span class="sn-l">${esc(number)}</span>` : '') +
+            (number || changed
+              ? `<span class="sn-r">${esc([number, changed ? '*' : ''].filter(Boolean).join(' '))}</span>`
+              : '')
+          const html = side + inlineHtml(node) + (contd ? ' (CONT’D)' : '')
           return `<p style="${SCRIPT_CSS[type]}margin-top:${gap * 12}pt">${html || '&nbsp;'}</p>`
         })
         .join('\n')
       const num = p > 0 && s.pageNumbers !== false ? `<span class="num">${p + 1}.</span>` : ''
-      return `<section class="page">${num}${rows}</section>`
+      const head = rev ? `<span class="rev">${esc(rev)}</span>` : ''
+      return `<section class="page">${head}${num}${rows}</section>`
     })
     .join('\n')
   return `<!doctype html>
@@ -490,6 +527,9 @@ body { font-family: "Courier Prime", "Courier New", Courier, monospace; font-siz
 .page:last-child { break-after: auto; }
 .page p { margin: 0; white-space: pre-wrap; overflow-wrap: break-word; }
 .num { position: absolute; top: 0.5in; right: 1in; }
+.rev { position: absolute; top: 0.5in; left: 1.5in; }
+.sn-l { position: absolute; left: 0.85in; }
+.sn-r { position: absolute; left: 7.6in; white-space: nowrap; }
 .title { display: flex; flex-direction: column; justify-content: space-between; padding-top: 3.5in; }
 .tp-main { text-align: center; }
 .tp-main p { margin: 0 0 12pt; }

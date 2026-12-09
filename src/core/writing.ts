@@ -216,6 +216,8 @@ export const STORY_SETUP_KEYS = [
   'footer',
   'pageNumbers',
   'sceneNumbers',
+  'numbersLocked',
+  'revision',
   'titlePage',
 ] as const satisfies ReadonlyArray<keyof WritingSettings>
 

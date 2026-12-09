@@ -25,6 +25,7 @@ import {
   Table,
   TableCell,
   TableRow,
+  TabStopType,
   TextRun,
   WidthType,
   type IParagraphOptions,
@@ -34,6 +35,7 @@ import type { RichContent, TitlePage, WritingDoc } from '../../../core/model/typ
 import { DOC_FONTS, marginsOf, PAPERS, pageSize } from '../../../core/pageSetup'
 import { isScriptElement, type ScriptElement } from '../../../core/screenplay'
 import { scriptPages } from '../../../core/documentExport'
+import { revisionLabel } from '../../../core/production'
 import { mentionText } from '../../../core/richText'
 import { isScript, settingsOf } from '../../../core/writing'
 
@@ -509,17 +511,36 @@ async function scriptDocx(
       : []),
   ]
   const children: Paragraph[] = []
-  scriptPages(d.content).forEach((lines, p) => {
-    lines.forEach(({ node, contd }, k) => {
+  const width = paper.width - 2.5
+  const rev = s.revision?.level ? revisionLabel(s.revision) : ''
+  scriptPages(d.content, s).forEach((lines, p) => {
+    lines.forEach(({ node, contd, number }, k) => {
       const type = isScriptElement(node.type) ? node.type : 'action'
       const [left, right] = SCRIPT_INDENT[type]
       const r = scriptRuns(node, CAPS.has(type))
       if (contd) r.push(new TextRun(' (CONT’D)'))
+      // A scene number in each margin (D125): the line starts out in the left margin and a
+      // tab carries the second number past the right edge of the text.
+      const numbered = !!number && type === 'sceneHeading'
+      if (numbered) {
+        r.unshift(new TextRun(`${number}\t`))
+        r.push(new TextRun(`\t${number}`))
+      }
       children.push(
         new Paragraph({
           children: r,
           pageBreakBefore: p > 0 && k === 0,
-          indent: { left: tw(left), right: tw(right) },
+          indent: numbered
+            ? { left: tw(left), hanging: tw(0.65), right: tw(-0.75) }
+            : { left: tw(left), right: tw(right) },
+          ...(numbered
+            ? {
+                tabStops: [
+                  { type: TabStopType.LEFT, position: tw(left) },
+                  { type: TabStopType.LEFT, position: tw(width + 0.15) },
+                ],
+              }
+            : {}),
           spacing: { before: k === 0 ? 0 : BEFORE[type] * 240, line: 240, after: 0 },
           alignment:
             type === 'transition'
@@ -545,13 +566,14 @@ async function scriptDocx(
       {
         properties: { page: { ...page, pageNumbers: { start: 1 } }, titlePage: true },
         headers: {
-          // Page numbers top right, from the script's second page ("2.").
-          first: new Header({ children: [new Paragraph('')] }),
+          // Page numbers top right, from the script's second page ("2."); a revision's
+          // colour and date top left (D125).
+          first: new Header({ children: [new Paragraph(rev)] }),
           default: new Header({
             children: [
               new Paragraph({
-                alignment: AlignmentType.RIGHT,
-                children: [new TextRun({ children: [PageNumber.CURRENT, '.'] })],
+                tabStops: [{ type: TabStopType.RIGHT, position: tw(width) }],
+                children: [new TextRun({ children: [rev, '\t', PageNumber.CURRENT, '.'] })],
               }),
             ],
           }),

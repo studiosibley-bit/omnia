@@ -730,6 +730,10 @@ export interface WritingSettings {
   pageNumbers?: boolean
   /** Scripts: number scenes in the margins. */
   sceneNumbers?: boolean
+  /** Scripts: scene numbers are locked (D125); each heading keeps the number stored on it. */
+  numbersLocked?: boolean
+  /** Scripts: the revision being made (D125): 1 Blue, 2 Pink…, and the date it started; 0 none. */
+  revision?: { level: number; date?: string }
   /** Scripts: the title page (D70). */
   titlePage?: TitlePage
   /**

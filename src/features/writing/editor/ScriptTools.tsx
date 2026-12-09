@@ -11,13 +11,14 @@ import {
   FileText,
   Hash,
   Italic,
+  Lock,
   MessageSquarePlus,
   Redo2,
   Search,
   Underline,
   Undo2,
 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import type {
   TitlePage as TitlePageData,
   WritingDoc,
@@ -30,13 +31,21 @@ import {
   scriptLines,
   type ScriptElement,
 } from '../../../core/screenplay'
-import { setPageSetup, settingsOf, setupStoryOf } from '../../../core/writing'
+import {
+  clearRevisionMarks,
+  lockNumbers,
+  revisionColour,
+  revisionDate,
+  revisionLabel,
+} from '../../../core/production'
+import { setContent, setPageSetup, settingsOf, setupStoryOf } from '../../../core/writing'
+import { Menu, type MenuItem } from '../../../ui/Menu'
 import { useActions, useWorkspace } from '../../../state/react'
 import { Button } from '../../../ui/Button'
 import { Dialog } from '../../../ui/Dialog'
 import { TextField } from '../../../ui/TextField'
 import { BreakdownDialog } from '../BreakdownDialog'
-import { pagesKey, suggestKey, takeSuggestion } from './screenplay'
+import { pagesKey, setLineAttrs, suggestKey, takeSuggestion } from './screenplay'
 import styles from '../Writing.module.css'
 
 const mod =
@@ -103,8 +112,77 @@ export function ScriptToolbar({
       pages: pagesKey.getState(e.state)?.pages ?? 0,
     }),
   })
-  const sceneNumbers = !!(settings ?? settingsOf(d)).sceneNumbers
+  const setup = settings ?? settingsOf(d)
+  const sceneNumbers = !!setup.sceneNumbers
+  const locked = !!setup.numbersLocked
+  // Level 0 is a clean draft (revisions stopped).
+  const revision = setup.revision?.level ? setup.revision : undefined
   const run = () => editor.chain().focus()
+  /* Production (D125): locked scene numbers and revisions, for the script's whole story. */
+  const production: MenuItem[] = doc
+    ? [
+        locked
+          ? {
+              label: 'Unlock scene numbers (number them 1, 2, 3… again)',
+              onSelect: () => {
+                const r = lockNumbers(doc, d, editor.getJSON(), false)
+                setLineAttrs(editor, r.open)
+                perform('Unlock scene numbers', (ctx, x) => [
+                  ...setPageSetup(x!, d.id, { numbersLocked: false }, ctx),
+                  ...r.others.flatMap((o) => setContent(x!, o.id, o.content, ctx)),
+                ])
+              },
+            }
+          : {
+              label: 'Lock scene numbers (new scenes become 12A, 12B…)',
+              onSelect: () => {
+                const r = lockNumbers(doc, d, editor.getJSON(), true)
+                setLineAttrs(editor, r.open)
+                perform('Lock scene numbers', (ctx, x) => [
+                  ...setPageSetup(x!, d.id, { numbersLocked: true, sceneNumbers: true }, ctx),
+                  ...r.others.flatMap((o) => setContent(x!, o.id, o.content, ctx)),
+                ])
+              },
+            },
+        {
+          label: `Start the ${revisionColour((revision?.level ?? 0) + 1).name} revision (mark changes with *)`,
+          onSelect: () =>
+            perform('Start a revision', (ctx, x) =>
+              setPageSetup(
+                x!,
+                d.id,
+                { revision: { level: (revision?.level ?? 0) + 1, date: revisionDate(new Date()) } },
+                ctx,
+              ),
+            ),
+        },
+        ...(revision
+          ? [
+              {
+                label: 'Clear the change marks (*)',
+                onSelect: () => {
+                  const r = clearRevisionMarks(doc, d, editor.getJSON())
+                  setLineAttrs(editor, r.open)
+                  perform('Clear the change marks', (ctx, x) =>
+                    r.others.flatMap((o) => setContent(x!, o.id, o.content, ctx)),
+                  )
+                },
+              },
+              {
+                label: 'Stop revisions (a clean draft, no colour or marks)',
+                onSelect: () => {
+                  const r = clearRevisionMarks(doc, d, editor.getJSON())
+                  setLineAttrs(editor, r.open)
+                  perform('Stop revisions', (ctx, x) => [
+                    ...setPageSetup(x!, d.id, { revision: { level: 0 } }, ctx),
+                    ...r.others.flatMap((o) => setContent(x!, o.id, o.content, ctx)),
+                  ])
+                },
+              },
+            ]
+          : []),
+      ]
+    : []
   return (
     <div className={styles.toolbar} role="toolbar" aria-label="Screenplay">
       <div className={styles.toolGroup}>
@@ -166,6 +244,27 @@ export function ScriptToolbar({
         >
           <Hash size={15} />
         </Tool>
+        <Menu
+          align="start"
+          items={production}
+          trigger={
+            <button
+              type="button"
+              className={styles.tool}
+              aria-label="Production: lock scene numbers, revisions"
+              title={
+                [locked && 'Scene numbers locked', revision && revisionLabel(revision)]
+                  .filter(Boolean)
+                  .join(' · ') || 'Production: lock scene numbers, revisions'
+              }
+              aria-pressed={locked || !!revision}
+              disabled={!doc}
+              onMouseDown={(e) => e.preventDefault()}
+            >
+              <Lock size={15} />
+            </button>
+          }
+        />
         <Tool label="Title page" onRun={onTitlePage}>
           <FileText size={15} />
         </Tool>
@@ -188,6 +287,15 @@ export function ScriptToolbar({
       </div>
       {shown && (
         <BreakdownDialog title={d.title} breakdown={shown} onClose={() => setShown(null)} />
+      )}
+      {revision && (
+        <span
+          className={styles.revisionChip}
+          style={{ '--rev-tint': revisionColour(revision.level).tint } as CSSProperties}
+          title="Lines changed in this revision are marked * in the right margin"
+        >
+          {revisionLabel(revision)}
+        </span>
       )}
       <span
         className={styles.scriptPages}

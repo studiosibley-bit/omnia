@@ -59,7 +59,8 @@ import { NotFound } from '../space/SpaceLayout'
 import { DocumentEditor } from './editor/DocumentEditor'
 import { documentExtensions } from './editor/extensions'
 import { ReplaceAcross, type ReplaceStart } from './ReplaceAcross'
-import { scriptExtensions } from './editor/screenplay'
+import { refreshProduction, scriptExtensions } from './editor/screenplay'
+import { numberingFor } from '../../core/production'
 import { ScriptSuggest, ScriptToolbar, TitlePageCard, TitlePageDialog } from './editor/ScriptTools'
 import { liveEntities } from '../../core/doc'
 import type { RichContent } from '../../core/model/types'
@@ -178,20 +179,37 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
   // Character names for script suggestions: the space's Characters (and People), read when asked.
   const docRef = useRef(doc)
   docRef.current = doc
+  // Locked numbers and the revision (D125), read by the editor as it draws.
+  const setupRef = useRef(setup)
+  const dRef = useRef(d)
+  useEffect(() => {
+    setupRef.current = setup
+    dRef.current = d
+  })
   const extensions = useMemo(
     () =>
       script
-        ? scriptExtensions(() => {
-            const d0 = docRef.current
-            const people = new Set(
-              Object.values(d0.entityTypes)
-                .filter((t) => t.presetKey === 'character' || t.presetKey === 'person')
-                .map((t) => t.id),
-            )
-            return liveEntities(d0)
-              .filter((e) => people.has(e.typeId) && e.title.trim())
-              .map((e) => e.title.trim())
-          })
+        ? scriptExtensions(
+            () => {
+              const d0 = docRef.current
+              const people = new Set(
+                Object.values(d0.entityTypes)
+                  .filter((t) => t.presetKey === 'character' || t.presetKey === 'person')
+                  .map((t) => t.id),
+              )
+              return liveEntities(d0)
+                .filter((e) => people.has(e.typeId) && e.title.trim())
+                .map((e) => e.title.trim())
+            },
+            () => {
+              const locked = !!setupRef.current.numbersLocked
+              return {
+                locked,
+                numbering: () => numberingFor(docRef.current, dRef.current, locked),
+                revision: setupRef.current.revision?.level ?? 0,
+              }
+            },
+          )
         : documentExtensions(kindInfo(d.kind).placeholder),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [script, d.kind],
@@ -211,6 +229,11 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
     [script],
   )
   const onReady = useCallback((e: Editor | null) => setEditor(e), [])
+  // Numbers locked or unlocked, or a revision started, elsewhere: draw them again.
+  const productionKey = `${!!setup.numbersLocked}:${setup.revision?.level ?? 0}`
+  useEffect(() => {
+    if (editor && script) refreshProduction(editor)
+  }, [editor, script, productionKey])
 
   // A comment being written on the selected words (D72), shown in the panel.
   const [draft, setDraft] = useState<CommentDraft | null>(null)

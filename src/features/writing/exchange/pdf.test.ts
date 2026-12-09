@@ -186,7 +186,12 @@ describe('screenplays', () => {
 
   it('uses screenplay format with a title page', async () => {
     const def = await definition(script)
-    expect(def.pageMargins).toEqual([108, 72, 72, 70])
+    // The text runs 1.5in from the left and 1in from the right: page margin plus gutter (D125).
+    expect(def.pageMargins).toEqual([54, 72, 36, 70])
+    const at = (m: unknown) => {
+      const [l = 0, t = 0, r = 0, b = 0] = m as number[]
+      return [l + 54, t, r + 36, b]
+    }
     expect(def.defaultStyle).toMatchObject({ font: 'Courier', fontSize: 12 })
     const texts = def.content.map((c) =>
       typeof c.text === 'string'
@@ -199,13 +204,17 @@ describe('screenplays', () => {
     const scene = def.content.find((c) => texts[def.content.indexOf(c)] === 'INT. KITCHEN - NIGHT')!
     expect(scene.pageBreak).toBe('before')
     const cue = def.content[texts.indexOf('NELL')]!
-    expect(cue.margin).toEqual([2.2 * 72, 12, 0, 0])
-    expect(def.content[texts.indexOf('Well?')]!.margin).toEqual([72, 0, 108, 0])
+    expect(at(cue.margin)).toEqual([108 + 2.2 * 72, 12, 72, 0])
+    expect(at(def.content[texts.indexOf('Well?')]!.margin)).toEqual([108 + 72, 0, 72 + 108, 0])
     expect(def.content[texts.indexOf('CUT TO:')]!.alignment).toBe('right')
     // No number on the title page or the first page; "2." on the second.
-    expect(def.header!(1).text).toBe('')
-    expect(def.header!(2).text).toBe('')
-    expect(def.header!(3).text).toBe('2.')
+    const head = (n: number) =>
+      (def.header!(n) as unknown as { columns: Array<{ text: string }> }).columns
+        .map((c) => c.text)
+        .join('|')
+    expect(head(1)).toBe('|')
+    expect(head(2)).toBe('|')
+    expect(head(3)).toBe('|2.')
   })
 })
 

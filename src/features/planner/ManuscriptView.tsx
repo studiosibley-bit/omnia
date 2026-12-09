@@ -31,6 +31,7 @@ import {
 import { readText } from '../../core/mentions'
 import { scenesInOrder } from '../../core/plans'
 import { continuedCues, scriptLines } from '../../core/screenplay'
+import { changedLines, storyLabels } from '../../core/production'
 import type { ID, Project, StoryPlan } from '../../core/model/types'
 import { namesIn, toHtml, withCurrentNames } from '../../core/richText'
 import { useActions } from '../../state/react'
@@ -59,16 +60,6 @@ const FORMATS: Array<{ format: ExportFormat; label: string; mime: string }> = [
   { format: 'md', label: 'Markdown', mime: 'text/markdown' },
   { format: 'txt', label: 'Plain text', mime: 'text/plain' },
 ]
-
-/** Number a script's scene headings (from `first`), for the margins; null leaves them unnumbered. */
-function numberHeadings(html: string, first: number | null): string {
-  if (first === null) return html
-  let n = first
-  return html.replace(
-    /<p data-el="sceneHeading">(?!<\/p>)/g,
-    () => `<p data-el="sceneHeading" data-n="${n++}">`,
-  )
-}
 
 export function ManuscriptView({
   doc,
@@ -105,17 +96,17 @@ export function ManuscriptView({
   const script = isScript(storyWritingKind(story.kind))
   const writable = !script
   const sceneNumbers = !!storySetup(doc, story).sceneNumbers
-  // Scene numbers run on across the whole script: where each scene's writing starts counting.
-  const sceneNumberFrom = useMemo(() => {
-    const counts = sections.map((s) => {
-      const written = docs.get(s.ref.scene.id)
-      return written?.words
-        ? scriptLines(written.content).filter((l) => l.type === 'sceneHeading' && l.text.trim())
-            .length
-        : 0
+  // Scene numbers run on across the whole script, or keep their locked ones (D125).
+  const setup = storySetup(doc, story)
+  const locked = !!setup.numbersLocked
+  const revision = setup.revision?.level ?? 0
+  const sceneLabelsOf = useMemo(() => {
+    const written = sections.map((s) => {
+      const w = docs.get(s.ref.scene.id)
+      return w?.words ? w.content : null
     })
-    return counts.map((_, i) => 1 + counts.slice(0, i).reduce((a, b) => a + b, 0))
-  }, [sections, docs])
+    return storyLabels(written, locked)
+  }, [sections, docs, locked])
   const [writeMode, setWriteMode] = useState(() => loadManuscriptWrite(browserStorage()))
   const writing = writeMode && writable
   const chooseWrite = (on: boolean) => {
@@ -408,7 +399,6 @@ export function ManuscriptView({
             </div>
           )}
           {sections.map((s, i) => {
-            const firstNumber = sceneNumberFrom[i] ?? 1
             const sc = s.ref.scene
             const title = readText(sc.text) || 'Untitled scene'
             const written = docs.get(sc.id)
@@ -416,12 +406,15 @@ export function ManuscriptView({
             // continuing after action shows (CONT'D), as in the editor (D124).
             const text =
               written && written.words
-                ? numberHeadings(
-                    toHtml(
-                      written.content,
-                      script ? { contd: continuedCues(scriptLines(written.content)) } : {},
-                    ),
-                    script && sceneNumbers ? firstNumber : null,
+                ? toHtml(
+                    written.content,
+                    script
+                      ? {
+                          contd: continuedCues(scriptLines(written.content)),
+                          numbers: sceneNumbers ? sceneLabelsOf[i] : undefined,
+                          changed: changedLines(written.content, revision),
+                        }
+                      : {},
                   )
                 : ''
             return (

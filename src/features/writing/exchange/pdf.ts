@@ -15,6 +15,7 @@ import type { PdfMake } from 'pdfmake/build/pdfmake'
 import type { RichContent, TitlePage, WritingDoc } from '../../../core/model/types'
 import { marginsOf, PAPERS, pageSize } from '../../../core/pageSetup'
 import { scriptPages } from '../../../core/documentExport'
+import { revisionLabel } from '../../../core/production'
 import { mentionText } from '../../../core/richText'
 import { isScriptElement, type ScriptElement } from '../../../core/screenplay'
 import { isScript, settingsOf } from '../../../core/writing'
@@ -434,6 +435,9 @@ const CAPS = new Set<ScriptElement>([
   'actHeading',
 ])
 const LINE = 12 // one line of Courier 12, in points
+/** The gutters inside the page margins, for scene numbers and revision marks (inches). */
+const GUTTER_L = 0.75
+const GUTTER_R = 0.5
 
 function scriptRuns(n: RichContent, caps: boolean): Node[] {
   const out: Node[] = []
@@ -490,34 +494,68 @@ function scriptDefinition(d: Doc): Node {
       : []),
   ]
   const body: Node[] = []
-  scriptPages(d.content).forEach((page) => {
-    page.forEach(({ node, contd }, k) => {
+  scriptPages(d.content, s).forEach((page) => {
+    page.forEach(({ node, contd, number, changed }, k) => {
       const type = isScriptElement(node.type) ? node.type : 'action'
       const [left, right] = SCRIPT_INDENT[type]
       const text = scriptRuns(node, CAPS.has(type))
       if (contd) text.push({ text: ' (CONT’D)' })
-      body.push({
+      const line: Node = {
         text: text.length ? text : ' ',
-        margin: [left * PT, k === 0 ? 0 : lines(BEFORE[type]), right * PT, 0],
         alignment: type === 'transition' ? 'right' : type === 'actHeading' ? 'center' : 'left',
         ...(type === 'actHeading' ? { decoration: 'underline' } : {}),
-        // Each page of the script starts where the screenplay rule says.
-        ...(k === 0 ? { pageBreak: 'before' } : {}),
-      })
+      }
+      const before = k === 0 ? 0 : lines(BEFORE[type])
+      // Each page of the script starts where the screenplay rule says.
+      const brk = k === 0 ? { pageBreak: 'before' } : {}
+      const mark = [number, changed ? '*' : ''].filter(Boolean).join(' ')
+      body.push(
+        number || changed
+          ? {
+              // A scene number in each margin, and a revision's asterisk on the right (D125).
+              columns: [
+                { width: GUTTER_L * PT, text: number ?? '', margin: [0.25 * PT, 0, 0, 0] },
+                { width: '*', ...line, margin: [left * PT, 0, right * PT, 0] },
+                { width: GUTTER_R * PT, text: mark, margin: [0.1 * PT, 0, 0, 0] },
+              ],
+              columnGap: 0,
+              margin: [0, before, 0, 0],
+              ...brk,
+            }
+          : {
+              ...line,
+              margin: [(GUTTER_L + left) * PT, before, (GUTTER_R + right) * PT, 0],
+              ...brk,
+            },
+      )
     })
   })
+  const rev = s.revision?.level ? revisionLabel(s.revision) : ''
   return {
     info: { title: d.title || 'Untitled', creator: 'Omnia', producer: 'Omnia' },
     pageSize: { width: paper.width * PT, height: paper.height * PT },
     // A full page is exactly 54 lines; 2pt of slack keeps rounding from pushing the last one over.
-    pageMargins: [1.5 * PT, PT, PT, PT - 2],
+    // The text runs 1.5in from the left and 1in from the right; the gutters either side
+    // hold scene numbers and revision marks (D125).
+    pageMargins: [(1.5 - GUTTER_L) * PT, PT, (1 - GUTTER_R) * PT, PT - 2],
     defaultStyle: { font: 'Courier', fontSize: 12, lineHeight: 1 / LINE_BOX.Courier },
     // Page 1 is the title page; the script's own numbers start at "2." on its second page.
-    header: (page: number) =>
-      page > 2
-        ? { text: `${page - 1}.`, alignment: 'right', margin: [0, 0.5 * PT, PT, 0] }
-        : { text: '' },
-    content: [...title, ...body],
+    // A revision's colour and date top left of every script page (D125).
+    header: (page: number) => ({
+      columns: [
+        { text: page > 1 && rev ? pdfText(rev) : '', margin: [1.5 * PT, 0, 0, 0] },
+        { text: page > 2 ? `${page - 1}.` : '', alignment: 'right', margin: [0, 0, PT, 0] },
+      ],
+      margin: [0, 0.5 * PT, 0, 0],
+    }),
+    content: [
+      // The title page keeps to the text's own margins, inside the gutters.
+      ...title.map((n) => {
+        const [l = 0, t = 0, r = 0, b = 0] = (n.margin as number[] | undefined) ?? []
+        return { ...n, margin: [l + GUTTER_L * PT, t, r + GUTTER_R * PT, b] }
+      }),
+      ...body,
+    ],
   }
 }
 
