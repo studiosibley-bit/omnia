@@ -21,6 +21,7 @@ import {
   printHtml,
   toFountain,
 } from '../../../core/documentExport'
+import { scriptFromDocx, tidyDocx } from '../../../core/docxScript'
 import { countWords, fromPlainText } from '../../../core/richText'
 import { isScript, settingsOf } from '../../../core/writing'
 import { saveFile } from '../../../ui/download'
@@ -301,25 +302,31 @@ function wordFootnotes(html: string): string {
 async function docxToContent(data: ArrayBuffer, saveImage: SaveImage, notes: string[]) {
   const mammoth = (await import('mammoth')).default
   let skipped = 0
-  const result = await mammoth.convertToHtml(
-    // The app gives mammoth an ArrayBuffer; its Node build (tests) wants a Buffer.
-    typeof globalThis.Buffer === 'function'
-      ? { buffer: globalThis.Buffer.from(data) }
-      : { arrayBuffer: data },
-    {
-      convertImage: mammoth.images.imgElement(async (image) => {
-        try {
-          const buf = await image.readAsArrayBuffer()
-          const file = new File([buf], 'picture', { type: image.contentType })
-          const id = await saveImage(await prepareImage(file, 2000))
-          return { src: `studio-image:${id}` }
-        } catch {
-          skipped++
-          return { src: '' }
-        }
-      }),
-    },
-  )
+  const result = await mammoth
+    .convertToHtml(
+      // The app gives mammoth an ArrayBuffer; its Node build (tests) wants a Buffer.
+      typeof globalThis.Buffer === 'function'
+        ? { buffer: globalThis.Buffer.from(data) }
+        : { arrayBuffer: data },
+      {
+        convertImage: mammoth.images.imgElement(async (image) => {
+          try {
+            const buf = await image.readAsArrayBuffer()
+            const file = new File([buf], 'picture', { type: image.contentType })
+            const id = await saveImage(await prepareImage(file, 2000))
+            return { src: `studio-image:${id}` }
+          } catch {
+            skipped++
+            return { src: '' }
+          }
+        }),
+      },
+    )
+    .catch(() => {
+      throw new Error(
+        'This Word file couldn’t be read. Try opening it in Word or Pages and saving it again as a .docx.',
+      )
+    })
   if (skipped) notes.push(`${skipped} picture${skipped === 1 ? '' : 's'} couldn’t be brought in.`)
   return htmlToContent(wordFootnotes(result.value))
 }
@@ -330,7 +337,24 @@ export async function importFile(file: File, saveImage: SaveImage): Promise<Impo
   const title = baseName(file.name)
   const notes: string[] = []
   if (ext === 'docx') {
-    const content = await docxToContent(await file.arrayBuffer(), saveImage, notes)
+    // Files from other apps are mended first (D122); a screenplay comes in as one.
+    const bytes = tidyDocx(new Uint8Array(await file.arrayBuffer()))
+    const script = scriptFromDocx(bytes)
+    if (script)
+      return {
+        title: script.titlePage.title || title,
+        kind: 'screenplay',
+        content: script.content,
+        settings: Object.keys(script.titlePage).length
+          ? { titlePage: script.titlePage }
+          : undefined,
+        notes,
+      }
+    const data = bytes.buffer.slice(
+      bytes.byteOffset,
+      bytes.byteOffset + bytes.byteLength,
+    ) as ArrayBuffer
+    const content = await docxToContent(data, saveImage, notes)
     return { title, kind: 'custom', content, notes }
   }
   if (ext === 'doc')

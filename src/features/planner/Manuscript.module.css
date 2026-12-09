@@ -560,3 +560,93 @@
   gap: 6px;
   margin-top: 6px;
 }
+
+/* A script reads as a screenplay (D124): 12-point Courier, ten characters to the inch, so
+   widths are in ch, as in the script editor. Text runs 60ch wide; character cues 22ch in,
+   dialogue 10ch–45ch, parentheticals 16ch–40ch, transitions to the right. The page scales
+   to fit the column (Courier is 0.6em wide, so 70ch = 42em), never under 10px. */
+.pages[data-script] {
+  max-width: 52rem;
+  container-type: inline-size;
+}
+
+.script {
+  margin: 0 0 1.2em;
+  padding-left: 5ch;
+  font-family: 'Courier Prime', 'Courier New', Courier, monospace;
+  font-size: clamp(10px, calc(100cqw / 42), 12pt);
+  line-height: 1.2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.script > p {
+  max-width: 60ch;
+  margin: 1.2em 0 0;
+}
+
+.script > p:first-child {
+  margin-top: 0;
+}
+
+.script [data-el='sceneHeading'] {
+  margin-top: 2.4em;
+  text-transform: uppercase;
+}
+
+.script [data-el='shot'] {
+  text-transform: uppercase;
+}
+
+.script [data-el='character'] {
+  margin-left: 22ch;
+  text-transform: uppercase;
+}
+
+.script [data-el='parenthetical'] {
+  max-width: 24ch;
+  margin: 0 0 0 16ch;
+}
+
+.script [data-el='dialogue'] {
+  max-width: 35ch;
+  margin: 0 0 0 10ch;
+}
+
+.script [data-el='transition'] {
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.script [data-el='actHeading'] {
+  margin-top: 2.4em;
+  text-align: center;
+  text-transform: uppercase;
+  text-decoration: underline;
+  font-weight: 700;
+}
+
+.script [data-contd]::after {
+  content: " (CONT'D)";
+}
+
+/* Scene numbers in both margins, counted across the whole story, as shooting scripts have them. */
+.script [data-n] {
+  position: relative;
+}
+
+.script [data-n]::before,
+.script [data-n]::after {
+  content: attr(data-n);
+  position: absolute;
+  top: 0;
+  color: var(--color-text-muted);
+}
+
+.script [data-n]::before {
+  left: -5ch;
+}
+
+.script [data-n]::after {
+  left: 62ch;
+}

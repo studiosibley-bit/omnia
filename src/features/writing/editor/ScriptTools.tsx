@@ -7,6 +7,7 @@ import type { Editor } from '@tiptap/core'
 import { useEditorState } from '@tiptap/react'
 import {
   Bold,
+  ClipboardList,
   FileText,
   Hash,
   Italic,
@@ -22,12 +23,19 @@ import type {
   WritingDoc,
   WritingSettings,
 } from '../../../core/model/types'
-import { elementInfo, SCRIPT_ELEMENTS, type ScriptElement } from '../../../core/screenplay'
+import { breakdown, breakdownWorld, type Breakdown } from '../../../core/breakdown'
+import {
+  elementInfo,
+  SCRIPT_ELEMENTS,
+  scriptLines,
+  type ScriptElement,
+} from '../../../core/screenplay'
 import { setPageSetup, settingsOf, setupStoryOf } from '../../../core/writing'
 import { useActions, useWorkspace } from '../../../state/react'
 import { Button } from '../../../ui/Button'
 import { Dialog } from '../../../ui/Dialog'
 import { TextField } from '../../../ui/TextField'
+import { BreakdownDialog } from '../BreakdownDialog'
 import { pagesKey, suggestKey, takeSuggestion } from './screenplay'
 import styles from '../Writing.module.css'
 
@@ -80,6 +88,9 @@ export function ScriptToolbar({
   onComment: () => void
 }) {
   const { perform } = useActions()
+  const doc = useWorkspace((s) => s.doc)
+  // Worked out when it's opened, from the script as it is then.
+  const [shown, setShown] = useState<Breakdown | null>(null)
   const st = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -164,7 +175,20 @@ export function ScriptToolbar({
         <Tool label={`Find and replace (${mod}F)`} onRun={onFind}>
           <Search size={15} />
         </Tool>
+        <Tool
+          label="Breakdown: who and where is in every scene"
+          disabled={!doc}
+          onRun={() =>
+            doc &&
+            setShown(breakdown([{ lines: scriptLines(editor.getJSON()) }], breakdownWorld(doc)))
+          }
+        >
+          <ClipboardList size={15} />
+        </Tool>
       </div>
+      {shown && (
+        <BreakdownDialog title={d.title} breakdown={shown} onClose={() => setShown(null)} />
+      )}
       <span
         className={styles.scriptPages}
         title="Pages by the industry rule (about a minute of screen time each)"

@@ -427,6 +427,19 @@ the settings for looks and new documents.
   details; a continuity problem for someone in a scene before birth or after death.
 - 2026-12-08 — D120: P3-3, Manuscript → Pacing, words per scene or chapter coloured by
   point of view, with turning points, point-of-view changes and the average marked.
+- 2026-12-08 — P3-4 (sync through a cloud folder) put off at the user's choice.
+- 2026-12-08 — D121: P3-5 part 1, script breakdown (by scene, character and place, with
+  pages in eighths) from the script toolbar and a script story's Manuscript tab; CSV
+  download.
+- 2026-12-08 — D122: reported bug, a Word file from a screenwriting app failed with "Not
+  implemented". Word files are tidied before reading; screenplays in Word come in as
+  screenplays with their title page.
+- 2026-12-08 — D123: "Import a story" keeps a screenplay as a script: a scene per scene
+  heading, characters from who speaks, places from headings, each scene's cast and place
+  filled in. Transitions styled as scene headings are read as transitions.
+- 2026-12-08 — D124: scripts always read as scripts: the Manuscript read-through in
+  screenplay layout (indents, CONT'D, scene numbers across the story); a script story
+  exports only in screenplay formats.
 
 ## Suggested batches
 

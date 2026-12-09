@@ -2597,3 +2597,136 @@ An unwritten scene keeps its place as an empty slot, so the gaps show too. With 
 writing yet, the view says so instead of showing an empty chart.
 
 `core/pacing.ts` works out the scenes, chapters and averages; `PacingView.tsx` draws it.
+
+## D121 — Script breakdown: who and where is in every scene (2026-12-08)
+
+Writer's review P3-5, first part. (P3-4, sync through your own cloud folder, is put off for
+now: the user chose to skip it. The two ways it could go, a hand-off file or live folder
+storage, are noted in the review.)
+
+P3-5 is four pieces of work, done in rounds: this breakdown first, then locked scene numbers
+with revision colours, then Final Draft files.
+
+**Breakdown** is a button on the screenplay toolbar (a clipboard icon), and in a screenplay
+or TV story's Manuscript tab, where it covers every scene in the plan. It opens a dialog
+with three tables:
+
+- **By scene:** number, the scene heading, its length in eighths of a page, who speaks, and
+  who else is there.
+- **By character:** the scenes each person is in, how many speeches, and their pages.
+- **By place:** inside or outside, the times of day, the scenes, and the pages.
+
+"Download spreadsheet" saves the table on show as a CSV file, which opens in Excel, Numbers
+or Google Sheets.
+
+**Names are matched to the world.** A cue "MARA" and "Mara Calloway (38)" in the action
+are both Mara Calloway, through full names, other names (aliases) and first names. A
+first name two characters share is left alone. A name in the action only counts when it's
+capitalised, so "we hope" isn't Hope. Scene headings are matched to Location entries the
+same way. A place with no entry is grouped by its main name, so "CINDER ROCK - LANDING" is
+at Cinder Rock. In a story, a scene's planned point of view, cast and place are added to
+what the script says, and a planned scene with no heading yet is listed by its name.
+
+**Pages in eighths**, as film crews schedule: each scene's lines by the 55-line page rule,
+rounded to the nearest eighth, and never less than one.
+
+**Heading times:** the time of day is the last part of a scene heading, so "INT. CINDER
+LIGHT - LAMP ROOM - DAY" is set in "CINDER LIGHT - LAMP ROOM". Before this, the room was
+read as the time. This also improves the place suggestions while writing a heading.
+
+`core/breakdown.ts` has `breakdown`, `breakdownWorld`, `breakdownCsv` and `formatEighths`.
+
+## D122 — Word files from screenwriting apps import, as screenplays (2026-12-08)
+
+Reported: importing a Word file ("Cain & Abel Short Film.docx") stopped with "Not
+implemented".
+
+**The cause.** The file was exported by a screenwriting app that writes each run's formatting
+(`<w:rPr>`) inside its text (`<w:t>`). Word never does that, and the Word reader (mammoth)
+gives up on it with that bare message. A comment, a CDATA section or any other tag inside the
+text does the same.
+
+**The fix.** Word files are tidied before they're read (`tidyDocx`): formatting inside the
+text is moved out to where it belongs, and anything else inside the text (comments, odd
+tags) is dropped, so only the words are left. A file that doesn't need it is left byte for
+byte as it was. If a Word file still can't be read, the message now says so plainly and
+suggests saving it again from Word or Pages as a .docx.
+
+**Screenplays saved as Word files come in as screenplays** (`scriptFromDocx`). When the
+paragraphs carry script styles (two scene headings, or speeches with character and
+dialogue), each becomes its script element, not a plain paragraph. Style names from Final
+Draft, WriterDuet and others are recognised:
+
+- Scene Heading, Slugline or Scene;
+- Action;
+- Character or EditDialogName;
+- Dialogue or EditDialogContent;
+- Parenthetical or Parens;
+- Transition, Shot and act headings.
+
+The paragraphs before the script become the title page (Title, Author, the "written by"
+line, contact details). Placeholders left as typed ("Address", "Phone") are skipped.
+Other paragraphs inside the script become action. Bold, italic and underline are kept.
+
+The reported file now imports as a screenplay: the title page, and 239 lines from
+"EXT. EAST OF EDEN - DAWN" on. Both Writing → Import and a story's import read Word files
+this way. A story's import still brings writing in as prose chapters, which suits books.
+
+## D123 — Import a screenplay as a story, with its characters and places (2026-12-08)
+
+Asked for: import a screenplay so it keeps its format and picks up the characters.
+Writing → Import kept the format (D122) but made no characters. A story's Import made
+characters and places but turned a script into prose chapters.
+
+**"Import a story" now knows a screenplay.** When every chosen file is a script (Word from
+a screenwriting app, or Fountain, now accepted too), it stays one:
+
+- **A scene in the plan for each scene heading**, holding that part of the script in
+  screenplay format. Anything before the first heading ("FADE IN:") opens the first scene.
+  The story is a Film (or a TV episode; the writer picks), with scene numbers on.
+- **Characters are everyone with a line,** found from the names above the dialogue: exact,
+  not guessed. "CAIN (V.O.)" is Cain. General voices (VOICE, CROWD, MAN, GUARD #2…)
+  start as skipped. Names are written properly ("East of Eden", "O'Neil").
+- **Places come from the scene headings,** by their main name: "EXT. STONE VALLEY —
+  YEARS EARLIER" is Stone Valley.
+- The same checklist as a book's: change a name, make it a character or a place, or skip
+  it. Anyone already in the world is linked, not added again, including by first name
+  ("CAIN" is Cain of Eden when only one character starts that way). Each name shows how
+  many scenes it's in.
+- **Each scene's cast and place are filled in** from what it says, the way the breakdown
+  reads it (D121): who speaks, who's named in the action, and where it's set. So the
+  breakdown, Pacing, the timeline and the continuity checks work straight away.
+- The title page comes with it, as the story's.
+
+**Transitions marked as scene headings.** Some apps style "CUT TO FLASHBACK." or "CUT TO
+BLACK" as a scene heading. A scene heading that reads like a transition (starts with CUT,
+FADE, DISSOLVE, SMASH CUT…, or ends "TO:") and doesn't start INT./EXT. is taken as a
+transition. That applies to Word files (D122) and to splitting into scenes. The reported
+script ("Cain & Abel Short Film") imports as 12 scenes, with Abel, Cain, God and Young Cain,
+and Stone Valley, East of Eden and the cliffside.
+
+`core/scriptImport.ts` has `splitScript`, `scriptNames` and `createImportedScript`. Making
+the marked names is shared with the book import (`addNames` in `core/storyImport.ts`).
+
+## D124 — A script always reads as a script (2026-12-08)
+
+The user's rule: if it's a screenplay or TV script, it must be in screenplay format,
+everywhere. The editor and the PDF, Word, Fountain and Print exports already were. Three
+places weren't:
+
+- **The Manuscript tab's read-through** showed a script story's scenes as plain lines. It
+  now lays them out as the script editor does: 12-point Courier at the industry indents
+  (character cues 22 characters in, dialogue and parentheticals narrower, transitions to the
+  right), with (CONT'D) on a speaker who continues after action. When scene numbers are on,
+  they sit in both margins and run on across the whole story (1, 2, 3… scene after scene), not
+  from 1 in each scene. The page scales to fit the column, as the editor's does. Book-style
+  "* * *" breaks between scenes are left out of scripts.
+- **The Export menu** of a script story offered Markdown, plain text and a web page, which
+  came out as plain prose. It now offers only PDF, Word, Fountain (a script's plain-text form,
+  read by other screenwriting apps) and Print, all in screenplay format.
+- **Under the hood,** a script's lines keep their element when turned into HTML
+  (`<p data-el="dialogue">`), with (CONT'D) marked, so any page showing a script can lay it
+  out properly. Prose is unchanged.
+
+Short previews (a line of text on a document's card) stay plain: they're for finding a
+document, not reading it.

@@ -210,11 +210,24 @@ const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 /** Simple, faithful HTML for a body: headings, paragraphs, emphasis, lists, quotes, breaks. */
+const SCRIPT_BLOCKS = new Set([
+  'sceneHeading',
+  'action',
+  'character',
+  'parenthetical',
+  'dialogue',
+  'transition',
+  'shot',
+  'actHeading',
+])
+
 export function toHtml(
   content: RichContent | null | undefined,
   opts: {
     /** Where a stored picture can be found (a data: URL when printing, D73). */
     imageSrc?: (imageId: string) => string | undefined
+    /** Script lines (by position) whose character cue shows (CONT'D) (D124). */
+    contd?: ReadonlySet<number>
   } = {},
 ): string {
   let fn = 0
@@ -253,7 +266,12 @@ export function toHtml(
     if (indent > 0) css.push(`margin-left:${Math.min(8, indent) * 2}em`)
     return css.length ? ` style="${css.join(';')}"` : ''
   }
-  const block = (n: RichContent): string => {
+  const block = (n: RichContent, at = -1): string => {
+    // A script's lines keep their element, so a page can lay them out as a screenplay (D124).
+    if (SCRIPT_BLOCKS.has(n.type)) {
+      const contd = n.type === 'character' && opts.contd?.has(at) ? ' data-contd' : ''
+      return `<p data-el="${n.type}"${contd}>${inline(n.content)}</p>`
+    }
     switch (n.type) {
       case 'heading': {
         const l = Math.min(6, Number(n.attrs?.level ?? 2))
@@ -294,7 +312,7 @@ export function toHtml(
         return n.content ? `<p>${inline(n.content)}</p>` : ''
     }
   }
-  const body = (content?.content ?? []).map(block).join('\n')
+  const body = (content?.content ?? []).map((n, i) => block(n, i)).join('\n')
   const notes = footnotesOf(content)
   if (!notes.length) return body
   return `${body}\n<hr>\n<ol class="footnotes">${notes

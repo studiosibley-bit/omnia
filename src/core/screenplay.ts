@@ -282,22 +282,21 @@ export function speakersOf(lines: readonly ScriptLine[]) {
     .sort((a, b) => b.speeches - a.speeches || a.name.localeCompare(b.name))
 }
 
-/** Split a scene heading: "INT. LIGHTHOUSE - NIGHT" → prefix, place, time. */
+/**
+ * Split a scene heading: "INT. LIGHTHOUSE - NIGHT" → prefix, place, time. The
+ * time is the last part, so "INT. CINDER LIGHT - LAMP ROOM - DAY" is set in
+ * "CINDER LIGHT - LAMP ROOM".
+ */
 export function parseHeading(text: string) {
   const m = HEADING.exec(text.trim())
   const prefix = m ? m[1]!.toUpperCase() : ''
   const rest = text.trim().slice(m ? m[0].length : 0)
-  const dash = rest.search(/\s[-–—]\s/)
+  const parts = rest.split(/\s[-–—]\s/)
+  const time = parts.length > 1 ? parts.pop()! : ''
   return {
     prefix,
-    place: (dash >= 0 ? rest.slice(0, dash) : rest).trim().toUpperCase(),
-    time:
-      dash >= 0
-        ? rest
-            .slice(dash + 3)
-            .trim()
-            .toUpperCase()
-        : '',
+    place: parts.join(' - ').trim().toUpperCase(),
+    time: time.trim().toUpperCase(),
   }
 }
 
@@ -325,6 +324,18 @@ export const TIMES_OF_DAY = [
   'MOMENTS LATER',
   'SAME',
 ]
+/**
+ * A line that reads like a transition ("CUT TO FLASHBACK.", "FADE OUT", "SMASH CUT TO:"),
+ * even when it was marked as a scene heading.
+ */
+export function isTransitionText(text: string): boolean {
+  const t = text.trim().toUpperCase()
+  return (
+    !HEADING.test(t) &&
+    (/^(CUT|FADE|DISSOLVE|SMASH CUT|MATCH CUT|JUMP CUT|WIPE|IRIS)\b/.test(t) || /\bTO:$/.test(t))
+  )
+}
+
 export const HEADING_PREFIXES = ['INT. ', 'EXT. ', 'INT./EXT. ', 'I/E. ']
 export const TRANSITIONS = [
   'CUT TO:',

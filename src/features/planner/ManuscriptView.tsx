@@ -12,9 +12,10 @@
  * after another (see ManuscriptWriter).
  */
 import type { Editor } from '@tiptap/core'
-import { Download, Maximize2, PenLine, Search, ShieldCheck } from 'lucide-react'
+import { ClipboardList, Download, Maximize2, PenLine, Search, ShieldCheck } from 'lucide-react'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { breakdown, breakdownWorld, type Breakdown } from '../../core/breakdown'
 import type { SpaceDoc } from '../../core/doc'
 import { continuityIssues } from '../../core/continuity'
 import {
@@ -28,6 +29,8 @@ import {
   type ExportFormat,
 } from '../../core/manuscript'
 import { readText } from '../../core/mentions'
+import { scenesInOrder } from '../../core/plans'
+import { continuedCues, scriptLines } from '../../core/screenplay'
 import type { ID, Project, StoryPlan } from '../../core/model/types'
 import { namesIn, toHtml, withCurrentNames } from '../../core/richText'
 import { useActions } from '../../state/react'
@@ -42,6 +45,7 @@ import { SceneWriter } from './ManuscriptWriter'
 import { useNearScenes } from './useNearScenes'
 import { ExportBook, type BookFormat } from './ExportBook'
 import { ReplaceAcross } from '../writing/ReplaceAcross'
+import { BreakdownDialog } from '../writing/BreakdownDialog'
 import { exportDocument, type ExportFormat as WholeFormat } from '../writing/exchange'
 import { plural } from '../../ui/format'
 import { Menu, type MenuItem } from '../../ui/Menu'
@@ -55,6 +59,16 @@ const FORMATS: Array<{ format: ExportFormat; label: string; mime: string }> = [
   { format: 'md', label: 'Markdown', mime: 'text/markdown' },
   { format: 'txt', label: 'Plain text', mime: 'text/plain' },
 ]
+
+/** Number a script's scene headings (from `first`), for the margins; null leaves them unnumbered. */
+function numberHeadings(html: string, first: number | null): string {
+  if (first === null) return html
+  let n = first
+  return html.replace(
+    /<p data-el="sceneHeading">(?!<\/p>)/g,
+    () => `<p data-el="sceneHeading" data-n="${n++}">`,
+  )
+}
 
 export function ManuscriptView({
   doc,
@@ -88,7 +102,20 @@ export function ManuscriptView({
   const issues = useMemo(() => continuityIssues(doc, plan), [doc, plan])
 
   /* Write mode (D110): prose stories only; scripts are written scene by scene. */
-  const writable = !isScript(storyWritingKind(story.kind))
+  const script = isScript(storyWritingKind(story.kind))
+  const writable = !script
+  const sceneNumbers = !!storySetup(doc, story).sceneNumbers
+  // Scene numbers run on across the whole script: where each scene's writing starts counting.
+  const sceneNumberFrom = useMemo(() => {
+    const counts = sections.map((s) => {
+      const written = docs.get(s.ref.scene.id)
+      return written?.words
+        ? scriptLines(written.content).filter((l) => l.type === 'sceneHeading' && l.text.trim())
+            .length
+        : 0
+    })
+    return counts.map((_, i) => 1 + counts.slice(0, i).reduce((a, b) => a + b, 0))
+  }, [sections, docs])
   const [writeMode, setWriteMode] = useState(() => loadManuscriptWrite(browserStorage()))
   const writing = writeMode && writable
   const chooseWrite = (on: boolean) => {
@@ -110,6 +137,7 @@ export function ManuscriptView({
   const [focusNext, setFocusNext] = useState<ID | null>(null)
   const [replacing, setReplacing] = useState(false)
   const [exporting, setExporting] = useState<BookFormat | null>(null)
+  const [breakdownShown, setBreakdownShown] = useState<Breakdown | null>(null)
   const onEditor = useCallback((id: ID, ed: Editor | null, gone?: Editor) => {
     if (ed) {
       editors.current.set(id, ed)
@@ -252,7 +280,8 @@ export function ManuscriptView({
           }
           items={wholeItems
             .concat(
-              FORMATS.flatMap((f) => [
+              // A script only goes out in screenplay format (D124): Fountain is its plain text.
+              (script ? [] : FORMATS).flatMap((f) => [
                 { label: f.label, onSelect: () => download(f.format, false) },
                 ...(f.format === 'html'
                   ? [
@@ -279,6 +308,29 @@ export function ManuscriptView({
         >
           <Search size={14} aria-hidden="true" /> Replace
         </Button>
+        {isScript(storyWritingKind(story.kind)) && (
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={sections.length === 0}
+            title="Who and where is in every scene, for planning a shoot"
+            onClick={() =>
+              setBreakdownShown(
+                breakdown(
+                  scenesInOrder(plan.outline).map(({ scene }) => ({
+                    lines: scriptLines(docs.get(scene.id)?.content),
+                    title: scene.text.trim() || 'Untitled scene',
+                    cast: [...(scene.povId ? [scene.povId] : []), ...(scene.cast ?? [])],
+                    placeId: scene.placeId,
+                  })),
+                  breakdownWorld(doc),
+                ),
+              )
+            }
+          >
+            <ClipboardList size={14} aria-hidden="true" /> Breakdown
+          </Button>
+        )}
         <Button
           variant={checksOpen ? 'primary' : 'secondary'}
           size="sm"
@@ -324,6 +376,7 @@ export function ManuscriptView({
           className={styles.pages}
           data-mode="read"
           data-writing={writing || undefined}
+          data-script={script || undefined}
           ref={pagesRef}
         >
           {writing && sections.length > 0 && (
@@ -355,10 +408,22 @@ export function ManuscriptView({
             </div>
           )}
           {sections.map((s, i) => {
+            const firstNumber = sceneNumberFrom[i] ?? 1
             const sc = s.ref.scene
             const title = readText(sc.text) || 'Untitled scene'
             const written = docs.get(sc.id)
-            const text = written && written.words ? toHtml(written.content) : ''
+            // A script reads as a screenplay: its lines keep their elements, and a speaker
+            // continuing after action shows (CONT'D), as in the editor (D124).
+            const text =
+              written && written.words
+                ? numberHeadings(
+                    toHtml(
+                      written.content,
+                      script ? { contd: continuedCues(scriptLines(written.content)) } : {},
+                    ),
+                    script && sceneNumbers ? firstNumber : null,
+                  )
+                : ''
             return (
               <section
                 key={sc.id}
@@ -413,7 +478,8 @@ export function ManuscriptView({
                     <Maximize2 size={13} />
                   </Button>
                 </header>
-                {i > 0 && s.headings.length === 0 && text && (
+                {/* Scripts run on from heading to heading; books get a scene break. */}
+                {!script && i > 0 && s.headings.length === 0 && text && (
                   <p className={styles.break} aria-hidden="true">
                     * * *
                   </p>
@@ -445,7 +511,10 @@ export function ManuscriptView({
                   )
                 ) : text ? (
                   // Our own writing, turned to HTML with every piece of text escaped (core/richText).
-                  <div className={styles.prose} dangerouslySetInnerHTML={{ __html: text }} />
+                  <div
+                    className={script ? styles.script : styles.prose}
+                    dangerouslySetInnerHTML={{ __html: text }}
+                  />
                 ) : (
                   <p className={styles.unwritten}>
                     {sc.summary ? readText(sc.summary) : `“${title}” isn’t written yet.`}
@@ -464,6 +533,13 @@ export function ManuscriptView({
       </div>
       {replacing && (
         <ReplaceAcross doc={doc} storyId={story.id} onClose={() => setReplacing(false)} />
+      )}
+      {breakdownShown && (
+        <BreakdownDialog
+          title={story.title}
+          breakdown={breakdownShown}
+          onClose={() => setBreakdownShown(null)}
+        />
       )}
       {exporting && (
         <ExportBook

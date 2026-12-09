@@ -482,24 +482,7 @@ export function createImportedStory(
   apply(project.patches)
   const projectId = project.project.id
 
-  // Characters and places: only the marked ones, and only if they aren't already in the world.
-  const made = { character: 0, place: 0 }
-  for (const n of input.names) {
-    if (n.kind === 'skip' || !n.name.trim()) continue
-    if (n.existingId && doc.entities[n.existingId] && !doc.entities[n.existingId]!.deletedAt)
-      continue
-    const key = n.kind === 'place' ? 'location' : 'character'
-    const type = Object.values(doc.entityTypes).find((x) => x.presetKey === key && !x.deletedAt)
-    if (!type)
-      throw new ops.OpError(`This space has no ${n.kind === 'place' ? 'Locations' : 'Characters'}`)
-    const r = ops.createEntity(doc, { typeId: type.id, title: n.name.trim() }, ctx)
-    apply(r.patches)
-    // The short forms it was found by ("Mara" for Mara Quill) become its other names (D104).
-    const also = n.also.filter((a) => a.trim() && a.trim() !== n.name.trim())
-    if (also.length) apply(ops.updateEntity(doc, r.entity.id, { aliases: also }, ctx))
-    made[n.kind]++
-  }
-
+  const made = addNames(doc, input.names, apply, ctx).made
   // The plan: one line per chapter, each with its document.
   const nodes: PlanNode[] = input.story.chapters.map((c) => ({
     id: ctx.newId(),
@@ -531,6 +514,44 @@ export function createImportedStory(
     patches: all,
     made: { characters: made.character, places: made.place, chapters: nodes.length },
   }
+}
+
+/**
+ * Make the marked characters and places, unless they're already in the world.
+ * Returns how many were made, and the entry each name now stands for.
+ */
+export function addNames(
+  doc0: SpaceDoc,
+  names: readonly FoundName[],
+  apply: (patches: Patch[]) => void,
+  ctx: OpContext,
+): { made: Record<'character' | 'place', number>; ids: Map<FoundName, ID> } {
+  let doc = doc0
+  const made = { character: 0, place: 0 }
+  const ids = new Map<FoundName, ID>()
+  const put = (patches: Patch[]) => {
+    doc = applyPatches(doc, patches)
+    apply(patches)
+  }
+  for (const n of names) {
+    if (n.kind === 'skip' || !n.name.trim()) continue
+    if (n.existingId && doc.entities[n.existingId] && !doc.entities[n.existingId]!.deletedAt) {
+      ids.set(n, n.existingId)
+      continue
+    }
+    const key = n.kind === 'place' ? 'location' : 'character'
+    const type = Object.values(doc.entityTypes).find((x) => x.presetKey === key && !x.deletedAt)
+    if (!type)
+      throw new ops.OpError(`This space has no ${n.kind === 'place' ? 'Locations' : 'Characters'}`)
+    const r = ops.createEntity(doc, { typeId: type.id, title: n.name.trim() }, ctx)
+    put(r.patches)
+    // The short forms it was found by ("Mara" for Mara Quill) become its other names (D104).
+    const also = n.also.filter((a) => a.trim() && a.trim() !== n.name.trim())
+    if (also.length) put(ops.updateEntity(doc, r.entity.id, { aliases: also }, ctx))
+    ids.set(n, r.entity.id)
+    made[n.kind]++
+  }
+  return { made, ids }
 }
 
 /** Characters and places already in the world, for matching names. */
