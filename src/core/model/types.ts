@@ -832,6 +832,8 @@ export interface DocRevision {
   /** Kept by you ("Before the big rewrite"), or automatically. */
   label?: string
   auto?: boolean
+  /** Kept together with the rest of a story's writing ("a version of the whole book", D127). */
+  batch?: ID
 }
 
 /* ------------------------------------------------------------------ */

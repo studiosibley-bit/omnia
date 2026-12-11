@@ -2796,3 +2796,35 @@ scripts in, so a script now goes both ways as an .fdx file.
 
 With this, P3-5 (screenplay production tools) is done: breakdown (D121), locked numbers
 and revisions (D125), and Final Draft files (D126). Next: P3-6, compare versions.
+
+## D127 — Compare versions, and versions of the whole book (2026-12-10)
+
+P3-6: bold revision should feel safe. Versions of each document were already kept (by
+hand and every 20 minutes of writing, D67), but you could only read the first lines of
+one or restore it blind.
+
+- **Compare with now.** Each kept version in the editor's History panel has "Compare with
+  now". The comparison lines paragraphs (or script lines) up first, so each is matched
+  with its earlier self even after paragraphs are added or cut, then compares the words
+  inside each changed one: a one-word fix shows as one word. Words taken out are struck
+  through on a red tint, words put in underlined on a green tint (the strike and underline
+  carry the meaning, not only the colour), with a bar beside each changed, added or cut
+  paragraph. **Marked up** shows one column; **Side by side** shows then and now in two
+  lined-up columns. "Only the changes" folds unchanged paragraphs away ("··· 8 unchanged
+  paragraphs ···"), keeping one either side for context. The summary says how many words
+  went in and out and how many paragraphs changed. "Restore this version" is right there.
+- **Scripts compare as scripts** (D124): Courier at the industry indents in both views, a
+  line that became another element says so ("was Action"), and a changed speech always
+  shows who says it (its character cue stays in view). The change bars sit outside the
+  text so indents stay exact.
+- **Versions of the whole book.** The Manuscript tab has "Book versions" ("Script
+  versions" for a script): **Keep a version of the whole book…** keeps every scene's
+  writing at once under one name ("Before the second draft"). Each such version is then
+  listed: **Compare with "Before the second draft"** shows every scene that changed, was
+  written since, or is no longer in the story, with words put in and taken out, and
+  opens any scene's comparison. Each scene's part also appears in that scene's own
+  History, so it can be restored there.
+- Stored as ordinary document versions with a shared `batch` id (an optional field); no
+  other change to stored data. Nothing is ever cleared automatically.
+- The comparison is written here (no new library): paragraph and word matching by the
+  longest common sequence, with matching ends skipped first so long documents stay quick.

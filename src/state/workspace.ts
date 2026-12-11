@@ -102,7 +102,7 @@ export interface WorkspaceState {
   /** Keep the document's current words as a version. */
   keepRevision(
     documentId: ID,
-    options?: { label?: string; auto?: boolean },
+    options?: { label?: string; auto?: boolean; batch?: ID },
   ): Promise<DocRevision | null>
   deleteRevision(id: ID): Promise<void>
   /** Store versions made elsewhere (an example story's earlier drafts). */

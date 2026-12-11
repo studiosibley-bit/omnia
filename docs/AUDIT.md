@@ -447,6 +447,9 @@ the settings for looks and new documents.
 - 2026-12-09 — D126: Final Draft (.fdx) import (story or document; elements, styling,
   title page, scene numbers, locked when they show a production script) and export
   (a script, or a script story's whole manuscript). P3-5 complete.
+- 2026-12-10 — D127: compare versions (marked up or side by side, only the changes, scripts
+  in screenplay layout) from the History panel; keep and compare a version of the whole
+  book from the Manuscript tab. P3-6 complete.
 
 ## Suggested batches
 

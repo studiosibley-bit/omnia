@@ -4,7 +4,7 @@
  */
 import type { Editor } from '@tiptap/core'
 import { useEditorState } from '@tiptap/react'
-import { History, RotateCcw, Trash2 } from 'lucide-react'
+import { GitCompare, History, RotateCcw, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import type {
   DocRevision,
@@ -30,6 +30,7 @@ import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import { PageSetupFields } from './PageSetup'
 import { CommentsPanel, type CommentDraft } from './CommentsPanel'
+import { CompareDialog } from './CompareDialog'
 import { toast } from '../../ui/toast'
 import type { SpaceDoc } from '../../core/doc'
 import { sceneOf } from '../../core/manuscript'
@@ -348,6 +349,8 @@ function HistoryPanel({ editor, document: d }: { editor: Editor; document: Writi
   const [revs, setRevs] = useState<DocRevision[] | null>(null)
   const [label, setLabel] = useState('')
   const [open, setOpen] = useState<string | null>(null)
+  // Comparing a version with the words now (D127): the version, and the words as they stand.
+  const [comparing, setComparing] = useState<{ rev: DocRevision; now: RichContent } | null>(null)
   const load = useCallback(() => void listRevisions(d.id).then(setRevs), [d.id, listRevisions])
   useEffect(load, [load])
 
@@ -426,6 +429,15 @@ function HistoryPanel({ editor, document: d }: { editor: Editor; document: Writi
                       {toPlainText(r.content).slice(0, 600) || 'Empty'}
                     </p>
                     <div className={styles.revActions}>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() =>
+                          setComparing({ rev: r, now: editor.getJSON() as RichContent })
+                        }
+                      >
+                        <GitCompare size={13} aria-hidden="true" /> Compare with now
+                      </Button>
                       <Button size="sm" variant="secondary" onClick={() => void restore(r)}>
                         <RotateCcw size={13} aria-hidden="true" /> Restore this version
                       </Button>
@@ -446,6 +458,28 @@ function HistoryPanel({ editor, document: d }: { editor: Editor; document: Writi
             )
           })}
         </ol>
+      )}
+      {comparing && (
+        <CompareDialog
+          title={d.title}
+          before={comparing.rev.content}
+          after={comparing.now}
+          beforeLabel={`${comparing.rev.label ?? (comparing.rev.auto ? 'Kept automatically' : 'Kept')} · ${when(comparing.rev.createdAt)}`}
+          script={isScript(d.kind)}
+          onClose={() => setComparing(null)}
+          actions={
+            <Button
+              variant="secondary"
+              onClick={() => {
+                const r = comparing.rev
+                setComparing(null)
+                void restore(r)
+              }}
+            >
+              <RotateCcw size={14} aria-hidden="true" /> Restore this version
+            </Button>
+          }
+        />
       )}
     </div>
   )

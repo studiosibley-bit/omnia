@@ -43,6 +43,7 @@ import { browserStorage, loadManuscriptWrite, saveManuscriptWrite } from '../../
 import { Toolbar } from '../writing/editor/Toolbar'
 import { MentionCard, MentionSuggest } from '../writing/editor/MentionSuggest'
 import { SceneWriter } from './ManuscriptWriter'
+import { BookVersions } from './BookVersions'
 import { useNearScenes } from './useNearScenes'
 import { ExportBook, type BookFormat } from './ExportBook'
 import { ReplaceAcross } from '../writing/ReplaceAcross'
@@ -107,6 +108,23 @@ export function ManuscriptView({
     })
     return storyLabels(written, locked)
   }, [sections, docs, locked])
+  // A version of the whole book (D127): every scene, in order, with its writing.
+  const bookScenes = useMemo(
+    () =>
+      sections.map((s) => {
+        const w = docs.get(s.ref.scene.id)
+        return {
+          title: `${s.ref.number}. ${readText(s.ref.scene.text) || 'Untitled scene'}`,
+          docId: w?.id,
+          content: w?.content,
+        }
+      }),
+    [sections, docs],
+  )
+  const titleOf = useCallback(
+    (id: ID) => doc.documents[id]?.title || 'A scene no longer in the story',
+    [doc],
+  )
   const [writeMode, setWriteMode] = useState(() => loadManuscriptWrite(browserStorage()))
   const writing = writeMode && writable
   const chooseWrite = (on: boolean) => {
@@ -263,6 +281,12 @@ export function ManuscriptView({
             onChange={(v) => chooseWrite(v === 'write')}
           />
         )}
+        <BookVersions
+          scenes={bookScenes}
+          script={script}
+          titleOf={titleOf}
+          disabled={total === 0}
+        />
         <Menu
           align="end"
           trigger={

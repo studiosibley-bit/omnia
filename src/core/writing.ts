@@ -518,7 +518,7 @@ export function duplicateDocument(
 export function makeRevision(
   d: WritingDoc,
   ctx: OpContext,
-  options: { label?: string; auto?: boolean } = {},
+  options: { label?: string; auto?: boolean; batch?: ID } = {},
 ): DocRevision {
   return {
     id: ctx.newId(),
@@ -529,6 +529,7 @@ export function makeRevision(
     createdAt: ctx.now(),
     ...(options.label ? { label: options.label } : {}),
     ...(options.auto ? { auto: true } : {}),
+    ...(options.batch ? { batch: options.batch } : {}),
   }
 }
 
