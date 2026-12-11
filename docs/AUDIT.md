@@ -444,6 +444,9 @@ the settings for looks and new documents.
   across the story) and revision colours with * marks; shown in the editor, read-through,
   PDF, Print, Word (numbers and header) and Fountain (#12A#). Each scene's editor now
   numbers on from the story's earlier scenes.
+- 2026-12-09 — D126: Final Draft (.fdx) import (story or document; elements, styling,
+  title page, scene numbers, locked when they show a production script) and export
+  (a script, or a script story's whole manuscript). P3-5 complete.
 
 ## Suggested batches
 

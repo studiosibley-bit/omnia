@@ -1,7 +1,7 @@
 /**
  * Getting writing in and out (D73, D86): export a document as PDF, Word,
- * Markdown, plain text or Fountain, or print it; import Word, Markdown, HTML,
- * plain text and Fountain files as new documents.
+ * Markdown, plain text, Fountain or Final Draft, or print it; import Word, Markdown, HTML,
+ * plain text, Fountain and Final Draft files as new documents.
  */
 import { isTauri } from '@tauri-apps/api/core'
 import { generateJSON, type AnyExtension } from '@tiptap/core'
@@ -21,6 +21,7 @@ import {
   printHtml,
   toFountain,
 } from '../../../core/documentExport'
+import { fromFdx, toFdx } from '../../../core/fdx'
 import { scriptFromDocx, tidyDocx } from '../../../core/docxScript'
 import { countWords, fromPlainText } from '../../../core/richText'
 import { isScript, settingsOf } from '../../../core/writing'
@@ -32,13 +33,14 @@ import { documentExtensions } from '../editor/extensions'
 type Doc = Pick<WritingDoc, 'kind' | 'content' | 'settings' | 'title'>
 type LoadImage = (id: string) => Promise<{ data: ArrayBuffer; mime: string } | undefined>
 
-export type ExportFormat = 'docx' | 'pdf' | 'md' | 'txt' | 'fountain' | 'print'
+export type ExportFormat = 'docx' | 'pdf' | 'md' | 'txt' | 'fountain' | 'fdx' | 'print'
 
 export function exportFormats(kind: WritingKind): Array<{ format: ExportFormat; label: string }> {
   return isScript(kind)
     ? [
         { format: 'pdf', label: 'PDF (.pdf)' },
         { format: 'docx', label: 'Word document (.docx)' },
+        { format: 'fdx', label: 'Final Draft (.fdx)' },
         { format: 'fountain', label: 'Fountain (.fountain) — for other screenwriting apps' },
         { format: 'txt', label: 'Plain text (.txt)' },
         { format: 'print', label: 'Print…' },
@@ -90,6 +92,12 @@ export async function exportDocument(d: Doc, format: ExportFormat, loadImage: Lo
       return printDocument(printHtml(d, { imageSrc: await imageSources(d.content, loadImage) }))
     case 'md':
       return saveFile(bytes(exportMarkdown(d)), fileName(title, 'md'), 'text/markdown')
+    case 'fdx':
+      return saveFile(
+        bytes(toFdx(d.content, settingsOf(d).titlePage, d.title, settingsOf(d))),
+        fileName(title, 'fdx'),
+        'application/xml',
+      )
     case 'fountain':
       return saveFile(
         bytes(toFountain(d.content, settingsOf(d).titlePage, d.title, settingsOf(d))),
@@ -213,7 +221,7 @@ export interface Imported {
 }
 
 export const IMPORT_ACCEPT =
-  '.docx,.md,.markdown,.txt,.text,.fountain,.spmd,.html,.htm,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/markdown,text/plain,text/html'
+  '.docx,.md,.markdown,.txt,.text,.fountain,.spmd,.fdx,.html,.htm,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/markdown,text/plain,text/html'
 
 type SaveImage = (image: {
   data: ArrayBuffer
@@ -360,6 +368,17 @@ export async function importFile(file: File, saveImage: SaveImage): Promise<Impo
   if (ext === 'doc')
     throw new Error('Old Word files (.doc) can’t be read — save it as .docx in Word first.')
   const text = await file.text()
+  if (ext === 'fdx') {
+    // A Final Draft script, with its title page and scene numbers (D126).
+    const f = fromFdx(text)
+    return {
+      title: f.title || title,
+      kind: 'screenplay',
+      content: f.content,
+      settings: Object.keys(f.settings).length ? f.settings : undefined,
+      notes,
+    }
+  }
   if (ext === 'fountain' || ext === 'spmd') {
     const f = fromFountain(text)
     return {

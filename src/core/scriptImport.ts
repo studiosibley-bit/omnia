@@ -5,6 +5,7 @@
  * headings, so they're found exactly, not guessed. Once the writer has checked
  * them, each scene's cast and place are filled in from what it says.
  */
+import { looksLocked } from './fdx'
 import { breakdown, breakdownWorld } from './breakdown'
 import { applyPatches, type SpaceDoc } from './doc'
 import type { ID, PlanNode, ProjectKind, RichContent, TitlePage } from './model/types'
@@ -231,6 +232,13 @@ export function createImportedScript(
         first,
         {
           sceneNumbers: true,
+          // A production script's numbers (12A…) come in locked, as they were (D126).
+          ...(looksLocked({
+            type: 'doc',
+            content: input.script.scenes.flatMap((s) => s.content.content ?? []),
+          })
+            ? { numbersLocked: true }
+            : {}),
           ...(Object.keys(input.script.titlePage).length
             ? { titlePage: { ...input.script.titlePage, title: input.title } }
             : {}),

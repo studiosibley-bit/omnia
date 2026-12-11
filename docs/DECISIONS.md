@@ -2767,3 +2767,32 @@ find. A **Production** button (padlock) on the script toolbar now offers:
 
 Not done (could come later): "OMITTED" placeholders for cut scenes, and locked page
 numbers (A-pages). Next: P3-5 round 3, Final Draft (.fdx) import and export.
+
+## D126 — Final Draft files (.fdx) in and out (2026-12-09)
+
+P3-5, round 3 (the last). Final Draft is what most of the film and TV industry exchanges
+scripts in, so a script now goes both ways as an .fdx file.
+
+- **Bringing one in:** "Import a story" (a whole film or episode: a scene per scene
+  heading, characters and places found, as D123) and importing a single document both read
+  .fdx. Every Final Draft element maps to ours (Scene Heading, Action/General, Character,
+  Parenthetical, Dialogue, Transition, Shot; New Act/End of Act and the like become act
+  headings; anything else becomes action). Bold, italic and underline are kept, dual
+  dialogue comes in as the two speeches one after the other, line breaks inside a
+  paragraph become separate lines, and "starts a new page" becomes a page break. The title
+  page is read: the title, credit ("Written by"), writers and "Based on…" from the centred
+  lines, contact details from the left, the draft from the right.
+- **Scene numbers come with it.** Each heading keeps its number. When the numbers show a
+  production script (12A, gaps, out of order), they come in **locked** (D125), so the
+  numbers people already use don't move.
+- **Sending one out:** "Final Draft (.fdx)" is on a script's Export menu and on a script
+  story's Manuscript Export menu (the whole script). It carries every element, the
+  styling, page breaks, scene numbers (when shown) and the title page.
+- Read with plain text matching rather than a browser's XML reader, so it works the same
+  in the desktop app and the tests.
+- Not carried yet: Final Draft's revision marks and colours, script notes, and its own
+  page layout settings (Omnia uses the industry standard). Tested against files written to
+  Final Draft's published structure; not yet opened in Final Draft itself.
+
+With this, P3-5 (screenplay production tools) is done: breakdown (D121), locked numbers
+and revisions (D125), and Final Draft files (D126). Next: P3-6, compare versions.

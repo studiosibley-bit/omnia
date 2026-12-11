@@ -33,7 +33,7 @@ import { importFile } from '../writing/exchange'
 import styles from './ImportStory.module.css'
 
 const ACCEPT =
-  '.docx,.fountain,.spmd,.md,.markdown,.txt,.text,.html,.htm,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/markdown,text/plain,text/html'
+  '.docx,.fountain,.spmd,.fdx,.md,.markdown,.txt,.text,.html,.htm,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/markdown,text/plain,text/html'
 
 const KIND_OPTIONS = [
   { value: 'character', label: 'Character' },
@@ -194,8 +194,8 @@ export function ImportStoryDialog({
             <li>
               <strong>Word</strong> (.docx), <strong>text</strong> (.txt) or{' '}
               <strong>Markdown</strong> (.md). From Google Docs, use File → Download → Microsoft
-              Word. Screenplays: Word from your screenwriting app, or <strong>Fountain</strong>{' '}
-              (.fountain).
+              Word. Screenplays: <strong>Final Draft</strong> (.fdx), <strong>Fountain</strong>{' '}
+              (.fountain), or Word from your screenwriting app.
             </li>
             <li>
               One file, or one file per chapter — choose them all at once. They’re read in name

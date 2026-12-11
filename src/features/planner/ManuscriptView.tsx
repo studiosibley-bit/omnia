@@ -203,6 +203,7 @@ export function ManuscriptView({
     ? [
         { label: 'PDF (.pdf)', onSelect: () => exportWhole('pdf', false) },
         { label: 'Word document (.docx)', onSelect: () => exportWhole('docx', false) },
+        { label: 'Final Draft (.fdx)', onSelect: () => exportWhole('fdx', false) },
         { label: 'Fountain (.fountain)', onSelect: () => exportWhole('fountain', false) },
       ]
     : // A book: PDF, Word, ePub or print, with its look and front matter (D115).

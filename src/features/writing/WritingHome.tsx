@@ -472,7 +472,7 @@ export function WritingHome() {
           size="sm"
           className={styles.railImport}
           onClick={() => void importDocuments()}
-          title="Bring in Word, Markdown, plain text, web page or Fountain files"
+          title="Bring in Word, Markdown, plain text, web page, Fountain or Final Draft files"
         >
           <Upload size={15} aria-hidden="true" /> Import…
         </Button>
