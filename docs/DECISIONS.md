@@ -2828,3 +2828,37 @@ one or restore it blind.
   other change to stored data. Nothing is ever cleared automatically.
 - The comparison is written here (no new library): paragraph and word matching by the
   longest common sequence, with matching ends skipped first so long documents stay quick.
+
+## D128 — The whole story in one scroll, in the Writing Studio (2026-12-11)
+
+Asked for directly: "I should be able to scroll through the scenes without having to click
+to the next one on the side bar." The Writing Studio showed one scene at a time, so moving
+on meant clicking the next scene; the Manuscript tab's Write mode (D110) ran straight
+through, but only for prose and away from the Studio's tools.
+
+- **A scene of a story now opens with the whole story around it**: every scene one after
+  another in one scroll, prose or screenplay (a script keeps its full screenplay layout,
+  scene numbers running across the story, CONT'D and revision marks, D124/D125). The
+  title page sits at the top. A quiet label between scenes ("7 The ledge") shows where
+  one ends and the next begins.
+- **The scene you're writing in is the document**: the title, toolbar, word count,
+  side panel (outline, details, comments, history) and address follow it as you click or
+  arrow into another scene. ↑ / ↓ / ← / → at a scene's edge carry on into the next or
+  previous one, as in D110.
+- **Clicking a scene in the sidebar scrolls to it** and puts the caret at its start,
+  instead of opening a new page. A scene not written yet says "Start writing it here".
+- **The sidebar follows your scrolling**: the scene highlighted is the one you've
+  scrolled to (the last scene starting above a line near the top of the page — or the
+  last scene once you reach the end), and the list keeps it in view. The header, toolbar
+  and word count stay with the scene your cursor is in, since that's what they edit.
+- **Each scene is still its own document** — its own saves, versions, comments and word
+  count — so nothing about stored data changes.
+- Only scenes near the screen get an editor; the rest are drawn from their words with the
+  same markup and styles as the editor (core/richText), so the page doesn't jump.
+- **The Rows button in the header switches between the whole story and one scene at a
+  time** (remembered on this computer; whole story unless you choose otherwise). Prose
+  shows as one continuous column in the whole story; Page layout view is available with
+  one scene at a time.
+- Built from shared pieces: `useWritingExtensions` (the editor set-up for a document,
+  now used by both the single-scene page and every scene of the flow), `StoryFlow`, and
+  `atEdge` (moved out of ManuscriptWriter so both use it).

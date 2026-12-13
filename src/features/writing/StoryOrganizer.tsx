@@ -8,7 +8,16 @@
  * put it inside); duplicate; add a scene to a part; jump back to the plan.
  */
 import { BookPlus, ChevronRight, Copy, Ellipsis, ListTree, Plus } from 'lucide-react'
-import { memo, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type ReactNode,
+} from 'react'
 import { useNavigate } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
 import { newId } from '../../core/ids'
@@ -317,11 +326,17 @@ const SceneRow = memo(function SceneRow({
   actions: RowActions
 }) {
   const status = n.status ?? 'idea'
+  // The scene you're at (or have scrolled to, D128): keep it in view in the list.
+  const row = useRef<HTMLLIElement>(null)
+  useEffect(() => {
+    if (current) row.current?.scrollIntoView({ block: 'nearest' })
+  }, [current])
   return (
-    <li className={styles.orgRow} data-current={current || undefined}>
+    <li ref={row} className={styles.orgRow} data-current={current || undefined}>
       <button
         type="button"
         className={styles.orgScene}
+        aria-current={current ? 'location' : undefined}
         style={{ paddingLeft: `${0.4 + depth * 0.6}rem` }}
         title={`${title} — ${words ? `${words.toLocaleString()} words` : 'not written yet'} · ${status}`}
         onClick={() => actions.open(n.id)}

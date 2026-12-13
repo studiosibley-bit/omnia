@@ -2847,3 +2847,69 @@
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
+
+/* ---------- The whole story in one scroll (D128) ----------
+   Every scene one after another. Each is its own editor (or its words, drawn the same way
+   until it's near the screen), so the scenes join up into one long page. */
+.flow {
+  display: flex;
+  flex-direction: column;
+}
+
+.flowScene {
+  position: relative;
+}
+
+/* Between scenes: a quiet label, so you know where you are without leaving the page. */
+.flowLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 48rem;
+  margin: var(--space-3) auto 0;
+  padding: 0 var(--space-4);
+  font-family: var(--font-sans, system-ui);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  user-select: none;
+}
+
+.flowLabel::after {
+  content: '';
+  flex: 1;
+  border-top: 1px dashed var(--color-border);
+}
+
+.flowLabel > span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.flowScene:first-of-type .flowLabel,
+.flow > :first-child.flowScene .flowLabel {
+  margin-top: 0;
+}
+
+/* Each scene is only as tall as its writing; the gap between them stays small. */
+.flow .canvas :global(.doc-prose) {
+  min-height: 0;
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-4);
+}
+
+.flow .canvas[data-script] :global(.doc-prose) {
+  padding-top: 1.2em;
+  padding-bottom: 2.4em;
+}
+
+.flowEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}

@@ -29,13 +29,14 @@ import {
   Folder,
   PanelLeft,
   PanelRight,
+  Rows3,
   Pilcrow,
   Plus,
   Printer,
   Star,
   Trash2,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, useNavigate, useParams } from 'react-router'
 import type { SpaceDoc } from '../../core/doc'
 import type { ID, WritingDoc } from '../../core/model/types'
@@ -57,14 +58,10 @@ import { Segmented } from '../../ui/Segmented'
 import { toast } from '../../ui/toast'
 import { NotFound } from '../space/SpaceLayout'
 import { DocumentEditor } from './editor/DocumentEditor'
-import { documentExtensions } from './editor/extensions'
 import { ReplaceAcross, type ReplaceStart } from './ReplaceAcross'
-import { refreshProduction, scriptExtensions } from './editor/screenplay'
-import { numberingFor } from '../../core/production'
+import { refreshProduction } from './editor/screenplay'
 import { ScriptSuggest, ScriptToolbar, TitlePageCard, TitlePageDialog } from './editor/ScriptTools'
-import { liveEntities } from '../../core/doc'
 import type { RichContent } from '../../core/model/types'
-import { isScriptElement, toProseContent, toScriptContent } from '../../core/screenplay'
 import { FindBar } from './editor/FindBar'
 import { exportDocument, exportFormats } from './exchange'
 import { StatusBar } from './editor/StatusBar'
@@ -73,6 +70,8 @@ import { Toolbar } from './editor/Toolbar'
 import { SidePanel, type PanelTab } from './Panels'
 import type { CommentDraft } from './CommentsPanel'
 import { StoryOrganizer } from './StoryOrganizer'
+import { StoryFlow } from './StoryFlow'
+import { useWritingExtensions } from './useWritingExtensions'
 import { renameSceneDocument, sceneOf, titleOf } from '../../core/manuscript'
 import { namesIn, withCurrentNames } from '../../core/richText'
 import { scenesInOrder, unitLabel } from '../../core/plans'
@@ -117,7 +116,10 @@ export default function WritingPage() {
       />
     )
   // A script and a prose document use different editors: switching kind starts the right one.
-  return <Writing key={`${d.id}:${isScript(d.kind) ? 'script' : 'prose'}`} doc={doc} document={d} />
+  // The scenes of one story share a page, so moving between them (D128) doesn't start over.
+  const kind = isScript(d.kind) ? 'script' : 'prose'
+  const key = d.planNodeId && d.projectId ? `story:${d.projectId}:${kind}` : `${d.id}:${kind}`
+  return <Writing key={key} doc={doc} document={d} />
 }
 
 function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) {
@@ -176,58 +178,7 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
   // Paper, type, header and footer come from the story when it has one (D77).
   const setup = pageSetupOf(doc, d)
   const [titlePage, setTitlePage] = useState(false)
-  // Character names for script suggestions: the space's Characters (and People), read when asked.
-  const docRef = useRef(doc)
-  docRef.current = doc
-  // Locked numbers and the revision (D125), read by the editor as it draws.
-  const setupRef = useRef(setup)
-  const dRef = useRef(d)
-  useEffect(() => {
-    setupRef.current = setup
-    dRef.current = d
-  })
-  const extensions = useMemo(
-    () =>
-      script
-        ? scriptExtensions(
-            () => {
-              const d0 = docRef.current
-              const people = new Set(
-                Object.values(d0.entityTypes)
-                  .filter((t) => t.presetKey === 'character' || t.presetKey === 'person')
-                  .map((t) => t.id),
-              )
-              return liveEntities(d0)
-                .filter((e) => people.has(e.typeId) && e.title.trim())
-                .map((e) => e.title.trim())
-            },
-            () => {
-              const locked = !!setupRef.current.numbersLocked
-              return {
-                locked,
-                numbering: () => numberingFor(docRef.current, dRef.current, locked),
-                revision: setupRef.current.revision?.level ?? 0,
-              }
-            },
-          )
-        : documentExtensions(kindInfo(d.kind).placeholder),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [script, d.kind],
-  )
-  // Words written as prose open in a script as script lines, and the other way round.
-  const prepare = useCallback(
-    (c: RichContent | null) => {
-      if (!c) return c
-      const scriptNodes = (c.content ?? []).some((n) => isScriptElement(n.type))
-      const proseNodes = (c.content ?? []).some(
-        (n) => !isScriptElement(n.type) && n.type !== 'pageBreak',
-      )
-      if (script && proseNodes) return toScriptContent(c)
-      if (!script && scriptNodes) return toProseContent(c)
-      return c
-    },
-    [script],
-  )
+  const { extensions, prepare } = useWritingExtensions(doc, d, setup)
   const onReady = useCallback((e: Editor | null) => setEditor(e), [])
   // Numbers locked or unlocked, or a revision started, elsewhere: draw them again.
   const productionKey = `${!!setup.numbersLocked}:${setup.revision?.level ?? 0}`
@@ -288,6 +239,18 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
     ? scenesInOrder(scene.plan.outline).find((r) => r.scene.id === scene.node.id)?.number
     : undefined
   const title = scene ? titleOf(doc, d) : d.title
+  // A story's scenes in one scroll (D128), unless you'd rather see one at a time.
+  const [flowOn, setFlowOn] = useRemembered('studio.write.flow', true)
+  const flow = !!scene && !!project && flowOn
+  // The scene you've scrolled to, shown in the sidebar (D128).
+  const [visible, setVisible] = useState<ID | null>(null)
+  const onActive = useCallback(
+    (next: WritingDoc, e: Editor | null) => {
+      setEditor(e)
+      if (next.id !== d.id) navigate(`${base}/write/${next.id}`, { replace: true })
+    },
+    [d.id, base, navigate],
+  )
 
   return (
     <div
@@ -362,7 +325,27 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
         >
           <Star size={16} className={d.favorite ? styles.starOn : undefined} />
         </Button>
-        {!script && (
+        {scene && project && !focus && (
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label="Whole story in one scroll"
+            aria-pressed={flow}
+            title={
+              flow
+                ? 'Showing the whole story: every scene one after another. Click to see just this scene.'
+                : 'Show the whole story: every scene one after another, in one scroll'
+            }
+            onClick={() => {
+              setEditor(null)
+              setFlowOn(!flow)
+            }}
+          >
+            <Rows3 size={16} />
+          </Button>
+        )}
+        {!script && !flow && (
           <span
             className={styles.viewToggle}
             title="Continuous: one flowing column, easy to read. Page layout: real pages, with margins, headers, footers and page breaks."
@@ -491,6 +474,7 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
         !focus &&
         (script ? (
           <ScriptToolbar
+            key={`tools:${d.id}`}
             editor={editor}
             document={d}
             settings={setup}
@@ -500,6 +484,7 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
           />
         ) : (
           <Toolbar
+            key={`tools:${d.id}`}
             editor={editor}
             spaceId={doc.space.id}
             onFind={() => setFind(true)}
@@ -508,6 +493,7 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
         ))}
       {editor && find && (
         <FindBar
+          key={`find:${d.id}`}
           editor={editor}
           onClose={() => setFind(false)}
           across={{
@@ -533,25 +519,45 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
               doc={doc}
               plan={scene.plan}
               storyId={project.id}
-              currentNodeId={scene.node.id}
+              currentNodeId={(flow && visible) || scene.node.id}
             />
           ) : (
             <DocNav doc={doc} current={d} />
           ))}
         <div
           className={styles.scroller}
-          onClick={(e) => e.target === e.currentTarget && editor?.commands.focus('end')}
+          onClick={(e) => !flow && e.target === e.currentTarget && editor?.commands.focus('end')}
         >
-          {script && !focus && (
-            <TitlePageCard document={d} settings={setup} onEdit={() => setTitlePage(true)} />
+          {flow && scene && project ? (
+            <StoryFlow
+              doc={doc}
+              plan={scene.plan}
+              storyId={project.id}
+              current={d}
+              script={script}
+              onActive={onActive}
+              onVisible={setVisible}
+              top={
+                script && !focus ? (
+                  <TitlePageCard document={d} settings={setup} onEdit={() => setTitlePage(true)} />
+                ) : undefined
+              }
+            />
+          ) : (
+            <>
+              {script && !focus && (
+                <TitlePageCard document={d} settings={setup} onEdit={() => setTitlePage(true)} />
+              )}
+              <DocumentEditor
+                key={d.id}
+                document={d}
+                settings={setup}
+                extensions={extensions}
+                onReady={onReady}
+                prepare={prepare}
+              />
+            </>
           )}
-          <DocumentEditor
-            document={d}
-            settings={setup}
-            extensions={extensions}
-            onReady={onReady}
-            prepare={prepare}
-          />
           {script && editor && <ScriptSuggest editor={editor} />}
           {editor && <MentionSuggest editor={editor} />}
           {editor && <MentionCard editor={editor} />}
@@ -570,7 +576,12 @@ function Writing({ doc, document: d }: { doc: SpaceDoc; document: WritingDoc }) 
       </div>
 
       {editor && (
-        <StatusBar editor={editor} goal={d.goal} paged={!script && setup.view === 'page'} />
+        <StatusBar
+          key={`status:${d.id}`}
+          editor={editor}
+          goal={d.goal}
+          paged={!script && setup.view === 'page'}
+        />
       )}
       {titlePage && (
         <TitlePageDialog document={d} settings={setup} onClose={() => setTitlePage(false)} />

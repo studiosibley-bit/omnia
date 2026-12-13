@@ -37,6 +37,12 @@ export function StatusBar({
   // The whole-document count is refreshed a moment after typing pauses, so long books
   // stay quick to type in; the selection's count is live.
   const [totals, setTotals] = useState(() => count(editor))
+  // Another editor (the next scene of the whole story, D128): count it straight away.
+  const [counted, setCounted] = useState(editor)
+  if (counted !== editor) {
+    setCounted(editor)
+    setTotals(count(editor))
+  }
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null
     const onUpdate = () => {

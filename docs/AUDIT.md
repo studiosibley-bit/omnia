@@ -450,6 +450,9 @@ the settings for looks and new documents.
 - 2026-12-10 — D127: compare versions (marked up or side by side, only the changes, scripts
   in screenplay layout) from the History panel; keep and compare a version of the whole
   book from the Manuscript tab. P3-6 complete.
+- 2026-12-11 — D128: the Writing Studio shows a story's scenes in one scroll (prose and
+  scripts); the sidebar scrolls to a scene instead of opening a new page, and highlights
+  the scene you've scrolled to.
 
 ## Suggested batches
 
