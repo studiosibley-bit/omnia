@@ -2851,6 +2851,9 @@ through, but only for prose and away from the Studio's tools.
   scrolled to (the last scene starting above a line near the top of the page — or the
   last scene once you reach the end), and the list keeps it in view. The header, toolbar
   and word count stay with the scene your cursor is in, since that's what they edit.
+  It looks again whenever the page changes height, not only on a scroll; the line sits
+  above the bottom of the shortest scene, and there's room after the last one, so every
+  scene can be the highlighted one — including ones not written yet.
 - **Each scene is still its own document** — its own saves, versions, comments and word
   count — so nothing about stored data changes.
 - Only scenes near the screen get an editor; the rest are drawn from their words with the

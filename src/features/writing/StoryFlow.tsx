@@ -91,8 +91,9 @@ export function StoryFlow({
     return () => io.disconnect()
   }, [refs.length])
 
-  // Where you are as you scroll: the last scene starting above a line a quarter of the way
-  // down the page. Told only when it changes.
+  // Where you are as you scroll: the last scene starting above a line just below the top
+  // of the page (less than the shortest scene, so one not written yet still gets its turn).
+  // Told only when it changes.
   const visibleRef = useRef(onVisible)
   useEffect(() => {
     visibleRef.current = onVisible
@@ -104,7 +105,7 @@ export function StoryFlow({
     let shown: string | null = null
     const look = () => {
       const r = scroller.getBoundingClientRect()
-      const line = r.top + Math.min(r.height / 4, 160)
+      const line = r.top + Math.min(r.height / 4, 72)
       let at: string | null = null
       for (const sec of el.querySelectorAll<HTMLElement>('[data-scene]')) {
         if (sec.getBoundingClientRect().top <= line) at = sec.dataset.scene!
@@ -124,7 +125,13 @@ export function StoryFlow({
     }
     look()
     scroller.addEventListener('scroll', look, { passive: true })
-    return () => scroller.removeEventListener('scroll', look)
+    // Scenes fill in (and grow as you write) without a scroll: look again then too.
+    const ro = new ResizeObserver(look)
+    ro.observe(el)
+    return () => {
+      scroller.removeEventListener('scroll', look)
+      ro.disconnect()
+    }
   }, [refs.length])
 
   // The editors there are, by scene; and the scene you're writing in.
